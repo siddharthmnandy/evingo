@@ -12,7 +12,8 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZqVJ3zSxEYqkONsW4f7AFflDJ8LTJvOB/RFpgvDLT6Y=' 'sha256-l2zbw7JRSZ8mQFm6Gtb+5mghP0u80x26tO8QLU5JD4o='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://docs.google.com; form-action 'self'; base-uri 'none'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Evingo","url":"https://siddharthmnandy.github.io/evingo/","logo":"https://siddharthmnandy.github.io/evingo/favicon.svg","description":"AI receptionist for clinics. Patient details stay on a unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]}</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iMoHdKIaBTNyRc/D2fkiF50PSIerJpMZyyMjZ+6Twro=' 'sha256-pqiUb9AXUfDKqctPVFFpd65XDCKHqREsUvf9GoDEeOk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://docs.google.com; form-action 'self'; base-uri 'none'; object-src 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://siddharthmnandy.github.io/evingo/">
 <link rel="preload" href="fonts/fraunces-latin-slim-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -786,10 +787,79 @@ html,body{overflow-x:clip}
 @media (max-width:980px){ .scene svg.ly{will-change:auto} }
 @media (hover:none){ .btn:hover,.opt:hover span,.nav-cta:hover{transform:none} }
 
+/* ===== v5: short screens, pilot + FAQ, why now, investor option ===== */
+:root{interpolate-size:allow-keywords}
+.hero h1{font-size:clamp(46px,min(7.3vw,13.5vh),136px)}
+@media (max-width:640px){ .hero h1{font-size:min(12.4vw,9.5vh)} }
+@media (max-height:780px) and (min-width:981px){
+  .hero{padding-top:84px}
+  .hero .lede{margin:18px 0 18px;font-size:17px}
+  .unit .pin{padding:76px var(--pad) 46px}
+  .scene{width:min(470px,100%,calc((100svh - 150px)*268/372))}
+  .co{padding:8px 0}.co b{font-size:21px}.co span{font-size:13px;line-height:1.4}
+  .unit .copy h2{font-size:clamp(34px,3.8vw,62px)} .unit .copy p{font-size:15px} .unit .dims{margin-top:10px}
+  .unit .proto{bottom:12px}
+  .panel{padding-top:68px}
+  .dm .cap h2{font-size:clamp(30px,3.6vw,54px)}
+}
+@media (max-height:560px) and (min-width:981px){ .unit .copy p:not(.dims){display:none} }
+.opts.big{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1180px){ .opts.big{grid-template-columns:1fr 1fr} .opts.big .opt:last-child{grid-column:1/-1} }
+@media (max-width:640px){ .opts.big{grid-template-columns:1fr} }
+/* why now */
+.whynow{margin-top:clamp(50px,7vw,90px);display:grid;grid-template-columns:1fr 3fr;gap:30px;align-items:start}
+.whynow .bt{color:var(--muted-dk);justify-self:start}
+.whynow ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border:2px solid rgba(244,246,251,.22)}
+.whynow li{padding:22px 22px 26px;border-right:2px solid rgba(244,246,251,.22)}
+.whynow li:last-child{border-right:0}
+.whynow li b{font-family:var(--mono);font-size:12px;color:#A5B4FF}
+.whynow h4{margin:12px 0 8px;font-size:clamp(24px,2.2vw,34px)}
+.whynow p{margin:0;color:var(--soft);font-size:15.5px}
+/* pilot steps */
+.psteps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border:var(--b)}
+.psteps li{position:relative;padding:26px 24px 28px;border-right:var(--b);display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.psteps li:last-child{border-right:0}
+.psteps .pn{font-family:var(--serif);font-weight:200;font-variation-settings:"opsz" 144;font-size:clamp(70px,7vw,120px);line-height:.8;letter-spacing:-.06em;color:var(--teal-dk)}
+.psteps h3{margin:6px 0 0;font-size:clamp(28px,2.6vw,40px)}
+.psteps p{margin:0;color:#3D4458;font-size:16px}
+.psteps .tag{align-self:flex-start;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border:1.5px solid var(--line);color:var(--muted)}
+.psteps .tag.now{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.psteps li::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#3B5BFF,var(--violet));transform:scaleX(0);transform-origin:0 50%;transition:transform .9s var(--ease-s)}
+.psteps li.in::after{transform:scaleX(1)}
+.psteps li:nth-child(2)::after{transition-delay:.15s}.psteps li:nth-child(3)::after{transition-delay:.3s}
+/* faq */
+.faq{margin-top:clamp(60px,8vw,110px);display:grid;grid-template-columns:1fr 2fr;gap:30px;align-items:start}
+.fq-h h3{margin:16px 0 0;font-size:clamp(32px,3.4vw,54px)}
+.fq-list{border-top:var(--b)}
+.fq-list details{border-bottom:var(--b)}
+.fq-list summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 4px;font-family:var(--serif);font-weight:380;font-variation-settings:"opsz" 72;font-size:clamp(20px,1.9vw,28px);letter-spacing:-.01em}
+.fq-list summary::-webkit-details-marker{display:none}
+.fq-list summary i{position:relative;flex:none;width:30px;height:30px;border:2px solid var(--ink);transition:transform .4s var(--ease-s),background .25s}
+.fq-list summary i::before,.fq-list summary i::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:currentColor;transform:translate(-50%,-50%)}
+.fq-list summary i::after{transform:translate(-50%,-50%) rotate(90deg)}
+.fq-list details[open] summary i{transform:rotate(45deg);background:var(--ink);color:var(--paper)}
+.fq-list summary:hover i{background:var(--paper-2)}
+.fq-list details[open] summary:hover i{background:var(--ink)}
+.fq-list details p{margin:0;padding:0 50px 22px 4px;color:#3D4458;max-width:680px}
+.fq-list details::details-content{height:0;overflow:clip;transition:height .45s var(--ease-s),content-visibility .45s allow-discrete}
+.fq-list details[open]::details-content{height:auto}
+@media (max-width:980px){
+  .whynow{grid-template-columns:1fr}.whynow ol{grid-template-columns:1fr}.whynow li{border-right:0;border-bottom:2px solid rgba(244,246,251,.22)}.whynow li:last-child{border-bottom:0}
+  .psteps{grid-template-columns:1fr}.psteps li{border-right:0;border-bottom:var(--b)}.psteps li:last-child{border-bottom:0}
+  .faq{grid-template-columns:1fr}
+}
+.fq-list summary i,.fq-list details[open] summary i{transform:none}
+.fq-list summary i::before,.fq-list summary i::after{transition:transform .4s var(--ease-s)}
+.fq-list details[open] summary i::before{transform:translate(-50%,-50%) rotate(45deg)}
+.fq-list details[open] summary i::after{transform:translate(-50%,-50%) rotate(135deg)}
+@media (max-height:680px) and (min-width:981px){ .co span{display:none} .co{padding:7px 0} .callouts{gap:0} }
+.skip-link{position:fixed;left:12px;top:12px;z-index:500;background:var(--ink);color:#fff;padding:10px 14px;font-family:var(--mono);font-size:12px;transform:translateY(-200%);transition:transform .3s var(--ease-s)}
+.skip-link:focus{transform:none}
+
 </style>
 </head>
 <body class="no-js">
-<script>document.body.classList.remove("no-js");if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("reduced");</script>
+<script>if("scrollRestoration" in history)history.scrollRestoration="manual";document.body.classList.remove("no-js");if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("reduced");</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="boil" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter></svg>
 <div class="grain" aria-hidden="true"></div>
 <canvas id="trail" aria-hidden="true"></canvas>
@@ -809,6 +879,7 @@ html,body{overflow-x:clip}
   <button class="bi-skip mono" id="biSkip" tabindex="-1">SKIP ▸</button>
 </div>
 
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="nav" id="nav">
   <a href="#top" class="brand" aria-label="Evingo, back to top"><svg class="wm" viewBox="691 1404 903 103" aria-hidden="true"><g transform="translate(691 1407) scale(0.20625) translate(-912 -693)"><path fill="currentColor" d="M948.2 1136.7L912.0 1100.5L912.0 933.0L912.0 765.6L948.2 729.3L984.5 693.0L1176.2 693.0L1368.0 693.0L1368.0 693.5L1368.0 694.0L1344.3 729.5L1320.7 765.0L1164.6 765.2L1008.5 765.5L1008.2 831.2L1008.0 897.0L1104.3 897.0L1200.5 897.0L1218.5 915.0L1236.5 933.0L1218.5 951.0L1200.5 969.0L1104.5 969.2L1008.5 969.5L1008.2 1035.2L1008.0 1101.0L1164.2 1101.2L1320.5 1101.5L1343.3 1135.5L1366.1 1169.5L1367.1 1171.2L1368.1 1173.0L1176.3 1173.0L984.5 1173.0L948.2 1136.7Z"/><path fill="#3B5BFF" d="M1275.0 991.8L1275.0 990.5L1303.7 961.8L1332.5 933.0L1303.7 904.2L1275.0 875.5L1275.0 874.2L1275.0 873.0L1297.7 873.0L1320.4 873.0L1350.2 902.7L1380.0 932.5L1379.7 933.3L1379.5 934.0L1350.0 963.5L1320.5 993.0L1297.8 993.0L1275.0 993.0L1275.0 991.8Z"/></g><path fill="currentColor" d="M1322.0 1505.9C1298.6 1503.0 1292.1 1494.3 1290.5 1463.5C1289.7 1449.7 1291.2 1430.7 1293.7 1423.0C1296.3 1415.0 1301.8 1409.5 1309.8 1406.8L1316.5 1404.6L1345.9 1404.2C1387.6 1403.6 1398.9 1405.3 1405.3 1412.9C1408.3 1416.5 1409.7 1421.1 1410.2 1429.0L1410.5 1434.5L1404.5 1434.5L1398.5 1434.5L1397.9 1428.5C1397.2 1421.4 1395.7 1418.5 1391.2 1416.4C1388.4 1415.1 1382.9 1414.9 1352.2 1415.2L1316.5 1415.5L1312.5 1417.6C1306.4 1420.7 1304.2 1426.0 1302.9 1440.6C1301.6 1454.6 1302.5 1474.2 1304.6 1481.9C1306.5 1488.6 1311.0 1493.3 1317.1 1495.1C1323.4 1497.0 1380.7 1497.0 1386.9 1495.2C1395.8 1492.5 1398.7 1487.0 1399.2 1472.0L1399.5 1463.5L1375.8 1463.2L1352.0 1463.0L1352.0 1458.0L1352.0 1453.0L1382.0 1453.0L1412.0 1453.0L1412.0 1461.9C1412.0 1473.6 1410.3 1485.4 1407.9 1491.0C1404.4 1498.8 1400.1 1502.2 1390.0 1504.8C1383.3 1506.5 1333.5 1507.4 1322.0 1505.9ZM1505.0 1506.0C1486.2 1503.7 1478.4 1497.3 1474.9 1481.5C1473.0 1473.5 1473.0 1435.7 1474.8 1427.9C1476.9 1418.8 1481.5 1412.0 1488.0 1408.8C1496.3 1404.6 1505.7 1403.7 1539.3 1404.2C1562.7 1404.6 1569.5 1405.0 1573.6 1406.3C1583.6 1409.6 1588.6 1414.7 1591.8 1424.9C1594.3 1433.1 1594.3 1476.9 1591.8 1485.1C1588.4 1496.0 1582.2 1501.6 1570.0 1504.8C1563.6 1506.4 1515.5 1507.4 1505.0 1506.0ZM894.4 1505.2C893.9 1504.8 883.1 1485.4 870.5 1462.0C858.0 1438.6 846.1 1416.7 844.3 1413.2L840.8 1407.0L847.8 1407.0L854.8 1407.0L878.1 1451.5C891.0 1476.0 901.8 1495.9 902.3 1495.7C903.0 1495.5 947.9 1411.2 949.2 1407.7C949.4 1407.3 952.6 1407.0 956.3 1407.2L963.0 1407.5L939.9 1450.5C927.2 1474.2 915.3 1496.3 913.4 1499.8L909.9 1506.0L902.7 1506.0C898.7 1506.0 895.0 1505.6 894.4 1505.2ZM1023.7 1505.4C1023.3 1505.0 1023.0 1482.7 1023.0 1455.8L1023.0 1407.0L1029.0 1407.0L1035.0 1407.0L1034.8 1456.2L1034.5 1505.5L1029.5 1505.8C1026.7 1506.0 1024.1 1505.8 1023.7 1505.4ZM1102.7 1505.3C1102.3 1505.0 1102.0 1482.7 1102.0 1455.8L1102.0 1407.0L1108.8 1407.0L1115.5 1407.1L1164.5 1448.5C1191.5 1471.3 1213.8 1490.0 1214.2 1490.0C1214.7 1490.0 1215.0 1471.3 1215.0 1448.5L1215.0 1407.0L1221.0 1407.0L1227.0 1407.0L1226.8 1456.2L1226.5 1505.5L1220.3 1505.5L1214.2 1505.5L1165.4 1464.5C1138.5 1442.0 1116.0 1423.3 1115.2 1423.2C1114.5 1423.0 1114.0 1423.4 1114.1 1424.2C1114.2 1424.9 1114.2 1443.6 1114.1 1465.8L1114.0 1506.0L1108.7 1506.0C1105.7 1506.0 1103.0 1505.7 1102.7 1505.3ZM1567.8 1494.9C1570.2 1494.3 1573.7 1492.3 1575.5 1490.6C1580.8 1485.5 1581.5 1481.6 1581.5 1454.0L1581.5 1429.5L1579.0 1424.5C1577.0 1420.5 1575.5 1419.0 1571.5 1417.0L1566.5 1414.5L1533.5 1414.5L1500.5 1414.5L1495.8 1416.7C1487.4 1420.5 1485.0 1429.1 1485.0 1455.0C1485.0 1486.8 1488.8 1494.0 1506.3 1496.0C1516.7 1497.2 1562.6 1496.4 1567.8 1494.9Z"/></svg></a>
   <div class="nav-r">
@@ -823,7 +894,7 @@ html,body{overflow-x:clip}
       <li><a href="#problem" class="disp"><small>00:08</small>The problem</a></li>
       <li><a href="#call" class="disp"><small>00:21</small>The call</a></li>
       <li><a href="#unit" class="disp"><small>01:02</small>The unit</a></li>
-      <li><a href="#saskatchewan" class="disp"><small>01:06</small>Saskatchewan</a></li>
+      <li><a href="#pilot" class="disp"><small>01:11</small>How a pilot works</a></li>
       <li><a href="#join" class="disp"><small>01:12</small>Book a pilot</a></li>
     </ul>
     <div class="aside">
@@ -841,8 +912,8 @@ html,body{overflow-x:clip}
     <h1 class="disp elastic" id="h1"><span class="ln">The front desk</span><span class="ln">that never misses</span><span class="ln">a <em>call.</em></span></h1>
     <p class="lede">Evingo is an AI receptionist for clinics. Eva picks up every call, books the appointment and writes up the intake, and patient details stay on a unit inside your clinic.</p>
     <div class="ctas">
-      <a href="#join" class="btn" data-mode="pilot"><span class="lbl"><span>Book a pilot</span><span>Book a pilot</span></span><span class="dot"><svg viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M5 2h7v7" stroke="currentColor" stroke-width="1.6"/></svg></span></a>
-      <a href="#join" class="btn ghost" data-mode="wait"><span class="lbl"><span>Join the waitlist</span><span>Join the waitlist</span></span><span class="dot"><svg viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M5 2h7v7" stroke="currentColor" stroke-width="1.6"/></svg></span></a>
+      <a href="#join" class="btn" data-mode="pilot"><span class="lbl"><span>Book a pilot</span><span aria-hidden="true">Book a pilot</span></span><span class="dot"><svg viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M5 2h7v7" stroke="currentColor" stroke-width="1.6"/></svg></span></a>
+      <a href="#join" class="btn ghost" data-mode="wait"><span class="lbl"><span>Join the waitlist</span><span aria-hidden="true">Join the waitlist</span></span><span class="dot"><svg viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M5 2h7v7" stroke="currentColor" stroke-width="1.6"/></svg></span></a>
     </div>
   </div>
   <div class="stage" aria-hidden="true">
@@ -968,6 +1039,14 @@ html,body{overflow-x:clip}
       <article class="rv"><span class="mono">Funding</span><div class="fig2"><sup>$</sup><span id="cnt">750</span></div><div><h3 class="disp">Raised through Elevate XP</h3><p>Enactus Regina's startup accelerator, run through the University of Regina. We're still in the program.</p></div></article>
       <article class="rv"><span class="mono">Guidance</span><div class="fig2" style="font-style:italic;font-size:clamp(70px,8vw,140px)">Public health</div><div><h3 class="disp">Working with provincial public health</h3><p>We've had guidance from provincial public health on the legal and privacy side of putting AI in clinics.</p></div></article>
     </div>
+    <div class="whynow">
+      <span class="mono bt">Why now</span>
+      <ol>
+        <li class="rv"><b>01</b><h4 class="disp">Front desks are stretched.</h4><p>Teams juggle phones, walk-ins and paperwork at once, and patients now expect to book at any hour.</p></li>
+        <li class="rv"><b>02</b><h4 class="disp">Voice AI got good.</h4><p>Natural, real-time phone conversations are finally possible, with models small enough to run locally.</p></li>
+        <li class="rv"><b>03</b><h4 class="disp">The hardware got cheap.</h4><p>An AI computer that fits in your hand now costs a few hundred dollars, so patient data never has to leave the clinic.</p></li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -983,6 +1062,27 @@ html,body{overflow-x:clip}
         <svg class="ring-txt" viewBox="0 0 200 200"><defs><path id="circ" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs><text font-family="JetBrains Mono,monospace" font-size="12.4" letter-spacing="3.2" fill="#0A0E1F"><textPath href="#circ">BUILT IN REGINA · SASKATCHEWAN · EVINGO · 2026 ·</textPath></text></svg>
         <div class="core"><svg viewBox="689 1405 100 104" aria-hidden="true"><g transform="translate(691 1407) scale(0.20625) translate(-912 -693)"><path fill="#F4F6FB" d="M948.2 1136.7L912.0 1100.5L912.0 933.0L912.0 765.6L948.2 729.3L984.5 693.0L1176.2 693.0L1368.0 693.0L1368.0 693.5L1368.0 694.0L1344.3 729.5L1320.7 765.0L1164.6 765.2L1008.5 765.5L1008.2 831.2L1008.0 897.0L1104.3 897.0L1200.5 897.0L1218.5 915.0L1236.5 933.0L1218.5 951.0L1200.5 969.0L1104.5 969.2L1008.5 969.5L1008.2 1035.2L1008.0 1101.0L1164.2 1101.2L1320.5 1101.5L1343.3 1135.5L1366.1 1169.5L1367.1 1171.2L1368.1 1173.0L1176.3 1173.0L984.5 1173.0L948.2 1136.7Z"/><path fill="#A5B4FF" d="M1275.0 991.8L1275.0 990.5L1303.7 961.8L1332.5 933.0L1303.7 904.2L1275.0 875.5L1275.0 874.2L1275.0 873.0L1297.7 873.0L1320.4 873.0L1350.2 902.7L1380.0 932.5L1379.7 933.3L1379.5 934.0L1350.0 963.5L1320.5 993.0L1297.8 993.0L1275.0 993.0L1275.0 991.8Z"/></g></svg></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== HOW A PILOT WORKS + FAQ ========== -->
+<section class="sec wrap ruled" id="pilot" data-theme="light">
+  <div class="sec-head"><span class="mono bt">01:11 · How a pilot works</span><h2 class="disp elastic">Low risk, <em>by design.</em></h2></div>
+  <ol class="psteps">
+    <li class="rv"><span class="pn">01</span><h3 class="disp">We set it up.</h3><p>We bring the Evingo unit to your clinic and set it up in person with your team.</p><span class="tag">In person</span></li>
+    <li class="rv"><span class="pn">02</span><h3 class="disp">Eva takes real calls.</h3><p>A short, supervised test, often after hours. Your team reads every intake note as it comes in.</p><span class="tag">Supervised</span></li>
+    <li class="rv"><span class="pn">03</span><h3 class="disp">You decide.</h3><p>We go through the calls with you, and you decide what happens next. The pilot is free.</p><span class="tag now">Free</span></li>
+  </ol>
+  <div class="faq">
+    <div class="fq-h"><span class="mono bt">FAQ</span><h3 class="disp">Questions clinics ask us.</h3></div>
+    <div class="fq-list">
+      <details><summary>Does Eva replace our receptionist?<i aria-hidden="true"></i></summary><p>No. Eva handles the calls your team can't get to: busy mornings, lunch and after hours. Your staff stay in charge of the schedule and can see every note.</p></details>
+      <details><summary>Where is patient information kept?<i aria-hidden="true"></i></summary><p>On the Evingo unit inside your clinic, encrypted. It isn't sent to an outside cloud service.</p></details>
+      <details><summary>Will it work with our booking software?<i aria-hidden="true"></i></summary><p>That's what we're building now. During a pilot we look at the software you use and how Eva can fit around it.</p></details>
+      <details><summary>What happens with urgent calls?<i aria-hidden="true"></i></summary><p>Eva doesn't give medical advice. She's designed to pass urgent calls to your staff and to tell anyone describing an emergency to call 911.</p></details>
+      <details><summary>What does it cost?<i aria-hidden="true"></i></summary><p>Pilots are free. Clinics that pilot with us get early-adopter pricing afterwards.</p></details>
+      <details><summary>What do we need to provide?<i aria-hidden="true"></i></summary><p>A spot near your phone and network equipment, and a little of your team's time to review calls during the pilot.</p></details>
     </div>
   </div>
 </section>
@@ -1015,9 +1115,10 @@ html,body{overflow-x:clip}
           <div class="opts big">
             <label class="opt"><input type="radio" name="mode" value="pilot"><span><b>I run a clinic</b><small>Book a short, supervised pilot</small></span></label>
             <label class="opt"><input type="radio" name="mode" value="wait"><span><b>Just keep me posted</b><small>Join the waitlist for early access</small></span></label>
+            <label class="opt"><input type="radio" name="mode" value="investor"><span><b>I'm an investor or partner</b><small>Talk to the founders</small></span></label>
           </div></fieldset>
         <fieldset class="step" data-step="name" hidden><legend class="q"><label for="f-name">Lovely. What's your name?</label></legend><input class="line" id="f-name" name="name" autocomplete="name" maxlength="100" placeholder="Type your name"></fieldset>
-        <fieldset class="step" data-step="business" hidden><legend class="q"><label for="f-business">Which clinic are you with?</label></legend><input class="line" id="f-business" name="business" autocomplete="organization" maxlength="140" placeholder="Clinic or business name"></fieldset>
+        <fieldset class="step" data-step="business" hidden><legend class="q"><label for="f-business" id="bizQ">Which clinic are you with?</label></legend><input class="line" id="f-business" name="business" autocomplete="organization" maxlength="140" placeholder="Clinic or business name"></fieldset>
         <fieldset class="step" data-step="type" hidden><legend class="q">What kind of clinic is it?</legend>
           <div class="opts chips">
             <label class="opt"><input type="radio" name="type" value="Medical clinic"><span>Medical</span></label>
@@ -1044,7 +1145,7 @@ html,body{overflow-x:clip}
         <div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
         <p class="err" id="stepErr" role="alert"></p>
         <div class="alert error" id="formError" role="alert"></div>
-        <div class="nav2"><button type="button" class="back" id="back">← Back</button><span class="hintk mono">Press Enter ↵</span><button type="submit" class="btn inv" id="next"><span class="lbl"><span id="nextTxt">Next</span><span id="nextTxt2">Next</span></span><span class="dot"><svg viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M5 2h7v7" stroke="currentColor" stroke-width="1.6"/></svg></span></button></div>
+        <div class="nav2"><button type="button" class="back" id="back">← Back</button><span class="hintk mono">Press Enter ↵</span><button type="submit" class="btn inv" id="next"><span class="lbl"><span id="nextTxt">Next</span><span aria-hidden="true" id="nextTxt2">Next</span></span><span class="dot"><svg viewBox="0 0 14 14" fill="none"><path d="M2 12L12 2M5 2h7v7" stroke="currentColor" stroke-width="1.6"/></svg></span></button></div>
       </form>
       <div class="chat done" id="success" role="status" tabindex="-1" hidden>
         <span class="eva" data-eva="happy" style="width:96px;height:96px"></span>
@@ -1062,7 +1163,7 @@ html,body{overflow-x:clip}
     <div class="fgrid3">
       <div><span class="mono bt">Evingo</span><p>AI reception for clinics. Eva answers the phone, books appointments and writes up intake, and patient details stay in the clinic.</p></div>
       <div><span class="mono bt">Explore</span><a href="#problem">The problem</a><a href="#call">The call</a><a href="#unit">The unit</a><a href="#saskatchewan">Saskatchewan</a></div>
-      <div><span class="mono bt">Get involved</span><a href="#join" data-mode="pilot">Book a pilot</a><a href="#join" data-mode="wait">Join the waitlist</a></div>
+      <div><span class="mono bt">Get involved</span><a href="#join" data-mode="pilot">Book a pilot</a><a href="#join" data-mode="wait">Join the waitlist</a><a href="#join" data-mode="investor">Investors &amp; partners</a><a href="#pilot">How a pilot works</a></div>
     </div>
     <p class="sign">Every call, answered<span class="blk" aria-hidden="true"></span></p>
     <div class="plate" id="plate" aria-label="Evingo">
@@ -1118,6 +1219,8 @@ function delLoop(f){ LOOPS.delete(f); }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&LOOPS.size&&!running){ running=true; gLast=0; requestAnimationFrame(tick); } });
 function govern(t){ if(!gArmed||!gLast){ gLast=t; return; } const dt=t-gLast; gLast=t; if(dt<200){ gS.push(dt); if(gS.length>=120){ gS.sort((a,b)=>a-b); const med=gS[60]; gS=[]; if(med>22) downgrade(); } } }
 function whenVisible(el,f,margin){ new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?addLoop(f):delLoop(f)),{rootMargin:margin||"120px"}).observe(el); }
+const idle=window.requestIdleCallback?(f)=>requestIdleCallback(f,{timeout:2500}):(f)=>setTimeout(f,200);
+function lazy(el,fn,margin){ const o=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ o.disconnect(); fn(); } },{rootMargin:margin||"1200px 0px"}); o.observe(el); }
 const ptr={x:-9999,y:-9999,on:false};
 addEventListener("pointermove",e=>{ ptr.x=e.clientX; ptr.y=e.clientY; ptr.on=true; },{passive:true});
 document.addEventListener("pointerleave",()=>{ ptr.on=false; ptr.x=ptr.y=-9999; });
@@ -1149,6 +1252,7 @@ let EVA_TALK=false;
     on.forEach(e=>$$(".mo",e).forEach(m=>m.setAttribute("transform",EVA_TALK&&Math.random()>.35?"":"translate(100 126) scale(1 .35) translate(-100 -126)")));
   },TIER>=2?125:250); })();
 $("#yr").textContent=new Date().getFullYear();
+if(!location.hash) scrollTo(0,0);
 
 /* ===== Brutalist intro. It holds until the fonts are ready, so the page never jumps into place. ===== */
 const FONTS_READY=(document.fonts&&document.fonts.ready)?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]):Promise.resolve();
@@ -1248,23 +1352,26 @@ HEADS.forEach(H=>headIO.observe(H.el));
     const d=x.getImageData(0,0,S,S).data, pts=[];
     for(let y=0;y<S;y+=3) for(let X=0;X<S;X+=3){ const k=(y*S+X)*4; if(d[k+3]>128) pts.push([X/S-.5,y/S-.5,d[k+2]>d[k]+60?1:0]); }
     for(let i=pts.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [pts[i],pts[j]]=[pts[j],pts[i]]; } return pts; }
-  const RAW=[
-    raw(x=>{ x.translate(210,215); x.rotate(-.55); x.lineCap="round"; x.strokeStyle=INK; x.lineWidth=44; x.beginPath(); x.arc(0,95,128,Math.PI*1.12,Math.PI*1.88); x.stroke();
+  const RAWF=[
+    (x=>{ x.translate(210,215); x.rotate(-.55); x.lineCap="round"; x.strokeStyle=INK; x.lineWidth=44; x.beginPath(); x.arc(0,95,128,Math.PI*1.12,Math.PI*1.88); x.stroke();
       x.fillStyle=INK; x.beginPath(); x.ellipse(-112,58,52,32,-.95,0,7); x.fill(); x.beginPath(); x.ellipse(112,58,52,32,.95,0,7); x.fill();
       x.rotate(.55); x.strokeStyle=TEAL; x.lineWidth=12; [150,185].forEach(r=>{ x.beginPath(); x.arc(0,10,r,Math.PI*1.32,Math.PI*1.68); x.stroke(); }); }),
-    raw(x=>{ const n=23; for(let i=0;i<n;i++){ const u=i/(n-1), env=Math.sin(Math.PI*u), h=(30+Math.abs(Math.sin(i*1.7)+Math.sin(i*.6))*90)*env+14; x.fillStyle=Math.abs(i-11)<3?TEAL:INK; x.fillRect(24+i*16,210-h/2,9,h); } }),
-    raw(x=>{ x.lineCap="round"; x.strokeStyle=INK; x.lineWidth=16; x.beginPath(); x.arc(210,222,118,0,7); x.stroke(); x.lineWidth=14; x.beginPath(); x.arc(210,214,150,Math.PI*1.08,Math.PI*1.92); x.stroke();
+    (x=>{ const n=23; for(let i=0;i<n;i++){ const u=i/(n-1), env=Math.sin(Math.PI*u), h=(30+Math.abs(Math.sin(i*1.7)+Math.sin(i*.6))*90)*env+14; x.fillStyle=Math.abs(i-11)<3?TEAL:INK; x.fillRect(24+i*16,210-h/2,9,h); } }),
+    (x=>{ x.lineCap="round"; x.strokeStyle=INK; x.lineWidth=16; x.beginPath(); x.arc(210,222,118,0,7); x.stroke(); x.lineWidth=14; x.beginPath(); x.arc(210,214,150,Math.PI*1.08,Math.PI*1.92); x.stroke();
       x.fillStyle=INK; x.fillRect(46,178,30,74); x.fillRect(344,178,30,74); x.fillStyle=TEAL; x.fillRect(162,182,24,48); x.fillRect(234,182,24,48);
       x.strokeStyle=TEAL; x.lineWidth=13; x.beginPath(); x.arc(210,236,40,.35,Math.PI-.35); x.stroke(); }),
-    raw(x=>{ x.fillStyle=INK; x.beginPath(); x.moveTo(210,110); x.lineTo(350,180); x.lineTo(210,250); x.lineTo(70,180); x.closePath(); x.fill();
+    (x=>{ x.fillStyle=INK; x.beginPath(); x.moveTo(210,110); x.lineTo(350,180); x.lineTo(210,250); x.lineTo(70,180); x.closePath(); x.fill();
       x.globalCompositeOperation="destination-out"; x.beginPath(); x.moveTo(210,124); x.lineTo(322,180); x.lineTo(210,236); x.lineTo(98,180); x.closePath(); x.fill(); x.globalCompositeOperation="source-over";
       x.fillStyle=TEAL; x.beginPath(); x.ellipse(210,180,34,17,0,0,7); x.fill(); x.fillStyle=INK;
       x.beginPath(); x.moveTo(70,196); x.lineTo(210,266); x.lineTo(210,320); x.lineTo(70,250); x.closePath(); x.fill();
       x.beginPath(); x.moveTo(350,196); x.lineTo(214,266); x.lineTo(214,320); x.lineTo(350,250); x.closePath(); x.fill(); }),
-    raw(x=>{ x.translate(105,95); x.scale(.48,.48); x.translate(-912,-693); LOGO.g.forEach(([d,teal])=>{ x.fillStyle=teal?TEAL:INK; x.fill(new Path2D(d)); }); })
+    (x=>{ x.translate(105,95); x.scale(.48,.48); x.translate(-912,-693); LOGO.g.forEach(([d,teal])=>{ x.fillStyle=teal?TEAL:INK; x.fill(new Path2D(d)); }); })
   ];
-  let N,SH,X,Y,VX,VY,C,W=0,H=0,cur=0,t0=0;
-  function build(){ N=Q.parts; SH=RAW.map(pts=>{ const a=new Float32Array(N*3); for(let i=0;i<N;i++){ const p=pts[i%pts.length]; a[i*3]=p[0]+(Math.random()-.5)*.005; a[i*3+1]=p[1]+(Math.random()-.5)*.005; a[i*3+2]=p[2]; } return a; });
+  const RAW=[raw(RAWF[0])];
+  let N,SH=[],X,Y,VX,VY,C,W=0,H=0,cur=0,t0=0;
+  const toSH=pts=>{ const a=new Float32Array(N*3); for(let i=0;i<N;i++){ const p=pts[i%pts.length]; a[i*3]=p[0]+(Math.random()-.5)*.005; a[i*3+1]=p[1]+(Math.random()-.5)*.005; a[i*3+2]=p[2]; } return a; };
+  for(let k=1;k<RAWF.length;k++) idle(()=>{ RAW[k]=raw(RAWF[k]); if(N) SH[k]=toSH(RAW[k]); });
+  function build(){ N=Q.parts; SH=RAW.map(pts=>pts?toSH(pts):null);
     X=new Float32Array(N); Y=new Float32Array(N); VX=new Float32Array(N); VY=new Float32Array(N); C=new Float32Array(N);
     for(let i=0;i<N;i++){ X[i]=Math.random()*(W||600); Y[i]=Math.random()*(H||500); } }
   function size(){ const d=Q.dpr; W=stage.clientWidth; H=stage.clientHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0); }
@@ -1275,7 +1382,7 @@ HEADS.forEach(H=>headIO.observe(H.el));
   cv.addEventListener("pointerdown",e=>{ const r=cv.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
     for(let i=0;i<N;i++){ const dx=X[i]-mx, dy=Y[i]-my, d=Math.sqrt(dx*dx+dy*dy)+1, f=Math.min(60,2600/d)*(.5+Math.random()); VX[i]+=dx/d*f; VY[i]+=dy/d*f; } });
   function frame(t){
-    if(!t0) t0=t; if(!REDUCED&&t-t0>3400){ t0=t; setShape((cur+1)%RAW.length); }
+    if(!t0) t0=t; if(!REDUCED&&t-t0>3400){ t0=t; const nx=(cur+1)%RAWF.length; setShape(SH[nx]?nx:0); }
     const r=cv.getBoundingClientRect(), mx=ptr.x-r.left, my=ptr.y-r.top, sc=Math.min(W,H)*.92, cx=W/2, cy=H*.46, tg=SH[cur];
     const shake=cur===0&&Math.sin(t*.004)>0?Math.sin(t*.06)*2.2:0;
     for(let i=0;i<N;i++){ const tx=cx+tg[i*3]*sc+shake, ty=cy+tg[i*3+1]*sc;
@@ -1308,7 +1415,7 @@ HEADS.forEach(H=>headIO.observe(H.el));
       for(let k=0;k<10;k++) phone(x,sx+(k%5)*cw,sy+Math.floor(k/5)*ch,s,(k===1||k===7)?"#00f":"rgba(0,0,0,.42)"); });
     RP=ph[0]; TP=ph[1]; rnd=new Float32Array(cols); for(let i=0;i<cols;i++) rnd[i]=Math.random(); ready=true; lastP=-1;
   }
-  FONTS_READY.then(()=>{ build(); addEventListener("resize",debounce(build,150)); TIER_CBS.push(build); });
+  FONTS_READY.then(()=>lazy(sec,()=>{ build(); addEventListener("resize",debounce(build,150)); TIER_CBS.push(build); }));
   function frame(t){ if(!ready) return;
     const r=sec.getBoundingClientRect(), p=clamp(-r.top/(r.height-innerHeight),0,1);
     const st=p<.32?0:(p<.62?1:2); if(st!==lastSt){ caps.forEach((c,i)=>c.classList.toggle("on",i===st)); lastSt=st; }
@@ -1389,6 +1496,8 @@ const fills=$$(".wall .fill");
 /* ===== 01:02 The unit: a realistic exploded drawing, generated as isometric SVG ===== */
 const UNIT=(function(){
   const scene=$("#scene"); if(!scene) return null;
+  let ly=[], RAISE=[0,26,58,96,150], HMM=218, lastSep=.0;
+  function buildUnit(){
   const C=.866, S=.5, f2=n=>(+n).toFixed(2);
   const P=(x,y,z)=>f2((x-y)*C)+","+f2((x+y)*S-z);
   const poly=(pts,fill,st)=>'<polygon points="'+pts.map(p=>P(p[0],p[1],p[2])).join(" ")+'" fill="'+fill+'"'+(st?' stroke="'+st+'" stroke-width=".35" stroke-linejoin="round"':'')+'/>';
@@ -1472,9 +1581,13 @@ const UNIT=(function(){
   lid+='<polyline points="'+P(0,150,z1+4)+' '+P(150,150,z1+4)+' '+P(150,0,z1+4)+'" fill="none" stroke="rgba(255,255,255,.22)" stroke-width=".5"/>';
   lid+=label(150,150,z1+2,"01");
   scene.innerHTML='<div class="gl"></div><div class="shadow"></div>'+svg(base,0)+svg(ssd,1)+svg(ata,2)+svg(cpu,3)+svg(front,0)+svg(lid,4);
-  const ly=$$("svg.ly",scene), RAISE=[0,26,58,96,150], HMM=218;
+  ly=$$("svg.ly",scene);
   $$(".co").forEach(c=>{ const i=+c.dataset.l; const hit=$$('svg.ly[data-i="'+i+'"]',scene); c.addEventListener("pointerenter",()=>hit.forEach(h=>h.classList.add("hl"))); c.addEventListener("pointerleave",()=>hit.forEach(h=>h.classList.remove("hl"))); });
-  return { set(sep){ ly.forEach(l=>{ const i=+l.dataset.i; l.style.transform="translate3d(0,"+(-RAISE[i]*sep/HMM*100).toFixed(2)+"%,0)"; }); } };
+  api.set(lastSep);
+  }
+  const api={ mob:false, set(sep){ lastSep=sep; ly.forEach(l=>{ const i=+l.dataset.i; l.style.transform="translate3d(0,"+(-RAISE[i]*sep/HMM*100).toFixed(2)+"%,0)"; }); } };
+  lazy(scene,buildUnit,"1500px 0px");
+  return api;
 })();
 
 /* Flow field: call data streaming into the box */
@@ -1528,7 +1641,7 @@ const UNIT=(function(){
   function size(){ if(!img) return; const d=Q.dpr; W=cv.clientWidth; H=cv.clientHeight; cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0); makeDither(); T.fill(0); dirty=true; }
   function load(src,fb){ const im=new Image(); im.onload=()=>{ img=im; size(); }; im.onerror=()=>fb&&load(fb); im.src=src; }
   const illu="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(ILLU);
-  load(CONFIG.TEAM_PHOTO||illu,CONFIG.TEAM_PHOTO?illu:null); addEventListener("resize",debounce(size,150));
+  lazy(cv,()=>load(CONFIG.TEAM_PHOTO||illu,CONFIG.TEAM_PHOTO?illu:null)); addEventListener("resize",debounce(size,150));
   function frame(){ if(!dith) return;
     const r=cv.getBoundingClientRect(), mx=ptr.x-r.left, my=ptr.y-r.top, tw=W/cols, th=H/rows; let any=false;
     const reveal=(x,y)=>{ for(let j=0;j<rows;j++) for(let i=0;i<cols;i++) if(Math.hypot((i+.5)*tw-x,(j+.5)*th-y)<tw*1.3) T[j*cols+i]=1; };
@@ -1593,15 +1706,16 @@ $$(".rv").forEach(el=>io.observe(el));
 
 /* ===== Book a pilot: a short call with Eva ===== */
 const form=$("#form"), steps=$$(".step",form), logEl=$("#log"), nextB=$("#next"), backB=$("#back"), errLine=$("#stepErr"), errBox=$("#formError"), ticket=$("#ticket");
-const ORDER={pilot:["mode","name","business","type","city","contact","consent"],wait:["mode","name","business","type","city","contact","interest","consent"]};
+const ORDER={pilot:["mode","name","business","type","city","contact","consent"],wait:["mode","name","business","type","city","contact","interest","consent"],investor:["mode","name","business","contact","consent"]};
 let MODE="pilot", idx=0, touched=false, firstTouch=0;
 const seq=()=>ORDER[MODE], stepEl=k=>steps.find(s=>s.dataset.step===k), val=n=>{ const el=form.elements[n]; if(!el) return ""; if(el instanceof RadioNodeList) return el.value||""; return el.type==="checkbox"?(el.checked?"yes":""):el.value.trim(); };
 function setTicket(){ [["name","name"],["business","business"],["type","type"],["city","city"],["email","email"]].forEach(([k,n])=>{ const row=$('.tr[data-k="'+k+'"]',ticket), v=val(n); row.classList.toggle("set",!!v); $("b",row).textContent=v||"…"; });
-  $("#tkType").textContent=MODE==="pilot"?"Pilot request":"Waitlist"; $("#tkTitle").textContent=val("business")||"New clinic"; }
+  $("#tkType").textContent={pilot:"Pilot request",wait:"Waitlist",investor:"Investor / partner"}[MODE]; $("#tkTitle").textContent=val("business")||(MODE==="investor"?"New contact":"New clinic");
+  $('.tr[data-k="business"] span',ticket).textContent=MODE==="investor"?"Organisation":"Clinic"; $("#bizQ").textContent=MODE==="investor"?"Which organisation are you with?":"Which clinic are you with?"; }
 function show(i,focus){ idx=clamp(i,0,seq().length-1); const k=seq()[idx], n=seq().length;
   steps.forEach(s=>{ s.hidden=s.dataset.step!==k; }); errLine.textContent="";
   $("#stepTxt").textContent="Question "+(idx+1)+" of "+n; $("#progBar").style.transform="scaleX("+(idx/(n-1)).toFixed(3)+")"; backB.disabled=idx===0;
-  const last=idx===n-1, t=last?(MODE==="pilot"?"Request my pilot":"Join the waitlist"):"Next"; $("#nextTxt").textContent=t; $("#nextTxt2").textContent=t;
+  const last=idx===n-1, t=last?({pilot:"Request my pilot",wait:"Join the waitlist",investor:"Send to the founders"}[MODE]):"Next"; $("#nextTxt").textContent=t; $("#nextTxt2").textContent=t;
   EVA_TALK=true; clearTimeout(show.t); show.t=setTimeout(()=>EVA_TALK=false,900);
   if(focus){ const f=$("input:not([type=radio]),input[type=radio]:checked",stepEl(k))||$("input",stepEl(k)); if(f) setTimeout(()=>f.focus({preventScroll:true}),60); } }
 function setMode(m){ MODE=m; const r=form.querySelector('input[name="mode"][value="'+m+'"]'); if(r) r.checked=true; setTicket(); }
@@ -1609,14 +1723,14 @@ function presetMode(m){ setMode(m); if(idx===0) show(1,false); }
 const CHECK={
   mode:()=>val("mode")?"":"Pick one to continue.",
   name:()=>val("name").length>=2?"":"Please tell me your name.",
-  business:()=>val("business").length>=2?"":(MODE==="pilot"?"Which clinic is it?":"What's the business called?"),
+  business:()=>val("business").length>=2?"":(MODE==="pilot"?"Which clinic is it?":MODE==="investor"?"Which organisation is it?":"What's the business called?"),
   type:()=>val("type")?"":"Pick the closest match.",
   city:()=>val("city").length>=2?"":"Which city is it in?",
   contact:()=>!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))?"That email doesn't look right.":(val("phone")&&!/^[0-9+()\-.\s]{7,}$/.test(val("phone"))?"That phone number doesn't look right.":""),
   interest:()=>val("interest")?"":"Pick one to continue.",
   consent:()=>val("consent")?"":"Please tick the box so we can email you."
 };
-function answerText(k){ return k==="mode"?(MODE==="pilot"?"I run a clinic":"Just keep me posted"):k==="contact"?val("email"):k==="consent"?"Yes":val(k); }
+function answerText(k){ return k==="mode"?({pilot:"I run a clinic",wait:"Just keep me posted",investor:"I'm an investor or partner"}[MODE]):k==="contact"?val("email"):k==="consent"?"Yes":val(k); }
 function logPair(k){ const q=$("legend",stepEl(k)).textContent; logEl.insertAdjacentHTML("beforeend",'<p>'+esc(q)+'</p><p class="a">'+esc(answerText(k))+'</p>'); while(logEl.children.length>4) logEl.removeChild(logEl.firstChild); }
 function next(){ const k=seq()[idx], e=CHECK[k](); if(!touched){ touched=true; firstTouch=performance.now(); }
   $$("input.line",stepEl(k)).forEach(i=>i.setAttribute("aria-invalid",e?"true":"false")); errLine.textContent=e; if(e) return;
@@ -1633,8 +1747,9 @@ async function submit(){
   if(val("website")||recent||performance.now()-firstTouch<2500){ done(); return; }
   nextB.disabled=true;
   try{ const F=CONFIG.GOOGLE_FORM, b=new URLSearchParams();
-    b.append(F.fields.name,cell(val("name"))); b.append(F.fields.business,cell(val("business"))); b.append(F.fields.email,val("email")); b.append(F.fields.type,val("type"));
-    b.append(F.fields.city,cell(val("city"))); b.append(F.fields.phone,val("phone")); b.append(F.fields.interest,MODE==="pilot"?"Wants to be a pilot business":val("interest")); b.append(F.fields.consent,"Yes"); b.append(F.fields.source,(location.hostname||"evingo")+(MODE==="pilot"?" · pilot":" · waitlist"));
+    const inv=MODE==="investor";
+    b.append(F.fields.name,cell(val("name"))); b.append(F.fields.business,cell(val("business"))); b.append(F.fields.email,val("email")); b.append(F.fields.type,inv?"Other appointment-based business":val("type"));
+    b.append(F.fields.city,inv?"n/a":cell(val("city"))); b.append(F.fields.phone,val("phone")); b.append(F.fields.interest,MODE==="pilot"?"Wants to be a pilot business":inv?"Keep me updated":val("interest")); b.append(F.fields.consent,"Yes"); b.append(F.fields.source,(location.hostname||"evingo")+" · "+MODE);
     const c=new AbortController(), to=setTimeout(()=>c.abort(),20000);
     await fetch("https://docs.google.com/forms/d/e/"+F.id+"/formResponse",{method:"POST",mode:"no-cors",body:b,signal:c.signal,referrerPolicy:"no-referrer"}); clearTimeout(to);
     try{ localStorage.setItem("evingo-sent",String(Date.now())); }catch(e){}
@@ -1642,8 +1757,8 @@ async function submit(){
   }catch(err){ errBox.textContent="Something went wrong sending that. Check your connection and try again."; errBox.classList.add("show"); }
   finally{ nextB.disabled=false; } }
 function done(){ form.hidden=true; const s=$("#success"); s.hidden=false; ticket.classList.add("sent");
-  $("#sTitle").textContent=MODE==="pilot"?"Thanks, we'll be in touch.":"You're on the list.";
-  $("#sText").textContent=MODE==="pilot"?"We'll email you soon to set up a quick call about a pilot at your clinic.":"We'll email you with updates and early access as Evingo develops.";
+  $("#sTitle").textContent={pilot:"Thanks, we'll be in touch.",wait:"You're on the list.",investor:"Thanks, we'll reach out."}[MODE];
+  $("#sText").textContent={pilot:"We'll email you soon to set up a quick call about a pilot at your clinic.",wait:"We'll email you with updates and early access as Evingo develops.",investor:"Siddharth and Gurangad will email you soon to set up a conversation."}[MODE];
   s.focus({preventScroll:true}); }
 show(0,false); setTicket();
 </script>

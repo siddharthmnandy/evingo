@@ -38,6 +38,9 @@ Served with GitHub Pages from the `main` branch, root folder.
 
 ## Keep it accurate
 
+- The FAQ and "How a pilot works" sections describe how pilots and Eva work (free pilots, early-adopter pricing, urgent calls going to staff and emergencies to 911). Edit them in `index.html` if any of that changes.
+- The form has three paths: pilot, waitlist and investor/partner. In the Sheet, the `source` column ends in `pilot`, `wait` or `investor`. Investor rows use "Other appointment-based business" and "n/a" for the clinic-only questions.
+
 - The hardware is a conceptual prototype. Don't add specs, prices or dates until they're real.
 - "8 of 10" comes from our own phone test of 10 Regina clinics in 2026.
 - Update "Where Evingo stands" as things ship. Only move an item out of "Planned" once it works.
