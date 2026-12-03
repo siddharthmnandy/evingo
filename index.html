@@ -23,75 +23,105 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Evingo","url":"https://siddharthmnandy.github.io/evingo/","logo":"https://siddharthmnandy.github.io/evingo/favicon.svg","description":"AI receptionist for clinics. Patient details stay on a unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]}</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="boil" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="boil" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter>
+  <linearGradient id="chromeV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#C9D0F2"/><stop offset=".48" stop-color="#4A5591"/><stop offset=".5" stop-color="#161B3B"/><stop offset=".56" stop-color="#AEB9FF"/><stop offset=".78" stop-color="#FFFFFF"/><stop offset=".92" stop-color="#FF9FD2"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+  <linearGradient id="chromeTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F6FF"/><stop offset=".35" stop-color="#B7BFDD"/><stop offset=".5" stop-color="#5B6496"/><stop offset=".62" stop-color="#D9DEF5"/><stop offset=".85" stop-color="#FFC2E2"/><stop offset="1" stop-color="#8C94B8"/></linearGradient>
+  <linearGradient id="chromeSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3E7F7"/><stop offset=".45" stop-color="#6B739B"/><stop offset=".55" stop-color="#2A3052"/><stop offset="1" stop-color="#9AA2C6"/></linearGradient>
+  <linearGradient id="chromeSide2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9C0DE"/><stop offset=".5" stop-color="#3D456F"/><stop offset=".6" stop-color="#1A1F3F"/><stop offset="1" stop-color="#6E77A3"/></linearGradient>
+</svg>
 
 <div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-top"><span>Incoming call</span><span>Line 1</span><span id="introT">00:00</span></div>
   <div class="word" id="introWord">ring</div>
   <div class="sub" id="introSub">Your clinic's phone is ringing</div>
   <button id="introSkip" tabindex="-1">Skip</button>
+</div>
+
+<div class="hud" aria-hidden="true">
+  <div class="cols"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="ruler"><b id="rulerMark"></b></div>
+  <div class="read rl"><span>50.45° N, 104.61° W</span><span id="clock">Regina --:--:--</span></div>
+  <div class="read rr"><span id="secName">Start</span><span id="scrollPct">000</span></div>
 </div>
 
 <a class="sr" href="#main" id="skipLink">Skip to content</a>
 <header class="nav" id="nav">
   <a href="#top" class="brand" aria-label="Evingo home"><svg class="wm" viewBox="691 1404 903 103" role="img" aria-label="Evingo" focusable="false"><g transform="translate(691 1407) scale(0.20625) translate(-912 -693)"><path fill="currentColor" d="M948.2 1136.7L912.0 1100.5L912.0 933.0L912.0 765.6L948.2 729.3L984.5 693.0L1176.2 693.0L1368.0 693.0L1368.0 693.5L1368.0 694.0L1344.3 729.5L1320.7 765.0L1164.6 765.2L1008.5 765.5L1008.2 831.2L1008.0 897.0L1104.3 897.0L1200.5 897.0L1218.5 915.0L1236.5 933.0L1218.5 951.0L1200.5 969.0L1104.5 969.2L1008.5 969.5L1008.2 1035.2L1008.0 1101.0L1164.2 1101.2L1320.5 1101.5L1343.3 1135.5L1366.1 1169.5L1367.1 1171.2L1368.1 1173.0L1176.3 1173.0L984.5 1173.0L948.2 1136.7Z"/><path style="fill:var(--chev,#3B5BFF)" d="M1275.0 991.8L1275.0 990.5L1303.7 961.8L1332.5 933.0L1303.7 904.2L1275.0 875.5L1275.0 874.2L1275.0 873.0L1297.7 873.0L1320.4 873.0L1350.2 902.7L1380.0 932.5L1379.7 933.3L1379.5 934.0L1350.0 963.5L1320.5 993.0L1297.8 993.0L1275.0 993.0L1275.0 991.8Z"/></g><path fill="currentColor" d="M1322.0 1505.9C1298.6 1503.0 1292.1 1494.3 1290.5 1463.5C1289.7 1449.7 1291.2 1430.7 1293.7 1423.0C1296.3 1415.0 1301.8 1409.5 1309.8 1406.8L1316.5 1404.6L1345.9 1404.2C1387.6 1403.6 1398.9 1405.3 1405.3 1412.9C1408.3 1416.5 1409.7 1421.1 1410.2 1429.0L1410.5 1434.5L1404.5 1434.5L1398.5 1434.5L1397.9 1428.5C1397.2 1421.4 1395.7 1418.5 1391.2 1416.4C1388.4 1415.1 1382.9 1414.9 1352.2 1415.2L1316.5 1415.5L1312.5 1417.6C1306.4 1420.7 1304.2 1426.0 1302.9 1440.6C1301.6 1454.6 1302.5 1474.2 1304.6 1481.9C1306.5 1488.6 1311.0 1493.3 1317.1 1495.1C1323.4 1497.0 1380.7 1497.0 1386.9 1495.2C1395.8 1492.5 1398.7 1487.0 1399.2 1472.0L1399.5 1463.5L1375.8 1463.2L1352.0 1463.0L1352.0 1458.0L1352.0 1453.0L1382.0 1453.0L1412.0 1453.0L1412.0 1461.9C1412.0 1473.6 1410.3 1485.4 1407.9 1491.0C1404.4 1498.8 1400.1 1502.2 1390.0 1504.8C1383.3 1506.5 1333.5 1507.4 1322.0 1505.9ZM1505.0 1506.0C1486.2 1503.7 1478.4 1497.3 1474.9 1481.5C1473.0 1473.5 1473.0 1435.7 1474.8 1427.9C1476.9 1418.8 1481.5 1412.0 1488.0 1408.8C1496.3 1404.6 1505.7 1403.7 1539.3 1404.2C1562.7 1404.6 1569.5 1405.0 1573.6 1406.3C1583.6 1409.6 1588.6 1414.7 1591.8 1424.9C1594.3 1433.1 1594.3 1476.9 1591.8 1485.1C1588.4 1496.0 1582.2 1501.6 1570.0 1504.8C1563.6 1506.4 1515.5 1507.4 1505.0 1506.0ZM894.4 1505.2C893.9 1504.8 883.1 1485.4 870.5 1462.0C858.0 1438.6 846.1 1416.7 844.3 1413.2L840.8 1407.0L847.8 1407.0L854.8 1407.0L878.1 1451.5C891.0 1476.0 901.8 1495.9 902.3 1495.7C903.0 1495.5 947.9 1411.2 949.2 1407.7C949.4 1407.3 952.6 1407.0 956.3 1407.2L963.0 1407.5L939.9 1450.5C927.2 1474.2 915.3 1496.3 913.4 1499.8L909.9 1506.0L902.7 1506.0C898.7 1506.0 895.0 1505.6 894.4 1505.2ZM1023.7 1505.4C1023.3 1505.0 1023.0 1482.7 1023.0 1455.8L1023.0 1407.0L1029.0 1407.0L1035.0 1407.0L1034.8 1456.2L1034.5 1505.5L1029.5 1505.8C1026.7 1506.0 1024.1 1505.8 1023.7 1505.4ZM1102.7 1505.3C1102.3 1505.0 1102.0 1482.7 1102.0 1455.8L1102.0 1407.0L1108.8 1407.0L1115.5 1407.1L1164.5 1448.5C1191.5 1471.3 1213.8 1490.0 1214.2 1490.0C1214.7 1490.0 1215.0 1471.3 1215.0 1448.5L1215.0 1407.0L1221.0 1407.0L1227.0 1407.0L1226.8 1456.2L1226.5 1505.5L1220.3 1505.5L1214.2 1505.5L1165.4 1464.5C1138.5 1442.0 1116.0 1423.3 1115.2 1423.2C1114.5 1423.0 1114.0 1423.4 1114.1 1424.2C1114.2 1424.9 1114.2 1443.6 1114.1 1465.8L1114.0 1506.0L1108.7 1506.0C1105.7 1506.0 1103.0 1505.7 1102.7 1505.3ZM1567.8 1494.9C1570.2 1494.3 1573.7 1492.3 1575.5 1490.6C1580.8 1485.5 1581.5 1481.6 1581.5 1454.0L1581.5 1429.5L1579.0 1424.5C1577.0 1420.5 1575.5 1419.0 1571.5 1417.0L1566.5 1414.5L1533.5 1414.5L1500.5 1414.5L1495.8 1416.7C1487.4 1420.5 1485.0 1429.1 1485.0 1455.0C1485.0 1486.8 1488.8 1494.0 1506.3 1496.0C1516.7 1497.2 1562.6 1496.4 1567.8 1494.9Z"/></svg></a>
   <div class="nav-r">
-    <a href="#join" class="btn" data-mode="pilot">Book a pilot</a>
+    <a href="#join" class="btn" data-mode="pilot" data-scr>Book a pilot</a>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="drawer">Menu</button>
   </div>
 </header>
 <div class="drawer" id="drawer" aria-hidden="true">
-  <div class="ly l1"></div><div class="ly l2"></div>
-  <nav class="ly l3" aria-label="Sections">
-    <ul>
-      <li><a href="#call">How Eva works</a></li>
-      <li><a href="#unit">The unit</a></li>
-      <li><a href="#pilot">Pilots</a></li>
-      <li><a href="#faq">Questions</a></li>
-      <li><a href="#join" data-mode="pilot">Book a pilot</a></li>
-    </ul>
-    <p class="foot-note">Evingo is built in Regina, and patient details stay inside the clinic.</p>
-  </nav>
+  <div class="dw-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="dw-in">
+    <nav aria-label="Sections">
+      <ol class="dw-list">
+        <li><a href="#call" data-pv="0"><span class="n">01</span><span class="t" data-scr>How Eva works</span></a></li>
+        <li><a href="#unit" data-pv="4"><span class="n">02</span><span class="t" data-scr>The unit</span></a></li>
+        <li><a href="#pilot" data-pv="1"><span class="n">03</span><span class="t" data-scr>Pilots</span></a></li>
+        <li><a href="#faq" data-pv="2"><span class="n">04</span><span class="t" data-scr>Questions</span></a></li>
+        <li><a href="#join" data-mode="pilot" data-pv="3"><span class="n">05</span><span class="t" data-scr>Book a pilot</span></a></li>
+      </ol>
+    </nav>
+    <aside class="dw-side" aria-hidden="true">
+      <div class="dw-pv" id="dwPv"><div class="pane" style="background:#3B5BFF;color:#fff"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><text x="22" y="44" font-size="15" font-weight="600" fill="#fff">New patient</text><rect x="22" y="64" width="256" height="34" fill="#2840D8"/><text x="34" y="86" font-size="14" fill="#fff">Jordan Lee</text><rect x="22" y="104" width="256" height="34" fill="#2840D8"/><text x="34" y="126" font-size="14" fill="#fff">Lower back, two weeks</text><rect x="22" y="144" width="150" height="40" fill="#fff"/><text x="36" y="169" font-size="14" font-weight="700" fill="#3B5BFF">Wed 10:30</text></svg></div><div class="pane" style="background:#F6F7FB;color:#0B0F24"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><text x="22" y="44" font-size="15" font-weight="600" fill="#0B0F24">Moved to Thursday</text><rect x="22" y="70" width="120" height="56" fill="#D3D8E6"/><text x="34" y="96" font-size="13" fill="#555D74">Tue 9:00</text><line x1="34" y1="92" x2="96" y2="92" stroke="#555D74" stroke-width="2"/><rect x="158" y="70" width="120" height="56" fill="#3B5BFF"/><text x="170" y="96" font-size="13" font-weight="700" fill="#fff">Thu 1:30</text><rect x="22" y="150" width="256" height="10" fill="#E7EAF4"/><rect x="22" y="150" width="190" height="10" fill="#7B5CF0"/></svg></div><div class="pane" style="background:#0B0F24;color:#F6F7FB"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><text x="22" y="44" font-size="15" font-weight="600" fill="#AEB9FF">Intake note</text><rect x="22" y="62" width="230" height="8" fill="#F6F7FB"/><rect x="22" y="82" width="196" height="8" fill="#F6F7FB"/><rect x="22" y="102" width="214" height="8" fill="#F6F7FB"/><rect x="22" y="122" width="150" height="8" fill="#F6F7FB"/><rect x="22" y="160" width="96" height="30" fill="#3B5BFF"/><text x="34" y="180" font-size="13" font-weight="600" fill="#fff">Booked</text></svg></div><div class="pane" style="background:#161B3B;color:#F6F7FB"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><circle cx="230" cy="70" r="38" fill="#AEB9FF"/><circle cx="246" cy="58" r="34" fill="#161B3B"/><text x="22" y="150" font-size="58" font-weight="800" fill="#F6F7FB" style="font-variation-settings:'wdth' 70">11:42</text><text x="22" y="182" font-size="14" fill="#AEB9FF">Still answering</text></svg></div><div class="pane" style="background:#E7EAF4;color:#0B0F24"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><path d="M150 36 L238 80 L150 124 L62 80 Z" fill="#232A52"/><path d="M62 80 L150 124 L150 170 L62 126 Z" fill="#0B0F24"/><path d="M238 80 L150 124 L150 170 L238 126 Z" fill="#161B3B"/><ellipse cx="150" cy="80" rx="22" ry="11" fill="none" stroke="#AEB9FF" stroke-width="4"/><text x="22" y="204" font-size="14" font-weight="600" fill="#0B0F24">Stays in your clinic</text></svg></div></div>
+      <dl class="dw-meta"><div><dt>Built in</dt><dd>Regina, SK</dd></div><div><dt>Local time</dt><dd id="dwClock">--:--</dd></div><div><dt>Looking for</dt><dd>First pilot clinics</dd></div></dl>
+    </aside>
+  </div>
 </div>
 
 <main id="main">
-<section class="hero wrap" id="top" data-theme="light">
-  <div>
-    <h1 class="d1 kin" id="h1">The front desk that never misses a <span class="wide">call</span></h1>
-    <p class="lede">Evingo is an AI receptionist for clinics. Eva answers every call, books the appointment and writes up the intake, and patient details stay on a small unit inside your clinic.</p>
-    <div class="ctas"><a href="#join" class="btn" data-mode="pilot">Book a pilot</a><a href="#join" class="link" data-mode="wait">Join the waitlist instead</a></div>
+<section class="hero dark" id="top" data-theme="dark" data-name="Start">
+  <div class="stack" aria-hidden="true"><span>answered</span><span>answered</span><span class="f">answered</span><span>answered</span><span>answered</span><span>answered</span><span>answered</span></div>
+  <div class="spec wrap"><span>Evingo</span><span>AI receptionist for clinics</span><span>Regina, Saskatchewan</span><span id="heroClock">--:--:--</span></div>
+  <div class="hero-in wrap">
+    <h1 class="kin" id="h1"><span class="l1">The front desk</span> <span class="l2">that never misses a</span> <span class="l3 nokin chrome glitch" data-text="call">call</span></h1>
+    <div class="hero-side">
+      <div class="stage frame"><canvas id="morph" role="img" aria-label="Animated particles that form a ringing phone, a voice wave, Eva, the Evingo unit and the Evingo logo"></canvas><i class="cx tl"></i><i class="cx tr"></i><i class="cx bl"></i><i class="cx br"></i><span class="tag t1">Fig. 1</span><span class="tag t2" id="figName">Ringing phone</span></div>
+      <p class="lede">Evingo is an AI receptionist for clinics. Eva answers every call, books the appointment and writes up the intake, and patient details stay on a small unit inside your clinic.</p>
+      <div class="ctas"><a href="#join" class="btn pink" data-mode="pilot" data-scr>Book a pilot</a><a href="#join" class="link" data-mode="wait">Join the waitlist instead</a></div>
+    </div>
   </div>
-  <div class="stage"><canvas id="morph" role="img" aria-label="Animated particles that form a ringing phone, a voice wave, Eva, the Evingo unit and the Evingo logo"></canvas></div>
+  <div class="stamp s-hero" data-stamp aria-hidden="true">Built in Regina<small>2026</small></div>
 </section>
 
-<section class="problem dark" id="problem" data-theme="dark">
+<section class="problem" id="problem" data-theme="light" data-name="The problem">
   <div class="pin wrap">
-    <div class="eight" id="eight" aria-hidden="true">8</div>
-    <div>
+    <div class="spec full"><span>Field test</span><span>10 clinics</span><span>Regina, 2026</span><span id="callCount">Calls placed 00 of 10</span></div>
+    <div class="eight-wrap"><div class="eight" id="eight" aria-hidden="true">8<small>/10</small></div><div class="stamp s-miss" data-stamp aria-hidden="true">Missed</div></div>
+    <div class="ptext">
       <h2 class="d2 kin">We called ten clinics in Regina and eight of them never picked up</h2>
-      <p class="muted">That was our own phone test in 2026. Every missed call is a patient who waits, gives up or books somewhere else.</p>
+      <p>That was our own phone test in 2026. Every missed call is a patient who waits, gives up or books somewhere else.</p>
       <ol class="calls" id="calls" aria-label="Ten calls: two answered, eight missed"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
       <p class="calls-key" id="callsKey">Calling ten clinics</p>
     </div>
   </div>
 </section>
 
-<section class="dark" id="call" data-theme="dark">
-  <div class="call-intro"><h2 class="d2 kin">Here's what happens when a patient calls a clinic that uses Evingo</h2></div>
+<section class="callsec dark" id="call" data-theme="dark" data-name="How Eva works">
+  <div class="call-intro wrap">
+    <div class="spec"><span>Process</span><span>Three steps</span><span>One phone call</span><span>Average under a minute</span></div>
+    <h2 class="d2 kin">Here's what happens when a patient calls a clinic that uses Evingo</h2>
+  </div>
   <div class="panels">
     <div class="panel p1"><div class="in">
-      <div class="big" aria-hidden="true">Answer</div>
+      <div class="big" aria-hidden="true"><span class="no">01</span>Answer</div>
       <div class="txt"><h3>Eva picks up on the first ring, at any time of day</h3><p>Callers talk to her the way they would talk to your front desk, and she works out what they need.</p></div>
       <div class="vis"><div class="callcard" id="callcard"><div class="cc-top"><span class="eva" data-eva="talk"></span><div><b>Eva</b><span id="ccTime">On a call, 0:00</span></div></div><div class="cc-lines" id="ccLines" aria-live="off"></div><div class="cc-wave" aria-hidden="true"></div></div></div>
+      <div class="stamp s-p" data-stamp aria-hidden="true">Answered</div>
     </div></div>
     <div class="spacer"></div>
     <div class="panel p2"><div class="in">
-      <div class="big" aria-hidden="true">Book</div>
+      <div class="big" aria-hidden="true"><span class="no">02</span>Book</div>
       <div class="txt"><h3>She finds a time that suits the patient and books it</h3><p>Eva checks the clinic's schedule, then books, moves or cancels the appointment without anyone at the desk stopping what they're doing.</p></div>
       <div class="vis"><canvas id="grid" role="img" aria-label="A weekly schedule where Eva books Wednesday at 10:30"></canvas><div class="found" id="found"><span class="eva" data-eva="happy"></span><span>Booked for Wednesday at 10:30<small>Matched to the caller's preferred time</small></span></div></div>
+      <div class="stamp s-p" data-stamp aria-hidden="true">Booked</div>
     </div></div>
     <div class="spacer"></div>
     <div class="panel p3"><div class="in">
-      <div class="big" aria-hidden="true">Note</div>
+      <div class="big" aria-hidden="true"><span class="no">03</span>Note</div>
       <div class="txt"><h3>Every call turns into a short note for your team</h3><p>Name, reason for the visit and callback number, ready to read in seconds, so nobody has to replay a voicemail.</p></div>
       <div class="vis"><p class="sr">Example notes: a new patient booked for Wednesday at 10:30, a reschedule, a cancellation, a parking question and an after-hours booking.</p><div class="wall" aria-hidden="true">
         <div class="note" style="--t:translateX(-100%) rotate(-8deg)"><span class="when">Monday, 8:04</span><b>Reschedule</b><div class="row"><span>From</span><span>Thu 2:00</span></div><div class="row"><span>To</span><span>Fri 9:30</span></div><span class="done">Done</span></div>
@@ -104,29 +134,36 @@
           <div class="row fill" data-at=".55"><span>Booked</span><span>Wed 10:30</span></div>
           <div class="row fill" data-at=".75"><span>Callback</span><span>Saved on unit</span></div>
           <span class="done fill" data-at=".9"><span>Ready for the front desk</span></span></div>
-      </div></div>
+      </div>
+      <div class="stamp s-p" data-stamp aria-hidden="true">Filed</div>
     </div></div>
     <div class="spacer" style="height:60vh"></div>
   </div>
 </section>
 
-<section class="unit dark" id="unit" data-theme="dark">
+<section class="unit dark" id="unit" data-theme="dark" data-name="The unit">
   <div class="pin">
     <canvas id="flow" aria-hidden="true"></canvas>
-    <div class="copy"><h2 class="d2 kin">Everything happens inside one small box at your clinic</h2><p>The Evingo unit is built from off-the-shelf parts and sits next to your phone. Calls are processed and patient details are stored on it, so they never leave the building.</p><p class="muted">150 by 150 by 46 mm. This is a conceptual prototype, and the final hardware will change.</p></div>
+    <div class="copy">
+      <div class="spec"><span>Hardware</span><span>150 × 150 × 46 mm</span></div>
+      <h2 class="d2 kin">Everything happens inside one small box at your clinic</h2><p>The Evingo unit is built from off-the-shelf parts and sits next to your phone. Calls are processed and patient details are stored on it, so they never leave the building.</p><p class="muted">This is a conceptual prototype, and the final hardware will change.</p></div>
     <div class="scene" id="scene" role="img" aria-label="Exploded view of the Evingo unit: an aluminium lid, an AI computer with heatsink and fan, an SSD, a phone and network board, and an aluminium base"></div>
     <ul class="parts" id="parts">
-      <li data-l="4"><b>Aluminium lid</b><span>Vented over the fan, with a light ring that glows while Eva is on a call</span></li>
-      <li data-l="3"><b>AI computer</b><span>An 8 GB AI module with heatsink and fan that runs speech recognition, Eva and her voice</span></li>
-      <li data-l="2"><b>Encrypted storage</b><span>A 1 TB SSD where call notes and patient details are kept</span></li>
-      <li data-l="1"><b>Phone and network board</b><span>Connects to the clinic's phone line, analog or VoIP, and to Ethernet</span></li>
-      <li data-l="0"><b>Aluminium base</b><span>Ports for power, Ethernet, the phone line and a pass-through phone</span></li>
+      <li data-l="4"><i>A</i><b>Aluminium lid</b><span>Vented over the fan, with a light ring that glows while Eva is on a call</span></li>
+      <li data-l="3"><i>B</i><b>AI computer</b><span>An 8 GB AI module with heatsink and fan that runs speech recognition, Eva and her voice</span></li>
+      <li data-l="2"><i>C</i><b>Encrypted storage</b><span>A 1 TB SSD where call notes and patient details are kept</span></li>
+      <li data-l="1"><i>D</i><b>Phone and network board</b><span>Connects to the clinic's phone line, analog or VoIP, and to Ethernet</span></li>
+      <li data-l="0"><i>E</i><b>Aluminium base</b><span>Ports for power, Ethernet, the phone line and a pass-through phone</span></li>
     </ul>
+    <div class="stamp s-unit" data-stamp aria-hidden="true">Stays in the clinic</div>
   </div>
 </section>
 
-<section class="sec" id="features" data-theme="light">
-  <div class="wrap"><h2 class="d2 kin">Eva takes care of the calls that pile up at the front desk</h2></div>
+<section class="sec feat" id="features" data-theme="light" data-name="What Eva does">
+  <div class="wrap">
+    <div class="spec"><span>Capabilities</span><span>Five jobs</span><span>Hover or tap a row</span></div>
+    <h2 class="d2 kin">Eva takes care of the calls that pile up at the front desk</h2>
+  </div>
   <ul class="caps" id="caps">
     <li class="capr" data-pane="0"><button aria-expanded="false"><span class="ttl">New patients</span><span class="sum">She takes their details and finds them a first appointment</span></button><div class="more"><div><p>New patients are the calls a clinic can least afford to miss. Eva collects their name, contact details and reason for the visit, then offers times that work for them.</p></div></div></li>
     <li class="capr" data-pane="1"><button aria-expanded="false"><span class="ttl">Bookings and changes</span><span class="sum">Booking, moving or cancelling happens in one call</span></button><div class="more"><div><p>Eva checks the caller's preferred times against the clinic's schedule, so a cancellation or a reschedule doesn't wait for a callback.</p></div></div></li>
@@ -137,13 +174,14 @@
   <div class="floater" id="floater" aria-hidden="true"><div class="pane" style="background:#3B5BFF;color:#fff"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><text x="22" y="44" font-size="15" font-weight="600" fill="#fff">New patient</text><rect x="22" y="64" width="256" height="34" fill="#2840D8"/><text x="34" y="86" font-size="14" fill="#fff">Jordan Lee</text><rect x="22" y="104" width="256" height="34" fill="#2840D8"/><text x="34" y="126" font-size="14" fill="#fff">Lower back, two weeks</text><rect x="22" y="144" width="150" height="40" fill="#fff"/><text x="36" y="169" font-size="14" font-weight="700" fill="#3B5BFF">Wed 10:30</text></svg></div><div class="pane" style="background:#F6F7FB;color:#0B0F24"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><text x="22" y="44" font-size="15" font-weight="600" fill="#0B0F24">Moved to Thursday</text><rect x="22" y="70" width="120" height="56" fill="#D3D8E6"/><text x="34" y="96" font-size="13" fill="#555D74">Tue 9:00</text><line x1="34" y1="92" x2="96" y2="92" stroke="#555D74" stroke-width="2"/><rect x="158" y="70" width="120" height="56" fill="#3B5BFF"/><text x="170" y="96" font-size="13" font-weight="700" fill="#fff">Thu 1:30</text><rect x="22" y="150" width="256" height="10" fill="#E7EAF4"/><rect x="22" y="150" width="190" height="10" fill="#7B5CF0"/></svg></div><div class="pane" style="background:#0B0F24;color:#F6F7FB"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><text x="22" y="44" font-size="15" font-weight="600" fill="#AEB9FF">Intake note</text><rect x="22" y="62" width="230" height="8" fill="#F6F7FB"/><rect x="22" y="82" width="196" height="8" fill="#F6F7FB"/><rect x="22" y="102" width="214" height="8" fill="#F6F7FB"/><rect x="22" y="122" width="150" height="8" fill="#F6F7FB"/><rect x="22" y="160" width="96" height="30" fill="#3B5BFF"/><text x="34" y="180" font-size="13" font-weight="600" fill="#fff">Booked</text></svg></div><div class="pane" style="background:#161B3B;color:#F6F7FB"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><circle cx="230" cy="70" r="38" fill="#AEB9FF"/><circle cx="246" cy="58" r="34" fill="#161B3B"/><text x="22" y="150" font-size="58" font-weight="800" fill="#F6F7FB" style="font-variation-settings:'wdth' 70">11:42</text><text x="22" y="182" font-size="14" fill="#AEB9FF">Still answering</text></svg></div><div class="pane" style="background:#E7EAF4;color:#0B0F24"><svg viewBox="0 0 300 220" width="300" height="220" style="font-family:Archivo,system-ui,sans-serif"><path d="M150 36 L238 80 L150 124 L62 80 Z" fill="#232A52"/><path d="M62 80 L150 124 L150 170 L62 126 Z" fill="#0B0F24"/><path d="M238 80 L150 124 L150 170 L238 126 Z" fill="#161B3B"/><ellipse cx="150" cy="80" rx="22" ry="11" fill="none" stroke="#AEB9FF" stroke-width="4"/><text x="22" y="204" font-size="14" font-weight="600" fill="#0B0F24">Stays in your clinic</text></svg></div></div>
 </section>
 
-<section class="sec wrap mist" id="saskatchewan" data-theme="light">
+<section class="sec wrap cobalt" id="saskatchewan" data-theme="cobalt" data-name="Saskatchewan">
+  <div class="spec"><span>Local</span><span>Made for Saskatchewan clinics</span><span>Progress</span></div>
   <div class="sask">
     <h2 class="d2 kin">Built around how clinics work in Saskatchewan</h2>
     <div class="points">
-      <div><h3>Privacy comes first</h3><p>Patient details stay on the unit inside your clinic, and we've worked with provincial public health on the privacy and legal side as we build.</p></div>
-      <div><h3>It fits around your software</h3><p>We're building Evingo to connect to the scheduling and EMR software clinics already use, so nobody has to change how they work.</p></div>
-      <div><h3>The team is local</h3><p>We're based in Regina, so pilots are set up in person and help is a short drive away.</p></div>
+      <div class="pt"><h3>Privacy comes first</h3><p>Patient details stay on the unit inside your clinic, and we've worked with provincial public health on the privacy and legal side as we build.</p></div>
+      <div class="pt"><h3>It fits around your software</h3><p>We're building Evingo to connect to the scheduling and EMR software clinics already use, so nobody has to change how they work.</p></div>
+      <div class="pt"><h3>The team is local</h3><p>We're based in Regina, so pilots are set up in person and help is a short drive away.</p></div>
     </div>
   </div>
   <div class="track" id="track">
@@ -157,7 +195,8 @@
   </div>
 </section>
 
-<section class="sec wrap dark" id="why" data-theme="dark">
+<section class="sec wrap dark" id="why" data-theme="dark" data-name="Why now">
+  <div class="spec"><span>Timing</span><span>Three shifts</span><span>2026</span></div>
   <h2 class="d2 kin">Why this is possible now</h2>
   <ol class="why">
     <li>Front desks juggle phones, walk-ins and paperwork, <span>and patients expect to book at any hour</span></li>
@@ -165,17 +204,18 @@
     <li>An AI computer that fits in your hand costs a few hundred dollars, <span>so patient data can stay in the clinic</span></li>
   </ol>
   <div class="backed">
-    <div><div class="fig">$<span id="cnt">750</span></div><p>Raised through Elevate XP, the startup accelerator run by Enactus Regina at the University of Regina, where we're still in the program</p></div>
-    <div><h3>We've had guidance from provincial public health on the privacy and legal side of putting AI in clinics</h3></div>
+    <div><div class="fig chrome">$<span id="cnt">750</span></div><p>Raised through Elevate XP, the startup accelerator run by Enactus Regina at the University of Regina, where we're still in the program</p></div>
+    <div class="card pinkcard"><h3>We've had guidance from provincial public health on the privacy and legal side of putting AI in clinics</h3></div>
   </div>
 </section>
 
-<section class="sec wrap" id="pilot" data-theme="light">
+<section class="sec wrap" id="pilot" data-theme="light" data-name="Pilots">
+  <div class="spec"><span>Pilot</span><span>Free</span><span>Supervised</span><span>Set up in person</span></div>
   <h2 class="d2 kin">How a pilot works, from setup to your decision</h2>
   <ol class="steps" id="steps">
-    <li><h3>Setup</h3><p>We bring the Evingo unit to your clinic and set it up in person with your team.</p></li>
-    <li><h3>Supervised test</h3><p>Eva takes calls for a short period, often after hours, while your team reads every note.</p></li>
-    <li><h3>Your decision</h3><p>We go through the calls together, and you decide what happens next. The pilot is free.</p></li>
+    <li class="card"><span class="sn">01</span><h3>Setup</h3><p>We bring the Evingo unit to your clinic and set it up in person with your team.</p></li>
+    <li class="card"><span class="sn">02</span><h3>Supervised test</h3><p>Eva takes calls for a short period, often after hours, while your team reads every note.</p></li>
+    <li class="card"><span class="sn">03</span><h3>Your decision</h3><p>We go through the calls together, and you decide what happens next. The pilot is free.</p></li>
   </ol>
   <div class="faq" id="faq">
     <h2 class="d2 kin">Questions clinics ask us</h2>
@@ -190,19 +230,21 @@
   </div>
 </section>
 
-<section class="sec wrap mist" id="team" data-theme="light">
+<section class="sec wrap pinksec" id="team" data-theme="light" data-name="The team">
   <div class="team">
-    <div class="collage"><canvas id="tiles" role="img" aria-label="Illustration of the Evingo unit and Eva on a desk in Regina"></canvas></div>
+    <div class="collage frame"><canvas id="tiles" role="img" aria-label="Illustration of the Evingo unit and Eva on a desk in Regina"></canvas><i class="cx tl"></i><i class="cx tr"></i><i class="cx bl"></i><i class="cx br"></i></div>
     <div>
+      <div class="spec"><span>Founders</span><span>Regina, SK</span></div>
       <h2 class="d2 kin">Siddharth Nandy and Gurangad Singh are building Evingo in Regina</h2>
       <p>We started Evingo after calling clinics around the city and reaching voicemail almost every time. We're building it here, testing it with callers, and now looking for our first clinics.</p>
     </div>
   </div>
 </section>
 
-<section class="sec cobalt" id="join" data-theme="cobalt">
+<section class="sec cobalt" id="join" data-theme="cobalt" data-name="Book a pilot">
   <div class="wrap join">
     <div>
+      <div class="spec"><span>Sign up</span><span>About 40 seconds</span><span>Goes to the founders</span></div>
       <h2 class="d2 kin" id="joinH">Tell Eva about your clinic</h2>
       <p class="lede">It takes about 40 seconds, and your answers go straight to the founders by email. Your intake note fills in as you go.</p>
       <div class="ticket" id="ticket" aria-hidden="true">
@@ -260,6 +302,7 @@
       </form>
       <div class="chat done" id="success" role="status" tabindex="-1" hidden>
         <span class="eva" data-eva="happy"></span>
+        <div class="stamp s-sent hit" aria-hidden="true">Sent</div>
         <h3 class="d3" id="sTitle">Thanks, we'll be in touch</h3>
         <p id="sText">We'll email you soon to set up a quick call about a pilot at your clinic.</p>
       </div>
@@ -268,9 +311,10 @@
 </section>
 </main>
 
-<footer class="foot" data-theme="dark">
+<footer class="foot" data-theme="dark" data-name="End">
   <div class="wrap">
-    <p class="big" id="footBig">Every call answered</p>
+    <div class="spec"><span>Evingo</span><span>Regina, Saskatchewan</span><span>Every call answered</span></div>
+    <p class="big" id="footBig">Every call <span class="glitch" data-text="answered">answered</span></p>
     <div class="mark" aria-hidden="true"><svg class="wm wm-big" viewBox="691 1404 903 103" role="img" aria-label="Evingo" focusable="false"><g transform="translate(691 1407) scale(0.20625) translate(-912 -693)"><path fill="currentColor" d="M948.2 1136.7L912.0 1100.5L912.0 933.0L912.0 765.6L948.2 729.3L984.5 693.0L1176.2 693.0L1368.0 693.0L1368.0 693.5L1368.0 694.0L1344.3 729.5L1320.7 765.0L1164.6 765.2L1008.5 765.5L1008.2 831.2L1008.0 897.0L1104.3 897.0L1200.5 897.0L1218.5 915.0L1236.5 933.0L1218.5 951.0L1200.5 969.0L1104.5 969.2L1008.5 969.5L1008.2 1035.2L1008.0 1101.0L1164.2 1101.2L1320.5 1101.5L1343.3 1135.5L1366.1 1169.5L1367.1 1171.2L1368.1 1173.0L1176.3 1173.0L984.5 1173.0L948.2 1136.7Z"/><path style="fill:var(--chev,#AEB9FF)" d="M1275.0 991.8L1275.0 990.5L1303.7 961.8L1332.5 933.0L1303.7 904.2L1275.0 875.5L1275.0 874.2L1275.0 873.0L1297.7 873.0L1320.4 873.0L1350.2 902.7L1380.0 932.5L1379.7 933.3L1379.5 934.0L1350.0 963.5L1320.5 993.0L1297.8 993.0L1275.0 993.0L1275.0 991.8Z"/></g><path fill="currentColor" d="M1322.0 1505.9C1298.6 1503.0 1292.1 1494.3 1290.5 1463.5C1289.7 1449.7 1291.2 1430.7 1293.7 1423.0C1296.3 1415.0 1301.8 1409.5 1309.8 1406.8L1316.5 1404.6L1345.9 1404.2C1387.6 1403.6 1398.9 1405.3 1405.3 1412.9C1408.3 1416.5 1409.7 1421.1 1410.2 1429.0L1410.5 1434.5L1404.5 1434.5L1398.5 1434.5L1397.9 1428.5C1397.2 1421.4 1395.7 1418.5 1391.2 1416.4C1388.4 1415.1 1382.9 1414.9 1352.2 1415.2L1316.5 1415.5L1312.5 1417.6C1306.4 1420.7 1304.2 1426.0 1302.9 1440.6C1301.6 1454.6 1302.5 1474.2 1304.6 1481.9C1306.5 1488.6 1311.0 1493.3 1317.1 1495.1C1323.4 1497.0 1380.7 1497.0 1386.9 1495.2C1395.8 1492.5 1398.7 1487.0 1399.2 1472.0L1399.5 1463.5L1375.8 1463.2L1352.0 1463.0L1352.0 1458.0L1352.0 1453.0L1382.0 1453.0L1412.0 1453.0L1412.0 1461.9C1412.0 1473.6 1410.3 1485.4 1407.9 1491.0C1404.4 1498.8 1400.1 1502.2 1390.0 1504.8C1383.3 1506.5 1333.5 1507.4 1322.0 1505.9ZM1505.0 1506.0C1486.2 1503.7 1478.4 1497.3 1474.9 1481.5C1473.0 1473.5 1473.0 1435.7 1474.8 1427.9C1476.9 1418.8 1481.5 1412.0 1488.0 1408.8C1496.3 1404.6 1505.7 1403.7 1539.3 1404.2C1562.7 1404.6 1569.5 1405.0 1573.6 1406.3C1583.6 1409.6 1588.6 1414.7 1591.8 1424.9C1594.3 1433.1 1594.3 1476.9 1591.8 1485.1C1588.4 1496.0 1582.2 1501.6 1570.0 1504.8C1563.6 1506.4 1515.5 1507.4 1505.0 1506.0ZM894.4 1505.2C893.9 1504.8 883.1 1485.4 870.5 1462.0C858.0 1438.6 846.1 1416.7 844.3 1413.2L840.8 1407.0L847.8 1407.0L854.8 1407.0L878.1 1451.5C891.0 1476.0 901.8 1495.9 902.3 1495.7C903.0 1495.5 947.9 1411.2 949.2 1407.7C949.4 1407.3 952.6 1407.0 956.3 1407.2L963.0 1407.5L939.9 1450.5C927.2 1474.2 915.3 1496.3 913.4 1499.8L909.9 1506.0L902.7 1506.0C898.7 1506.0 895.0 1505.6 894.4 1505.2ZM1023.7 1505.4C1023.3 1505.0 1023.0 1482.7 1023.0 1455.8L1023.0 1407.0L1029.0 1407.0L1035.0 1407.0L1034.8 1456.2L1034.5 1505.5L1029.5 1505.8C1026.7 1506.0 1024.1 1505.8 1023.7 1505.4ZM1102.7 1505.3C1102.3 1505.0 1102.0 1482.7 1102.0 1455.8L1102.0 1407.0L1108.8 1407.0L1115.5 1407.1L1164.5 1448.5C1191.5 1471.3 1213.8 1490.0 1214.2 1490.0C1214.7 1490.0 1215.0 1471.3 1215.0 1448.5L1215.0 1407.0L1221.0 1407.0L1227.0 1407.0L1226.8 1456.2L1226.5 1505.5L1220.3 1505.5L1214.2 1505.5L1165.4 1464.5C1138.5 1442.0 1116.0 1423.3 1115.2 1423.2C1114.5 1423.0 1114.0 1423.4 1114.1 1424.2C1114.2 1424.9 1114.2 1443.6 1114.1 1465.8L1114.0 1506.0L1108.7 1506.0C1105.7 1506.0 1103.0 1505.7 1102.7 1505.3ZM1567.8 1494.9C1570.2 1494.3 1573.7 1492.3 1575.5 1490.6C1580.8 1485.5 1581.5 1481.6 1581.5 1454.0L1581.5 1429.5L1579.0 1424.5C1577.0 1420.5 1575.5 1419.0 1571.5 1417.0L1566.5 1414.5L1533.5 1414.5L1500.5 1414.5L1495.8 1416.7C1487.4 1420.5 1485.0 1429.1 1485.0 1455.0C1485.0 1486.8 1488.8 1494.0 1506.3 1496.0C1516.7 1497.2 1562.6 1496.4 1567.8 1494.9Z"/></svg></div>
     <nav aria-label="Footer"><a href="#join" data-mode="pilot">Book a pilot</a><a href="#join" data-mode="wait">Join the waitlist</a><a href="#join" data-mode="investor">Investors and partners</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
     <p class="legal">&copy; <span id="yr">2026</span> Evingo, Regina, Saskatchewan</p>

@@ -87,9 +87,10 @@ let EVA_TALK = false;
 })();
 
 /* ---------- Intro: the word "ring" vibrates in width, then the page is answered ---------- */
+let introResolve; const INTRO = new Promise(r => { introResolve = r; });
 const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
 (function () {
-  const intro = $("#intro"); if (!intro) return;
+  const intro = $("#intro"); if (!intro) { introResolve(); return; }
   const word = $("#introWord"), sub = $("#introSub");
   let seen = false; try { seen = sessionStorage.getItem("evingo-intro") === "1"; } catch (e) { /* private mode */ }
   let done = false, iv = null;
@@ -98,14 +99,15 @@ const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([doc
     if (done) return; done = true; clearInterval(iv);
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
     intro.classList.add("gone"); document.body.classList.remove("locked");
-    setTimeout(() => { intro.remove(); gArmed = true; }, 950);
+    setTimeout(() => { intro.remove(); gArmed = true; introResolve(); }, 800);
   };
   if (REDUCED) { FONTS_READY.then(finish); return; }
-  let n = 0; const rings = seen ? 2 : 6;
+  let n = 0; const rings = seen ? 2 : 6; const iT = $("#introT"), t0i = performance.now();
+  const itv = setInterval(() => { if (done) { clearInterval(itv); return; } const c = Math.floor((performance.now() - t0i) / 100); iT.textContent = "00:0" + Math.floor(c / 10) + "." + (c % 10); }, 100);
   iv = setInterval(() => {
     n++;
     if (n <= rings) word.classList.toggle("out", n % 2 === 1);
-    else if (n === rings + 1) { word.classList.add("out", "long"); word.textContent = "answered"; sub.textContent = "Eva picked up"; }
+    else if (n === rings + 1) { word.classList.add("out", "long"); word.innerHTML = "<span>answered</span>"; sub.textContent = "Eva picked up"; }
   }, 190);
   Promise.all([FONTS_READY, new Promise(r => setTimeout(r, (rings + 3) * 190))]).then(finish);
   $("#introSkip").addEventListener("click", finish); intro.addEventListener("click", finish);
@@ -150,7 +152,7 @@ $$(".kin").forEach(el => {
           f.appendChild(ws);
         });
         n.replaceWith(f);
-      } else walk(n);
+      } else if (!(n.classList && n.classList.contains("nokin"))) walk(n);
     });
   })(el);
   HEADS.push(H);
@@ -194,6 +196,7 @@ HEADS.forEach(H => headIO.observe(H.el));
 /* ---------- Hero: particle morph ---------- */
 (function () {
   const cv = $("#morph"); if (!cv) return;
+  const figName = $("#figName"), FIGS = ["Ringing phone", "Eva's voice", "Eva", "The Evingo unit", "Evingo"];
   const ctx = cv.getContext("2d"), stage = cv.parentElement, S = 420, INK = "#000", TEAL = "#00f";
   function raw(draw) {
     const c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d", { willReadFrequently: true }); draw(x);
@@ -227,7 +230,7 @@ HEADS.forEach(H => headIO.observe(H.el));
   addEventListener("resize", debounce(size, 150)); TIER_CBS.push(() => { size(); build(); });
   cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; for (let i = 0; i < N; i++) { const dx = X[i] - mx, dy = Y[i] - my, d = Math.sqrt(dx * dx + dy * dy) + 1, f = Math.min(60, 2600 / d) * (.5 + Math.random()); VX[i] += dx / d * f; VY[i] += dy / d * f; } });
   function frame(t) {
-    if (!t0) t0 = t; if (!REDUCED && t - t0 > 3400) { t0 = t; const nx = (cur + 1) % RAWF.length; cur = SH[nx] ? nx : 0; }
+    if (!t0) t0 = t; if (!REDUCED && t - t0 > 3400) { t0 = t; const nx = (cur + 1) % RAWF.length; cur = SH[nx] ? nx : 0; if (figName) figName.textContent = FIGS[cur]; }
     const r = cv.getBoundingClientRect(), mx = ptr.x - r.left, my = ptr.y - r.top, sc = Math.min(W, H) * .92, cx = W / 2, cy = H * .48, tg = SH[cur];
     const shake = cur === 0 && Math.sin(t * .004) > 0 ? Math.sin(t * .06) * 2.2 : 0;
     for (let i = 0; i < N; i++) {
@@ -238,15 +241,15 @@ HEADS.forEach(H => headIO.observe(H.el));
       vx *= .86; vy *= .86; VX[i] = vx; VY[i] = vy; X[i] += vx; Y[i] += vy; C[i] += (tg[i * 3 + 2] - C[i]) * .06;
     }
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#0B0F24"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] <= .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
-    ctx.fillStyle = "#3B5BFF"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] > .5 && i % 5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
-    ctx.fillStyle = "#7B5CF0"; ctx.beginPath(); for (let i = 0; i < N; i += 5) if (C[i] > .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
+    ctx.fillStyle = "#AEB9FF"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] <= .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
+    ctx.fillStyle = "#FF3EA5"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] > .5 && i % 5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); for (let i = 0; i < N; i += 5) if (C[i] > .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
   }
   whenVisible(stage, frame);
 })();
 
 /* ---------- The 8 and the ten calls (driven by scroll) ---------- */
-const eight = $("#eight"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem");
+const callCount = $("#callCount"), eight = $("#eight"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem");
 const ANSWERED = new Set([1, 6]);
 let lastEight = -1, lastCalls = -1;
 function renderProblem(r, vh) {
@@ -259,6 +262,7 @@ function renderProblem(r, vh) {
     lastCalls = k;
     calls.forEach((c, i) => { c.className = i < k ? (ANSWERED.has(i) ? "on" : "miss") : ""; });
     callsKey.textContent = k < 10 ? "Calling ten clinics" : "Two answered, and eight rang out or went to voicemail";
+    callCount.textContent = "Calls placed " + String(k).padStart(2, "0") + " of 10";
   }
 }
 
@@ -314,7 +318,7 @@ function renderCaptions(p) {
       else ctx.fillStyle = "#E7EAF4";
       ctx.fillRect(x, y, w, h);
     }
-    if (picked) { ctx.fillStyle = "#fff"; ctx.font = '600 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
+    if (picked) { ctx.strokeStyle = "#FF3EA5"; ctx.lineWidth = 3; ctx.strokeRect(L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6); ctx.fillStyle = "#fff"; ctx.font = '600 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
     found.classList.toggle("on", picked);
   }
   whenVisible(cv, frame);
@@ -334,7 +338,7 @@ const UNIT = (function () {
     const topM = (x, y, z) => "matrix(" + C + "," + S + "," + (-C) + "," + S + "," + f2((x - y) * C) + "," + f2((x + y) * S - z) + ")";
     const yM = (x, Y, z) => "matrix(" + C + "," + S + ",0,-1," + f2((x - Y) * C) + "," + f2((x + Y) * S - z) + ")";
     const xM = (X, y, z) => "matrix(" + (-C) + "," + S + ",0,-1," + f2((X - y) * C) + "," + f2((X + y) * S - z) + ")";
-    const GR = ["#454A56", "#23262E", "#30343D"], LID = ["#50555F", "#2A2D35", "#3A3E47"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
+    const GR = ["#C7CDE6", "url(#chromeSide)", "url(#chromeSide2)"], LID = ["url(#chromeTop)", "url(#chromeSide)", "url(#chromeSide2)"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
     const VB = "-134 -60 268 218", svg = (inner, i) => '<svg class="ly" data-i="' + i + '" viewBox="' + VB + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
     let base = poly([[0, 0, 0], [150, 0, 0], [150, 150, 0], [0, 150, 0]], "#0B0C0E") + poly([[3, 3, 3], [147, 3, 3], [147, 147, 3], [3, 147, 3]], "#1A1C21") + poly([[3, 3, 3], [3, 147, 3], [3, 147, 42], [3, 3, 42]], "#2C3037") + poly([[3, 3, 3], [147, 3, 3], [147, 3, 42], [3, 3, 42]], "#262930");
     [[12, 12], [138, 12], [12, 138], [138, 138], [30, 18], [122, 18], [30, 92], [122, 92]].forEach(([x, y]) => { base += box(x - 2.5, y - 2.5, 3, 5, 5, 6, BR); });
@@ -362,7 +366,7 @@ const UNIT = (function () {
     lid += box(0, 0, z1, 150, 150, 4, LID);
     let vents = ""; for (let r = 0; r < 7; r++) for (let c = 0; c < 3; c++) vents += '<rect x="' + (46 + c * 20) + '" y="' + (22 + r * 6) + '" width="16" height="2.4" rx="1.2" fill="#15171B"/>';
     let screws = ""; [[8, 8], [142, 8], [8, 142], [142, 142]].forEach(([x, y]) => { screws += '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="#2A2D34"/><circle cx="' + x + '" cy="' + y + '" r="1.4" fill="#16181C"/>'; });
-    lid += '<g transform="' + topM(0, 0, z1 + 4) + '">' + vents + screws + '<circle cx="112" cy="112" r="14" fill="none" stroke="#AEB9FF" stroke-width="3"/><circle cx="112" cy="112" r="10" fill="#2E3239"/></g>';
+    lid += '<g transform="' + topM(0, 0, z1 + 4) + '">' + vents + screws + '<circle cx="112" cy="112" r="14" fill="none" stroke="#FF3EA5" stroke-width="3.4"/><circle cx="112" cy="112" r="10" fill="#2E3239"/></g>';
     scene.innerHTML = svg(base, 0) + svg(ssd, 1) + svg(ata, 2) + svg(cpu, 3) + svg(front, 0) + svg(lid, 4);
     ly = $$("svg.ly", scene);
     $$("#parts li").forEach(li => { const i = li.dataset.l, hit = $$('svg.ly[data-i="' + i + '"]', scene); li.addEventListener("pointerenter", () => hit.forEach(h => h.classList.add("hl"))); li.addEventListener("pointerleave", () => hit.forEach(h => h.classList.remove("hl"))); });
@@ -392,7 +396,7 @@ const partsLi = $$("#parts li");
       (PH[i] > .85 ? b2 : PH[i] > .45 ? b1 : b0).moveTo(x, y); (PH[i] > .85 ? b2 : PH[i] > .45 ? b1 : b0).lineTo(nx, ny);
       PX[i] = nx; PY[i] = ny; PL[i]++; if (d < 38 || PL[i] > 900 || nx < -20 || nx > W + 20 || ny < -20 || ny > H + 20) spawn(i);
     }
-    ctx.lineWidth = 1.1; ctx.strokeStyle = "#2A3470"; ctx.stroke(b0); ctx.strokeStyle = "#4A5BC4"; ctx.stroke(b1); ctx.strokeStyle = "#7B5CF0"; ctx.stroke(b2);
+    ctx.lineWidth = 1.1; ctx.strokeStyle = "#2A3470"; ctx.stroke(b0); ctx.strokeStyle = "#4A5BC4"; ctx.stroke(b1); ctx.strokeStyle = "#FF3EA5"; ctx.stroke(b2);
   }
 })();
 
@@ -446,17 +450,88 @@ once($("#cnt"), () => { const el = $("#cnt"), t0 = performance.now(); (function 
   whenVisible(cv, frame);
 })();
 
+
+/* ---------- Text scramble: headings decode as they arrive, links and buttons re-scramble on hover ---------- */
+const GLYPHS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789#%&*+=/";
+const rg = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+const SCR = new Map(), SCR_OK = !REDUCED && TIER > 0;
+function scramble(el, to, dur) {
+  if (!SCR_OK) { el.textContent = to; return; }
+  SCR.set(el, { to, t0: performance.now(), dur: dur || 480 }); addLoop(scrFrame);
+}
+function scrFrame(t) {
+  SCR.forEach((s, el) => {
+    const k = clamp((t - s.t0) / s.dur, 0, 1), n = Math.floor(k * s.to.length);
+    let out = s.to.slice(0, n);
+    for (let i = n; i < s.to.length; i++) out += s.to[i] === " " ? " " : rg();
+    el.textContent = out; if (k >= 1) SCR.delete(el);
+  });
+  if (!SCR.size) delLoop(scrFrame);
+}
+$$("[data-scr]").forEach(el => {
+  const host = el.closest("a,button") || el, txt = el.textContent;
+  const go = () => { if (el.classList.contains("btn") && !el.style.minWidth) el.style.minWidth = el.getBoundingClientRect().width + "px"; scramble(el, txt, 420); };
+  host.addEventListener("pointerenter", go); host.addEventListener("focus", go);
+});
+const HSCR = new Set();
+function headFrame(t) {
+  HSCR.forEach(H => {
+    const n = H.L.length, k = clamp((t - H.st) / (260 + n * 16), 0, 1), d = Math.floor(k * (n + 8));
+    for (let i = 0; i < n; i++) { const L = H.L[i], want = i < d - 8 || i >= d ? L.c : rg(); if (L.el.textContent !== want) L.el.textContent = want; }
+    if (k >= 1) { H.L.forEach(L => { L.el.textContent = L.c; }); HSCR.delete(H); }
+  });
+  if (!HSCR.size) delLoop(headFrame);
+}
+const headIO2 = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; headIO2.unobserve(e.target);
+  const H = HEADS.find(h => h.el === e.target); if (!H) return;
+  H.L.forEach(L => { if (L.c == null) L.c = L.el.textContent; }); H.st = performance.now(); HSCR.add(H); addLoop(headFrame);
+}), { threshold: .4 });
+if (SCR_OK) INTRO.then(() => HEADS.forEach(H => { if (H.el.tagName === "H2") headIO2.observe(H.el); }));
+
+/* ---------- Stamps slam down, cards drop onto the page, glitches run only while visible ---------- */
+const dropIO = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return; dropIO.unobserve(e.target); const el = e.target;
+  if (!el.classList.contains("stamp")) { el.classList.add("hit"); return; }
+  setTimeout(() => {
+    el.classList.add("hit"); if (REDUCED) return;
+    const p = el.parentElement;
+    setTimeout(() => { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); setTimeout(() => p.classList.remove("shake"), 320); }, 240);
+  }, 200);
+}), { threshold: .6 });
+INTRO.then(() => $$("[data-stamp], .card").forEach(el => dropIO.observe(el)));
+const glIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("gl-on", e.isIntersecting && !REDUCED && TIER > 0)));
+$$(".glitch").forEach(el => glIO.observe(el));
+
+/* ---------- Menu previews ---------- */
+const dwPanes = $$("#dwPv .pane");
+function dwShow(i) { dwPanes.forEach((p, k) => p.classList.toggle("on", k === i)); }
+$$(".dw-list a").forEach(a => { const i = +a.dataset.pv; a.addEventListener("pointerenter", () => dwShow(i)); a.addEventListener("focus", () => dwShow(i)); });
+dwShow(0);
+
+/* ---------- Live readouts: Regina time, scroll position, current section ---------- */
+const clockA = $("#clock"), clockB = $("#heroClock"), clockC = $("#dwClock"), secName = $("#secName"), scrollPct = $("#scrollPct"), rulerMark = $("#rulerMark"), stack = $(".stack");
+const CLOCK = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Regina", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }); } catch (e) { return null; } })();
+function tickClock() { if (document.hidden || !CLOCK) return; const t = CLOCK.format(new Date()); clockA.textContent = "Regina " + t; clockB.textContent = "Regina " + t; clockC.textContent = t.slice(0, 5); }
+tickClock(); setInterval(tickClock, 1000);
+let lastPct = "", lastName = "";
+
 /* ---------- Scroll-driven bits: read everything first, then write ---------- */
 const nav = $("#nav"), themed = $$("[data-theme]"), unitSec = $("#unit"), footBig = $("#footBig"), foot = $(".foot");
 let sPend = false, lastFoot = -1;
 function onScroll() {
   sPend = false;
-  const vh = innerHeight, wide = innerWidth > 980;
+  const vh = innerHeight, wide = innerWidth > 980, maxY = document.documentElement.scrollHeight - vh, sy = scrollY;
   const tr = themed.map(s => s.getBoundingClientRect()), pr = panels.map(p => p.getBoundingClientRect());
   const probR = probSec.getBoundingClientRect(), p0 = panelP(0), p3 = panelP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null, fr = foot.getBoundingClientRect();
   let dark = false;
   tr.forEach((r, i) => { if (r.top <= 40 && r.bottom > 40) dark = themed[i].dataset.theme !== "light"; });
-  nav.classList.toggle("on-dark", dark); nav.classList.toggle("solid", scrollY > 40);
+  nav.classList.toggle("on-dark", dark); nav.classList.toggle("solid", sy > 40);
+  const pct = maxY > 0 ? clamp(sy / maxY, 0, 1) : 0, pctS = String(Math.round(pct * 100)).padStart(3, "0");
+  if (pctS !== lastPct) { lastPct = pctS; scrollPct.textContent = pctS + "%"; rulerMark.style.transform = "translate3d(0," + (pct * (vh - 4)).toFixed(1) + "px,0)"; }
+  let nm = ""; tr.forEach((r, i) => { if (r.top <= vh * .5 && r.bottom > vh * .5) nm = themed[i].dataset.name || nm; });
+  if (nm && nm !== lastName) { lastName = nm; scramble(secName, nm, 380); }
+  if (stack && tr[0].bottom > 0 && !REDUCED) stack.style.transform = "translate3d(0," + (sy * .35).toFixed(1) + "px,0)";
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   panels.forEach((pn, i) => {
     const r = pr[i]; if (r.bottom < -50 || r.top > vh + 50) return;
