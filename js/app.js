@@ -272,7 +272,7 @@ HEADS.forEach(H => headIO.observe(H.el));
 /* ---------- Hero: particle morph ---------- */
 (function () {
   const cv = $("#morph"); if (!cv) return;
-  const figName = $("#figName"), FIGS = ["Ringing phone", "Eva's voice", "Eva", "The Evingo unit", "Evingo"];
+  const figName = $("#figName"), FIGS = ["Ringing phone", "Eva's voice", "Heartbeat", "The Evingo unit", "Evingo"];
   const ctx = cv.getContext("2d"), stage = cv.parentElement, S = 420, INK = "#000", TEAL = "#00f";
   function raw(draw) {
     const c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d", { willReadFrequently: true }); draw(x);
@@ -286,9 +286,8 @@ HEADS.forEach(H => headIO.observe(H.el));
       x.fillStyle = INK; x.beginPath(); x.ellipse(-112, 58, 52, 32, -.95, 0, 7); x.fill(); x.beginPath(); x.ellipse(112, 58, 52, 32, .95, 0, 7); x.fill();
       x.rotate(.55); x.strokeStyle = TEAL; x.lineWidth = 12; [150, 185].forEach(r => { x.beginPath(); x.arc(0, 10, r, Math.PI * 1.32, Math.PI * 1.68); x.stroke(); }); },
     x => { const n = 23; for (let i = 0; i < n; i++) { const u = i / (n - 1), env = Math.sin(Math.PI * u), h = (30 + Math.abs(Math.sin(i * 1.7) + Math.sin(i * .6)) * 90) * env + 14; x.fillStyle = Math.abs(i - 11) < 3 ? TEAL : INK; x.fillRect(24 + i * 16, 210 - h / 2, 9, h); } },
-    x => { x.lineCap = "round"; x.strokeStyle = INK; x.lineWidth = 16; x.beginPath(); x.arc(210, 222, 118, 0, 7); x.stroke(); x.lineWidth = 14; x.beginPath(); x.arc(210, 214, 150, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
-      x.fillStyle = INK; x.fillRect(46, 178, 30, 74); x.fillRect(344, 178, 30, 74); x.fillStyle = TEAL; x.fillRect(162, 182, 24, 48); x.fillRect(234, 182, 24, 48);
-      x.strokeStyle = TEAL; x.lineWidth = 13; x.beginPath(); x.arc(210, 236, 40, .35, Math.PI - .35); x.stroke(); },
+    x => { x.lineJoin = "miter"; x.strokeStyle = INK; x.lineWidth = 14; x.beginPath(); x.moveTo(20, 230); [[110, 230], [110, 205], [140, 205], [140, 230], [175, 230], [175, 90], [205, 90], [205, 300], [235, 300], [235, 230], [290, 230], [290, 190], [330, 190], [330, 230], [400, 230]].forEach(([X, Y]) => x.lineTo(X, Y)); x.stroke();
+      x.fillStyle = TEAL; x.fillRect(168, 72, 44, 26); },
     x => { x.fillStyle = INK; x.beginPath(); x.moveTo(210, 110); x.lineTo(350, 180); x.lineTo(210, 250); x.lineTo(70, 180); x.closePath(); x.fill();
       x.globalCompositeOperation = "destination-out"; x.beginPath(); x.moveTo(210, 124); x.lineTo(322, 180); x.lineTo(210, 236); x.lineTo(98, 180); x.closePath(); x.fill(); x.globalCompositeOperation = "source-over";
       x.fillStyle = TEAL; x.beginPath(); x.ellipse(210, 180, 34, 17, 0, 0, 7); x.fill(); x.fillStyle = INK;
