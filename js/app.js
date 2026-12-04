@@ -106,8 +106,8 @@ const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([doc
   const itv = setInterval(() => { if (done) { clearInterval(itv); return; } const c = Math.floor((performance.now() - t0i) / 100); iT.textContent = "00:0" + Math.floor(c / 10) + "." + (c % 10); }, 100);
   iv = setInterval(() => {
     n++;
-    if (n <= rings) word.classList.toggle("out", n % 2 === 1);
-    else if (n === rings + 1) { word.classList.add("out", "long"); word.innerHTML = "<span>answered</span>"; sub.textContent = "Eva picked up"; }
+    if (n === 1) word.classList.add("buzz");
+    else if (n === rings + 1) { word.classList.remove("buzz"); word.classList.add("long"); word.innerHTML = "<span>answered</span>"; sub.textContent = "Eva picked up"; }
   }, 190);
   Promise.all([FONTS_READY, new Promise(r => setTimeout(r, (rings + 3) * 190))]).then(finish);
   $("#introSkip").addEventListener("click", finish); intro.addEventListener("click", finish);
@@ -160,7 +160,6 @@ $$(".kin").forEach(el => {
 function lockWidths() {
   HEADS.forEach(H => { H.base = parseInt(getComputedStyle(H.el).fontWeight, 10) || 700; H.L.forEach(L => { L.el.style.fontWeight = ""; L.el.style.transform = ""; L.set = false; L.w = 0; }); });
   const ws = $$(".kin .w"); ws.forEach(w => { w.style.width = ""; });
-  if (Q.kinetic) HEADS.forEach(H => H.L.forEach(L => { L.el.style.fontWeight = String(Math.min(900, H.base + 110)); }));
   const r = ws.map(w => w.getBoundingClientRect().width);
   ws.forEach((w, i) => { w.style.width = (r[i] + 1) + "px"; });
   HEADS.forEach(H => { H.dirty = true; H.L.forEach(L => { L.el.style.fontWeight = ""; }); });
@@ -189,7 +188,7 @@ function kineticFrame() {
   if (!busy) delLoop(kineticFrame);
 }
 addEventListener("scroll", () => { for (const H of HEADS) H.dirty = true; }, { passive: true });
-addEventListener("pointermove", () => { if (Q.kinetic) addLoop(kineticFrame); }, { passive: true });
+
 const headIO = new IntersectionObserver(es => es.forEach(e => { const H = HEADS.find(h => h.el === e.target); if (H) { H.vis = e.isIntersecting; H.dirty = true; } }));
 HEADS.forEach(H => headIO.observe(H.el));
 
@@ -248,22 +247,30 @@ HEADS.forEach(H => headIO.observe(H.el));
   whenVisible(stage, frame);
 })();
 
-/* ---------- The 8 and the ten calls (driven by scroll) ---------- */
-const callCount = $("#callCount"), eight = $("#eight"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem");
-const ANSWERED = new Set([1, 6]);
-let lastEight = -1, lastCalls = -1;
+/* ---------- The phone test: ten calls ring one after another as you scroll ---------- */
+const callCount = $("#callCount"), odo = $("#odo"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem"), sumStamp = $("#sumStamp");
+const ANSWERED = new Set([1, 6]), SEG = .085, START = .06;
+let lastLog = "";
 function renderProblem(r, vh) {
-  const wide = innerWidth > 980;
-  const p = wide ? clamp(-r.top / (r.height - vh), 0, 1) : clamp((vh - r.top) / (r.height + vh * .2), 0, 1);
-  const w = Math.round(125 - ease(clamp(p / .7, 0, 1)) * 63);
-  if (w !== lastEight) { eight.style.fontVariationSettings = '"wdth" ' + w; lastEight = w; }
-  const k = Math.floor(clamp((p - .15) / .5, 0, 1) * 10);
-  if (k !== lastCalls) {
-    lastCalls = k;
-    calls.forEach((c, i) => { c.className = i < k ? (ANSWERED.has(i) ? "on" : "miss") : ""; });
-    callsKey.textContent = k < 10 ? "Calling ten clinics" : "Two answered, and eight rang out or went to voicemail";
-    callCount.textContent = "Calls placed " + String(k).padStart(2, "0") + " of 10";
-  }
+  const wide = innerWidth > 980 && !ROOT.classList.contains("no-portal");
+  /* on desktop the first screen of this section is spent flying through the E */
+  const p = wide ? clamp((-r.top - vh) / (r.height - 2 * vh), 0, 1) : clamp((vh * .75 - r.top) / (r.height * .8), 0, 1);
+  const k = (p - START) / SEG, done = clamp(Math.floor(k + .3), 0, 10), cur = Math.floor(k);
+  const ringing = cur >= 0 && cur < 10 && k - cur < .7 ? cur : -1;
+  const key = done + "," + ringing + "," + (p > .97);
+  if (key === lastLog) return; lastLog = key;
+  let missed = 0;
+  calls.forEach((c, i) => {
+    const st = c.lastChild;
+    if (i === ringing) { c.className = "ring"; st.textContent = "Ringing"; }
+    else if (i < done && (i !== ringing)) { const ok = ANSWERED.has(i); c.className = ok ? "ok" : "miss"; st.textContent = ok ? "Answered" : "No answer"; if (!ok) missed++; }
+    else { c.className = ""; st.textContent = "Waiting"; }
+  });
+  odo.style.transform = "translateY(" + (-missed) + "em)";
+  const placed = Math.min(10, Math.max(done, ringing + 1));
+  callCount.textContent = "Calls placed " + String(placed).padStart(2, "0") + " of 10";
+  callsKey.textContent = ringing >= 0 ? "Dialing clinic " + String(ringing + 1).padStart(2, "0") : placed >= 10 ? "Two answered, eight rang out or went to voicemail" : placed ? "Next call" : "Dialing clinic 01";
+  sumStamp.classList.toggle("hit", p > .97 || (done >= 10 && ringing < 0));
 }
 
 /* ---------- The call: stacked panels ---------- */
@@ -516,6 +523,59 @@ function tickClock() { if (document.hidden || !CLOCK) return; const t = CLOCK.fo
 tickClock(); setInterval(tickClock, 1000);
 let lastPct = "", lastName = "";
 
+
+/* ---------- The E portal: the logo grows until you fly through it into the call log ---------- */
+const portal = $("#portal"), pSvg = $("#portalSvg"), pIn = $(".portal-in"), pCap = $(".portal-cap");
+let lastPS = "";
+function portalSetup() {
+  const ok = innerWidth > 980 && innerHeight > 560 && !REDUCED;
+  ROOT.classList.toggle("no-portal", !ok);
+  const w = innerWidth, h = innerHeight, k = Math.min(w, h) / 1000;
+  pSvg.style.transformOrigin = (w / 2 + (960 - 1140) * k).toFixed(1) + "px " + (h / 2 + (940 - 933) * k).toFixed(1) + "px";
+  lastPS = "";
+}
+portalSetup(); addEventListener("resize", debounce(portalSetup, 150));
+function renderPortal(r, vh) {
+  const p = clamp(-r.top / vh, 0, 1), key = (p * 400 | 0) + "";
+  if (key === lastPS) return p; lastPS = key;
+  const s = Math.exp(Math.log(80) * Math.pow(p, 1.7)), o = 1 - clamp((p - .8) / .16, 0, 1);
+  pSvg.style.transform = "scale(" + s.toFixed(3) + ")"; pSvg.style.opacity = o.toFixed(3);
+  pCap.style.opacity = (1 - clamp(p * 5, 0, 1)).toFixed(2);
+  pIn.style.visibility = p >= 1 ? "hidden" : "visible";
+  return p;
+}
+
+/* ---------- Pixel seams: blocks of the next section's colour build up as its edge arrives ---------- */
+const SEAMS = [];
+if (!REDUCED) {
+  const blocks = $$("main > section").concat($$(".foot"));
+  for (let i = 0; i < blocks.length - 1; i++) {
+    const a = blocks[i], b = blocks[i + 1];
+    if (a.id === "top") continue;
+    const cb = getComputedStyle(b).backgroundColor; if (getComputedStyle(a).backgroundColor === cb) continue;
+    const cv = document.createElement("canvas"); cv.className = "seam"; cv.setAttribute("aria-hidden", "true"); a.appendChild(cv);
+    SEAMS.push({ a, cv, ctx: cv.getContext("2d"), col: cb, cells: [], B: 40, last: -1 });
+  }
+}
+function seamSize() {
+  SEAMS.forEach(S => {
+    const B = innerWidth <= 640 ? 22 : innerWidth <= 1100 ? 32 : 40, W = S.cv.clientWidth, H = S.cv.clientHeight;
+    S.cv.width = W; S.cv.height = H; S.B = B; S.last = -1;
+    const cols = Math.ceil(W / B), rows = Math.ceil(H / B); S.cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const fromBottom = (rows - 1 - r) / rows;
+      S.cells.push({ x: c * B, y: H - (rows - r) * B, t: fromBottom * .62 + Math.random() * .36, acc: Math.random() < .08 });
+    }
+  });
+}
+seamSize(); addEventListener("resize", debounce(seamSize, 200));
+function drawSeam(S, q) {
+  const qi = Math.round(q * 60); if (qi === S.last) return; S.last = qi;
+  const ctx = S.ctx, B = S.B; ctx.clearRect(0, 0, S.cv.width, S.cv.height);
+  ctx.fillStyle = "#FF3EA5"; for (const c of S.cells) if (c.acc && q > c.t - .14 && q <= c.t) ctx.fillRect(c.x, c.y, B, B);
+  ctx.fillStyle = S.col; for (const c of S.cells) if (q > c.t) ctx.fillRect(c.x, c.y, B, B);
+}
+
 /* ---------- Scroll-driven bits: read everything first, then write ---------- */
 const nav = $("#nav"), themed = $$("[data-theme]"), unitSec = $("#unit"), footBig = $("#footBig"), foot = $(".foot");
 let sPend = false, lastFoot = -1;
@@ -524,8 +584,12 @@ function onScroll() {
   const vh = innerHeight, wide = innerWidth > 980, maxY = document.documentElement.scrollHeight - vh, sy = scrollY;
   const tr = themed.map(s => s.getBoundingClientRect()), pr = panels.map(p => p.getBoundingClientRect());
   const probR = probSec.getBoundingClientRect(), p0 = panelP(0), p3 = panelP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null, fr = foot.getBoundingClientRect();
+  const por = portal.getBoundingClientRect(), seamR = SEAMS.map(S => S.a.getBoundingClientRect());
   let dark = false;
   tr.forEach((r, i) => { if (r.top <= 40 && r.bottom > 40) dark = themed[i].dataset.theme !== "light"; });
+  let pp = 0; if (!ROOT.classList.contains("no-portal") && por.bottom > 0 && por.top < vh) pp = renderPortal(por, vh);
+  if (pp > 0 && pp < .9) dark = true;
+  SEAMS.forEach((S, i) => { const b = seamR[i].bottom; if (b > -50 && b < vh + 400) drawSeam(S, clamp((vh - b) / (vh * .42), 0, 1)); });
   nav.classList.toggle("on-dark", dark); nav.classList.toggle("solid", sy > 40);
   const pct = maxY > 0 ? clamp(sy / maxY, 0, 1) : 0, pctS = String(Math.round(pct * 100)).padStart(3, "0");
   if (pctS !== lastPct) { lastPct = pctS; scrollPct.textContent = pctS + "%"; rulerMark.style.transform = "translate3d(0," + (pct * (vh - 4)).toFixed(1) + "px,0)"; }
@@ -535,8 +599,6 @@ function onScroll() {
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   panels.forEach((pn, i) => {
     const r = pr[i]; if (r.bottom < -50 || r.top > vh + 50) return;
-    const enter = clamp(1 - r.top / vh, 0, 1);
-    bigs[i].style.fontVariationSettings = '"wdth" ' + Math.round(62 + enter * 63);
     const c = pr[i + 1] ? clamp(1 - pr[i + 1].top / vh, 0, 1) : 0; shades[i].style.opacity = (c * .55).toFixed(3);
   });
   renderCaptions(p0);
@@ -545,7 +607,6 @@ function onScroll() {
     if (ur) { if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", ep > .08 + i * .13)); } }
     else if (!UNIT.mob) { UNIT.set(.85); UNIT.mob = true; }
   }
-  if (fr.top < vh) { const k = Math.round(62 + clamp((vh - fr.top) / (vh * .9), 0, 1) * 38); if (k !== lastFoot) { footBig.style.fontVariationSettings = '"wdth" ' + k; lastFoot = k; } }
 }
 addEventListener("scroll", () => { if (!sPend) { sPend = true; requestAnimationFrame(onScroll); } }, { passive: true });
 addEventListener("resize", onScroll); onScroll();
