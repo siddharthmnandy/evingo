@@ -602,6 +602,8 @@ html.boil .eva.on .b{filter:url(#boil)}
 }
 .foot .ekg{margin-top:clamp(26px,3.4vw,50px)}
 
+/* rev 2026-12-03b */
+
 .subpage{background:var(--white);color:var(--text)}
 /* sub pages: privacy, terms, 404 */
 .sub-nav{display:flex;align-items:center;justify-content:space-between;padding:16px var(--pad);--chev:#00798A}
