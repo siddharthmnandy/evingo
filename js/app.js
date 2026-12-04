@@ -86,31 +86,102 @@ let EVA_TALK = false;
   }, TIER >= 2 ? 125 : 250);
 })();
 
-/* ---------- Intro: the word "ring" vibrates in width, then the page is answered ---------- */
+/* ---------- Intro: the logo assembles from pixels, rings, then dissolves into the page ---------- */
 let introResolve; const INTRO = new Promise(r => { introResolve = r; });
 const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
 (function () {
   const intro = $("#intro"); if (!intro) { introResolve(); return; }
-  const word = $("#introWord"), sub = $("#introSub");
   let seen = false; try { seen = sessionStorage.getItem("evingo-intro") === "1"; } catch (e) { /* private mode */ }
-  let done = false, iv = null;
+  let done = false, raf = 0;
   document.body.classList.add("locked");
   const finish = () => {
-    if (done) return; done = true; clearInterval(iv);
+    if (done) return; done = true; cancelAnimationFrame(raf);
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
-    intro.classList.add("gone"); document.body.classList.remove("locked");
-    setTimeout(() => { intro.remove(); gArmed = true; introResolve(); }, 800);
+    document.body.classList.remove("locked"); intro.remove(); gArmed = true; introResolve();
   };
   if (REDUCED) { FONTS_READY.then(finish); return; }
-  let n = 0; const rings = seen ? 2 : 6; const iT = $("#introT"), t0i = performance.now();
-  const itv = setInterval(() => { if (done) { clearInterval(itv); return; } const c = Math.floor((performance.now() - t0i) / 100); iT.textContent = "00:0" + Math.floor(c / 10) + "." + (c % 10); }, 100);
-  iv = setInterval(() => {
-    n++;
-    if (n === 1) word.classList.add("buzz");
-    else if (n === rings + 1) { word.classList.remove("buzz"); word.classList.add("long"); word.innerHTML = "<span>answered</span>"; sub.textContent = "Eva picked up"; }
-  }, 190);
-  Promise.all([FONTS_READY, new Promise(r => setTimeout(r, (rings + 3) * 190))]).then(finish);
-  $("#introSkip").addEventListener("click", finish); intro.addEventListener("click", finish);
+  const cv = $("#introCv"), ctx = cv.getContext("2d"), tEl = $("#introT"), pctEl = $("#introPct"), bar = $("#introBar"), state = $("#introState"), nameBox = $(".intro-name"), nameEl = $("#introName"), tagEl = $("#introTag");
+  const SP = seen ? 1.9 : 1, T_PULSE = 1.0, T_OPEN = 1.95, T_END = 2.8;
+  const INK = "#0E0F12", WHITE = "#F2F3F5", TEAL = "#01A3B8", AQUA = "#47C9D9";
+  let W, H, D, cell, cells = [], tiles = [], cx, cy, tileS, maxD;
+  function layout() {
+    D = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
+    cv.width = W * D | 0; cv.height = H * D | 0; ctx.setTransform(D, 0, 0, D, 0, 0);
+    const eh = Math.min(H * .4, W * .52), rows = W < 640 ? 24 : TIER === 0 ? 26 : 32, sc = eh / 480, ew = 456 * sc, cols = Math.round(rows * 456 / 480);
+    cell = eh / rows; intro.style.setProperty("--eh", eh.toFixed(0) + "px");
+    const ox = (W - ew) / 2, oy = H * .44 - eh / 2;
+    const off = document.createElement("canvas"); off.width = cols; off.height = rows;
+    const o = off.getContext("2d", { willReadFrequently: true });
+    o.setTransform(cols / 456, 0, 0, rows / 480, -912 * cols / 456, -693 * rows / 480);
+    o.fillStyle = "#f00"; o.fill(new Path2D(LOGO.g[0][0])); o.fillStyle = "#00f"; o.fill(new Path2D(LOGO.g[1][0]));
+    const d = o.getImageData(0, 0, cols, rows).data; cells = [];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const k = (y * cols + x) * 4; if (d[k + 3] < 100) continue;
+      const teal = d[k + 2] > d[k], tx = ox + x * cell, ty = oy + y * cell, a = Math.random() * Math.PI * 2, r = Math.max(W, H) * (.55 + Math.random() * .4);
+      cells.push({ tx, ty, teal, sx: W / 2 + Math.cos(a) * r, sy: H / 2 + Math.sin(a) * r, dl: (y / rows) * .25 + Math.random() * .3 + (teal ? .2 : 0), bx: 0, by: 0 });
+    }
+    cx = ox + (1300 - 912) * sc; cy = oy + (933 - 693) * sc;
+    cells.forEach(c => { const dx = c.tx - cx, dy = c.ty - cy, l = Math.hypot(dx, dy) || 1, f = (.6 + Math.random()) * Math.max(W, H) * .9; c.bx = dx / l * f; c.by = dy / l * f; });
+    tileS = W < 640 ? 34 : 52; tiles = []; maxD = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+    for (let y = 0; y < H; y += tileS) for (let x = 0; x < W; x += tileS) tiles.push({ x, y, t: Math.hypot(x + tileS / 2 - cx, y + tileS / 2 - cy) / maxD * .78 + Math.random() * .2 });
+  }
+  layout(); addEventListener("resize", () => { if (!done) layout(); });
+  const easeOut = x => 1 - Math.pow(1 - x, 3), easeIn = x => x * x * x;
+  let t0 = 0, skipAt = -1, named = false, answered = false, lastPct = -1;
+  function ringAt(r, alpha) {
+    if (r <= 0 || alpha <= 0) return;
+    ctx.globalAlpha = alpha; ctx.fillStyle = TEAL;
+    const n = Math.max(12, Math.round(2 * Math.PI * r / cell)), seen2 = new Set();
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, gx = Math.round((cx + Math.cos(a) * r) / cell), gy = Math.round((cy + Math.sin(a) * r) / cell), key = gx + "," + gy;
+      if (seen2.has(key)) continue; seen2.add(key); ctx.fillRect(gx * cell - cell / 2 + 1, gy * cell - cell / 2 + 1, cell - 2, cell - 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(now) {
+    if (!t0) t0 = now;
+    let t = (now - t0) / 1000 * SP; if (skipAt >= 0) t = Math.max(t, T_OPEN + (now - skipAt) / 1000 * 1.4);
+    ctx.clearRect(0, 0, W, H);
+    const pct = Math.min(100, Math.round(t / T_OPEN * 100));
+    if (pct !== lastPct) { lastPct = pct; pctEl.textContent = String(pct).padStart(3, "0") + "%"; bar.style.transform = "scaleX(" + (pct / 100) + ")"; }
+    tEl.textContent = "00:0" + Math.min(9, Math.floor(t)) + "." + Math.floor((t % 1) * 10);
+    if (!named && t > .7) { named = true; nameBox.classList.add("on"); scramble(nameEl, "EVINGO", 650); scramble(tagEl, "AI clinic reception", 800); }
+    if (!answered && t > T_PULSE + .65) { answered = true; state.textContent = "Answered"; }
+    const q = t < T_OPEN ? 0 : clamp((t - T_OPEN) / (T_END - T_OPEN), 0, 1);
+    if (q > 0) {
+      intro.classList.add("open");
+      /* the page underneath is uncovered tile by tile, outward from the chevron */
+      ctx.fillStyle = INK;
+      for (const tl of tiles) { if (q < tl.t) ctx.fillRect(tl.x, tl.y, tileS, tileS); }
+      ctx.fillStyle = TEAL;
+      for (const tl of tiles) { if (q >= tl.t && q < tl.t + .07) ctx.fillRect(tl.x + 3, tl.y + 3, tileS - 6, tileS - 6); }
+    } else { ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); }
+    /* logo pixels */
+    const blink = t > T_PULSE && t < T_OPEN && Math.floor((t - T_PULSE) / .16) % 2 === 0;
+    const blast = q > 0 ? easeIn(clamp(q / .55, 0, 1)) : 0, fade = 1 - clamp(q / .5, 0, 1);
+    if (fade > 0) {
+      const s = cell * .84;
+      ctx.globalAlpha = fade;
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass ? (blink ? AQUA : TEAL) : WHITE;
+        for (const c of cells) {
+          if (c.teal !== !!pass) continue;
+          const k = easeOut(clamp((t - c.dl) / .6, 0, 1)); if (k <= 0) continue;
+          const x = c.sx + (c.tx - c.sx) * k + c.bx * blast, y = c.sy + (c.ty - c.sy) * k + c.by * blast;
+          ctx.fillRect(x, y, s, s);
+        }
+      }
+      ctx.globalAlpha = 1;
+      /* ringing: pixel rings ripple out of the chevron */
+      for (const st of [T_PULSE, T_PULSE + .38, T_PULSE + .76]) { const u = t - st; if (u > 0 && u < .9) ringAt(cell * 3 + u * Math.max(W, H) * .42, (1 - u / .9) * .9 * fade); }
+    }
+    if (q >= 1) { finish(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  FONTS_READY.then(() => { if (!done) raf = requestAnimationFrame(frame); });
+  const skip = () => { if (skipAt < 0) skipAt = performance.now(); };
+  $("#introSkip").addEventListener("click", skip); intro.addEventListener("click", skip);
+  setTimeout(() => { if (!done) finish(); }, 9000);
 })();
 
 /* ---------- Smooth scroll on capable devices ---------- */

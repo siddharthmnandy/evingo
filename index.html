@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script src="js/boot.js"></script>
+<link rel="stylesheet" href="style.css?v=19d93254">
+<script src="js/boot.js?v=8086ca9c"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Evingo","url":"https://siddharthmnandy.github.io/evingo/","logo":"https://siddharthmnandy.github.io/evingo/favicon.svg","description":"AI receptionist for clinics. Patient details stay on a unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]}</script>
 </head>
 <body>
@@ -32,9 +32,10 @@
 </svg>
 
 <div class="intro" id="intro" aria-hidden="true">
-  <div class="intro-top"><span>Incoming call</span><span>Line 1</span><span id="introT">00:00</span></div>
-  <div class="word" id="introWord">ring</div>
-  <div class="sub" id="introSub">Your clinic's phone is ringing</div>
+  <canvas id="introCv"></canvas>
+  <div class="intro-top"><span>Evingo</span><span id="introState">Incoming call</span><span id="introT">00:00.0</span></div>
+  <div class="intro-name"><b id="introName">EVINGO</b><span id="introTag">AI clinic reception</span></div>
+  <div class="intro-bot"><span>Connecting</span><span class="bar"><i id="introBar"></i></span><span id="introPct">000%</span></div>
   <button id="introSkip" tabindex="-1">Skip</button>
 </div>
 
@@ -334,7 +335,7 @@
     <p class="legal">&copy; <span id="yr">2026</span> Evingo, Regina, Saskatchewan</p>
   </div>
 </footer>
-<script src="js/lenis.min.js" defer></script>
-<script src="js/app.js" defer></script>
+<script src="js/lenis.min.js?v=44dcd10f" defer></script>
+<script src="js/app.js?v=babeff21" defer></script>
 </body>
 </html>
