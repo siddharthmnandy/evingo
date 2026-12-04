@@ -96,10 +96,11 @@ html:not(.js) .stamp,.reduced .stamp{opacity:1;animation:none}
 
 /* heartbeat strips */
 .ekg{display:block;width:100%;height:46px;margin:0 0 clamp(18px,2.4vw,32px);overflow:visible}
-.ekg path{fill:none;stroke:var(--pink);stroke-width:3;stroke-linejoin:miter;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1}
-.ekg.hit path{animation:ekgdraw 1.8s var(--ease) forwards}
-@keyframes ekgdraw{to{stroke-dashoffset:0}}
-.reduced .ekg path,html:not(.js) .ekg path{stroke-dashoffset:0;animation:none}
+.ekg path{fill:none;stroke:var(--pink);stroke-width:3;stroke-linejoin:miter;vector-effect:non-scaling-stroke}
+.js .ekg path{clip-path:inset(0 100% 0 0)}
+.js .ekg.hit path{animation:ekgdraw 1.6s var(--ease) forwards}
+@keyframes ekgdraw{to{clip-path:inset(0 0 0 0)}}
+.reduced .ekg path{clip-path:none!important;animation:none}
 
 /* exposed grid, ruler and live readouts */
 .hud{position:fixed;inset:0;z-index:90;pointer-events:none}
@@ -273,10 +274,12 @@ main>section,.foot{position:relative}
 .mpane footer h3{font-size:clamp(17px,1.3vw,22px);font-weight:760;line-height:1.15}
 .mpane footer p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--grey-dk)}
 .mon-trace{display:flex;align-items:center;gap:14px;height:44px;font-size:12px;font-weight:700;letter-spacing:.07em;font-variant-numeric:tabular-nums;color:var(--peri)}
-.mon-trace svg{flex:1;height:100%;overflow:visible}
+.mt-wrap{position:relative;flex:1;height:100%}
+.mon-trace svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mon-trace path{fill:none;stroke-width:3;vector-effect:non-scaling-stroke}
-.mon-trace .bg{stroke:var(--navy-3)}
-.mon-trace .fg{stroke:var(--pink);stroke-dasharray:1;stroke-dashoffset:1}
+.mon-trace .fg path{stroke:var(--pink)}
+.mon-trace svg.fg{clip-path:inset(0 100% 0 0)}
+.mon-trace .bg path{stroke:var(--navy-3)}
 .intake{width:100%;display:flex;flex-direction:column;gap:8px;font-size:14px;align-self:center}
 .intake .when{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--pink)}
 .intake b{font-size:clamp(22px,1.9vw,30px);font-weight:800;font-variation-settings:"wdth" 90;line-height:1.05}

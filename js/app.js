@@ -366,7 +366,7 @@ const callSec = $("#call"), mpanes = $$(".mpane"), monTrace = $("#monTrace"), mo
 let STAGE = [0, 0, 0], MONP = 0, lastMon = "";
 function computeStages(vh) {
   if (innerWidth > 980 && innerHeight > 520) {
-    const r = callSec.getBoundingClientRect(), P = clamp(-r.top / (r.height - vh), 0, 1);
+    const r = callSec.getBoundingClientRect(), P = clamp(-r.top / (r.height - vh) * 1.02, 0, 1);
     STAGE = [0, 1, 2].map(i => clamp(P * 3.15 - i * 1.05, 0, 1)); MONP = P; return;
   }
   STAGE = mpanes.map(p => { const r = p.getBoundingClientRect(); return clamp((vh * .85 - r.top) / (r.height * .9), 0, 1); });
@@ -380,7 +380,7 @@ function renderMonitor() {
     const v = STAGE[i], st = v >= 1 ? "done" : v > 0 ? "live" : "";
     if (p.dataset.st !== st) { p.dataset.st = st; p.classList.toggle("live", st === "live"); p.classList.toggle("done", st === "done"); $(".chip", p).textContent = st === "done" ? "Done" : st === "live" ? "Live" : "Standby"; }
   });
-  monTrace.style.strokeDashoffset = (1 - MONP).toFixed(3);
+  monTrace.style.clipPath = "inset(0 " + ((1 - MONP) * 100).toFixed(2) + "% 0 0)";
   monPct.textContent = String(Math.round(MONP * 100)).padStart(3, "0") + "%";
   const li = STAGE.findIndex(v => v > 0 && v < 1);
   monState.textContent = li >= 0 ? ["Answering", "Booking", "Writing the note"][li] : STAGE[2] >= 1 ? "Call complete" : "Standby";
