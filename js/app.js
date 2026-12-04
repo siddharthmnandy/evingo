@@ -29,7 +29,14 @@ const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const debounce = (f, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2500 }) : f => setTimeout(f, 200);
-function lazy(el, fn, margin) { if (!el) return; const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { rootMargin: margin || "1200px 0px" }); o.observe(el); }
+/* heavy pieces are built once: either when they come near the screen, or earlier in idle time after the intro */
+const LAZY = [];
+function lazy(el, fn, margin) {
+  if (!el) return; let done = false;
+  const run = () => { if (done) return; done = true; o.disconnect(); fn(); };
+  const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) run(); }, { rootMargin: margin || "1200px 0px" }); o.observe(el);
+  LAZY.push(run);
+}
 
 /* ---------- Quality tiers: 2 full, 1 lighter, 0 minimal. Lowered live if frames get slow. ---------- */
 const NAVI = navigator, MEM = NAVI.deviceMemory || 8, CORES = NAVI.hardwareConcurrency || 8, SAVE = !!(NAVI.connection && NAVI.connection.saveData);
@@ -618,6 +625,7 @@ const dropIO = new IntersectionObserver(es => es.forEach(e => {
   }, 200);
 }), { threshold: .6 });
 INTRO.then(() => $$("[data-stamp], .card, .ekg, #steps").forEach(el => dropIO.observe(el)));
+INTRO.then(() => { let i = 0; const next = () => { if (i < LAZY.length) { LAZY[i++](); idle(next); } }; setTimeout(() => idle(next), 600); });
 const glIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("gl-on", e.isIntersecting && !REDUCED && TIER > 0)));
 $$(".glitch").forEach(el => glIO.observe(el));
 
