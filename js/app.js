@@ -38,7 +38,7 @@ try { const q = new URLSearchParams(location.search).get("quality"); if (q === "
 const Q = {}, TIER_CBS = [];
 function applyTier() {
   Q.dpr = [1, 1.5, 1.75][TIER]; Q.fx = [.6, .8, 1][TIER]; Q.parts = [600, 1100, 1800][TIER]; Q.flow = [140, 300, 560][TIER];
-  Q.boil = TIER >= 1 && !REDUCED; Q.kinetic = TIER === 2 && FINE && !REDUCED; Q.smooth = TIER === 2 && !REDUCED;
+  Q.boil = false; Q.kinetic = TIER === 2 && FINE && !REDUCED; Q.smooth = TIER === 2 && !REDUCED;
   ROOT.dataset.tier = TIER; ROOT.classList.toggle("boil", Q.boil);
 }
 applyTier();
@@ -59,20 +59,9 @@ $("#yr").textContent = new Date().getFullYear();
 if (!location.hash) scrollTo(0, 0);
 
 /* ---------- Eva, hand-drawn; the line boil only runs on Evas that are on screen ---------- */
-function evaSVG(expr) {
-  const T = "#00798A", P = 'style="fill:#F2F3F5"';
-  let eyes = '<path d="M80 93c-1 7 0 13 1 17M120 93c1 7 0 13-1 17" stroke="#7FD8E3" stroke-width="9" stroke-linecap="round" fill="none"/>';
-  let mouth = '<path d="M88 124c7 6 17 6 24 0" stroke="#7FD8E3" stroke-width="5" stroke-linecap="round" fill="none"/>';
-  if (expr === "happy") { eyes = '<path d="M72 104c4-9 12-9 16 0M112 104c4-9 12-9 16 0" stroke="#7FD8E3" stroke-width="5.5" stroke-linecap="round" fill="none"/>'; mouth = '<path d="M86 121c8 11 20 11 28 0" stroke="#7FD8E3" stroke-width="5.5" stroke-linecap="round" fill="none"/>'; }
-  if (expr === "talk") mouth = '<path class="mo" d="M89 121c6-2 16-2 22 0c1 7-4 11-11 11s-12-4-11-11z" fill="#7FD8E3"/>';
-  return '<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="b">' +
-    '<path d="M108 40c40 4 62 34 58 70-4 38-32 60-68 58-38-2-64-28-62-66 2-36 30-64 72-62" fill="' + T + '" transform="translate(7 7)"/>' +
-    '<path d="M102 36c42 0 64 30 62 68-2 38-30 64-66 62-38-2-62-30-62-66 0-36 26-64 70-64" ' + P + ' stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/>' +
-    '<path d="M58 80c2-8 10-12 20-12h44c12 0 20 6 21 16l1 30c0 12-8 20-20 20H78c-12 0-20-6-21-18z" fill="#0E0F12" stroke="currentColor" stroke-width="2"/>' + eyes + mouth +
-    '<path d="M40 100C36 46 70 24 102 24s66 22 60 78" stroke="currentColor" stroke-width="5.5" fill="none" stroke-linecap="round"/>' +
-    '<path d="M26 88c0-6 4-9 9-9h6c4 0 6 3 6 7l-1 24c0 5-3 8-8 8h-5c-5 0-8-3-8-8z" ' + P + ' stroke="currentColor" stroke-width="4"/>' +
-    '<path d="M154 87c0-5 3-8 8-8h5c5 0 8 3 8 8l-1 24c0 5-3 8-8 8h-5c-5 0-7-3-7-8z" ' + P + ' stroke="currentColor" stroke-width="4"/>' +
-    '<path d="M36 118c2 26 20 36 44 34" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="84" cy="152" r="6" fill="' + T + '"/></g></svg>';
+function evaSVG() {
+  /* Eva's mark: the chevron from the logo beside two voice bars */
+  return '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="39" height="39" fill="#0E0F12" stroke="#01A3B8"/><path d="M12 12.5l7.5 7.5-7.5 7.5" fill="none" stroke="#01A3B8" stroke-width="3" stroke-linecap="square"/><rect class="vb" x="24" y="15" width="2.4" height="10" fill="#F2F3F5"/><rect class="vb" x="29" y="12" width="2.4" height="16" fill="#F2F3F5"/></svg>';
 }
 const evaIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)));
 $$("[data-eva]").forEach(el => { el.innerHTML = evaSVG(el.dataset.eva); evaIO.observe(el); });
@@ -536,7 +525,7 @@ once($("#cnt"), () => { const el = $("#cnt"), t0 = performance.now(); (function 
 (function () {
   const cv = $("#tiles"); if (!cv) return;
   const ctx = cv.getContext("2d");
-  const ILLU = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#E4E6EA"/><circle cx="880" cy="300" r="250" fill="#00798A"/><g fill="#0E0F12"><rect x="0" y="560" width="1200" height="240"/><rect x="80" y="380" width="60" height="180"/><rect x="150" y="320" width="80" height="240"/><rect x="240" y="410" width="50" height="150"/><rect x="1010" y="350" width="70" height="210"/><rect x="1090" y="420" width="60" height="140"/></g><g transform="translate(560 220)"><rect width="420" height="270" rx="10" fill="#17191E"/><rect x="22" y="22" width="376" height="226" rx="6" fill="#0E0F12"/><rect x="150" y="90" width="28" height="56" rx="14" fill="#7FD8E3"/><rect x="242" y="90" width="28" height="56" rx="14" fill="#7FD8E3"/><path d="M168 182q42 32 84 0" stroke="#7FD8E3" stroke-width="12" fill="none" stroke-linecap="round"/><rect x="190" y="270" width="40" height="60" fill="#17191E"/><rect x="130" y="326" width="160" height="16" fill="#17191E"/></g><g transform="translate(300 470)"><path d="M0 40 L140 -20 L280 40 L140 100 Z" fill="#2A2D35"/><path d="M0 40 L140 100 L140 150 L0 90 Z" fill="#0E0F12"/><path d="M280 40 L140 100 L140 150 L280 90 Z" fill="#17191E"/><ellipse cx="140" cy="40" rx="34" ry="16" fill="none" stroke="#7FD8E3" stroke-width="6"/></g><g transform="translate(110 600) rotate(-14)"><path d="M0 40 a90 90 0 0 1 180 0" stroke="#F2F3F5" stroke-width="30" fill="none" stroke-linecap="round"/><ellipse cx="6" cy="44" rx="34" ry="20" fill="#F2F3F5"/><ellipse cx="174" cy="44" rx="34" ry="20" fill="#F2F3F5"/></g></svg>';
+  const ILLU = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#E4E6EA"/><circle cx="880" cy="300" r="250" fill="#00798A"/><g fill="#0E0F12"><rect x="0" y="560" width="1200" height="240"/><rect x="80" y="380" width="60" height="180"/><rect x="150" y="320" width="80" height="240"/><rect x="240" y="410" width="50" height="150"/><rect x="1010" y="350" width="70" height="210"/><rect x="1090" y="420" width="60" height="140"/></g><g transform="translate(560 220)"><rect width="420" height="270" rx="10" fill="#17191E"/><rect x="22" y="22" width="376" height="226" rx="6" fill="#0E0F12"/><rect x="70" y="125" width="14" height="20" fill="#7FD8E3"/><rect x="92" y="113" width="14" height="44" fill="#7FD8E3"/><rect x="114" y="100" width="14" height="70" fill="#7FD8E3"/><rect x="136" y="83" width="14" height="104" fill="#7FD8E3"/><rect x="158" y="105" width="14" height="60" fill="#7FD8E3"/><rect x="180" y="70" width="14" height="130" fill="#7FD8E3"/><rect x="202" y="91" width="14" height="88" fill="#7FD8E3"/><rect x="224" y="115" width="14" height="40" fill="#7FD8E3"/><rect x="246" y="79" width="14" height="112" fill="#7FD8E3"/><rect x="268" y="102" width="14" height="66" fill="#7FD8E3"/><rect x="290" y="120" width="14" height="30" fill="#7FD8E3"/><rect x="312" y="89" width="14" height="92" fill="#7FD8E3"/><rect x="334" y="109" width="14" height="52" fill="#7FD8E3"/><rect x="356" y="123" width="14" height="24" fill="#7FD8E3"/><rect x="190" y="270" width="40" height="60" fill="#17191E"/><rect x="130" y="326" width="160" height="16" fill="#17191E"/></g><g transform="translate(300 470)"><path d="M0 40 L140 -20 L280 40 L140 100 Z" fill="#2A2D35"/><path d="M0 40 L140 100 L140 150 L0 90 Z" fill="#0E0F12"/><path d="M280 40 L140 100 L140 150 L280 90 Z" fill="#17191E"/><ellipse cx="140" cy="40" rx="34" ry="16" fill="none" stroke="#7FD8E3" stroke-width="6"/></g></svg>';
   let W, H, img = null, duo = null; const cols = 12, rows = 8, T = new Float32Array(96); let auto = 0, dirty = true;
   const cover = (w, h) => { const ir = img.width / img.height, r = w / h; return ir > r ? [(img.width - img.height * r) / 2, 0, img.height * r, img.height] : [0, (img.height - img.width / r) / 2, img.width, img.width / r]; };
   function makeDuo() { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true }), cr = cover(W, H); x.drawImage(img, cr[0], cr[1], cr[2], cr[3], 0, 0, W, H);
