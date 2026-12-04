@@ -711,7 +711,7 @@ function onScroll() {
   let dark = false;
   tr.forEach((r, i) => { if (r.top <= 40 && r.bottom > 40) dark = themed[i].dataset.theme !== "light"; });
   let pp = 0; if (!ROOT.classList.contains("no-portal") && por.bottom > 0 && por.top < vh) pp = renderPortal(por, vh);
-  if (pp > 0 && pp < .9) dark = true;
+  if (pp > 0 && pp < 1 && por.top < 0) dark = true;
   SEAMS.forEach((S, i) => { const b = seamR[i].bottom; if (b > -50 && b < vh + 400) drawSeam(S, clamp((vh - b) / (vh * .42), 0, 1)); });
   nav.classList.toggle("on-dark", dark); nav.classList.toggle("solid", sy > 40);
   const pct = maxY > 0 ? clamp(sy / maxY, 0, 1) : 0, pctS = String(Math.round(pct * 100)).padStart(3, "0");
