@@ -626,6 +626,8 @@ const dropIO = new IntersectionObserver(es => es.forEach(e => {
 }), { threshold: .6 });
 INTRO.then(() => $$("[data-stamp], .card, .ekg, #steps").forEach(el => dropIO.observe(el)));
 INTRO.then(() => { let i = 0; const next = () => { if (i < LAZY.length) { LAZY[i++](); idle(next); } }; setTimeout(() => idle(next), 600); });
+/* draw the portal once ahead of time so its canvas is ready before anyone scrolls to it */
+INTRO.then(() => setTimeout(() => idle(() => { if (!ROOT.classList.contains("no-portal") && scrollY < innerHeight * .5) { renderPortal({ top: 0 }, innerHeight); lastPS = ""; onScroll(); } }), 300));
 const glIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("gl-on", e.isIntersecting && !REDUCED && TIER > 0)));
 $$(".glitch").forEach(el => glIO.observe(el));
 
