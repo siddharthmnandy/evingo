@@ -105,7 +105,7 @@ html:not(.js) .stamp,.reduced .stamp{opacity:1;transform:none}
 .hud .cols i{border-left:1px solid rgba(1,163,184,.11)}
 .hud .cols i:last-child{border-right:1px solid rgba(1,163,184,.11)}
 .hud .ruler{position:absolute;left:0;top:0;bottom:0;width:12px;background:repeating-linear-gradient(180deg,rgba(140,160,168,.55) 0 1px,transparent 1px 12px)}
-.hud .ruler b{position:absolute;left:0;top:0;width:22px;height:4px;background:var(--pink);will-change:transform}
+.hud .ruler b{position:absolute;left:0;top:0;width:22px;height:4px;background:var(--pink)}
 .hud .read{position:absolute;bottom:12px;display:flex;gap:18px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.08em;font-variation-settings:"wdth" 112;font-variant-numeric:tabular-nums;color:#fff;mix-blend-mode:difference}
 .hud .rl{left:24px}.hud .rr{right:var(--pad)}
 .menu-open .hud{opacity:0}
@@ -180,7 +180,7 @@ html:not(.js) .intro{display:none}
 
 /* hero */
 .hero{position:relative;min-height:100svh;overflow:hidden;padding-top:92px;padding-bottom:44px;display:flex;flex-direction:column}
-.stack{position:absolute;inset:-4% 0 0;display:flex;flex-direction:column;justify-content:center;pointer-events:none;will-change:transform}
+.stack{position:absolute;inset:-4% 0 0;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
 .stack span{display:block;white-space:nowrap;font-size:clamp(90px,16.5vw,300px);font-weight:640;font-variation-settings:"wdth" 108;line-height:.8;color:transparent;-webkit-text-stroke:1px rgba(140,215,224,.13);text-transform:uppercase}
 .stack span:nth-child(odd){transform:translateX(-9vw)}
 .stack span.f{-webkit-text-stroke:0;color:#15181C}
@@ -191,7 +191,7 @@ html:not(.js) .intro{display:none}
 #h1 .l2{display:block;font-size:.42em;font-weight:650;font-variation-settings:"wdth" 108;margin:.5em 0 .2em;color:var(--peri)}
 #h1 .l3{display:inline-block;font-size:clamp(100px,min(17vw,33vh),270px);font-weight:600;line-height:.86;letter-spacing:-.035em;font-variation-settings:"wdth" 100;padding-right:.08em}
 .hero-side{display:flex;flex-direction:column;gap:22px;padding-bottom:6px}
-.stage{aspect-ratio:4/3;width:100%;max-height:40vh}
+.stage{aspect-ratio:4/3;width:100%;max-height:46vh}
 #morph{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
 .hero .lede{margin:0;color:var(--soft)}
 .hero .ctas{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
@@ -203,7 +203,7 @@ html:not(.js) .intro{display:none}
 .tally{display:flex;align-items:flex-end;gap:clamp(12px,1.6vw,24px);margin-bottom:clamp(16px,2.4vh,30px)}
 .odo{height:1.06em;padding-right:.1em;overflow:hidden;font-size:clamp(130px,min(27vh,15vw),290px);font-weight:640;line-height:1;color:var(--cobalt);font-variation-settings:"wdth" 108;font-variant-numeric:tabular-nums;}
 .odo{color:var(--navy);font-weight:500}
-.odo-col{display:flex;flex-direction:column;transition:transform .55s var(--bounce);will-change:transform}
+.odo-col{display:flex;flex-direction:column;transition:transform .55s var(--bounce)}
 .odo-col span{display:block;height:1em}
 .of{padding-bottom:.9em}
 .of b{display:block;font-size:clamp(40px,4.6vw,78px);font-weight:640;line-height:.9;color:var(--navy);font-variation-settings:"wdth" 100}
@@ -218,13 +218,13 @@ html:not(.js) .intro{display:none}
 .calls li{height:clamp(34px,5.4vh,52px);border-top:1px solid var(--line);transition:background .25s}
 .calls .c{font-weight:640;font-size:15px;font-variant-numeric:tabular-nums}
 .wave{display:flex;gap:4px;align-items:center;height:56%}
-.wave i{flex:1;max-width:9px;height:100%;background:var(--line);transform:scaleY(.1)}
+.wave i{flex:1;max-width:9px;height:10%;background:var(--line)}
 .calls li.ring{background:#DDF3F6}
-.calls li.ring .wave i{background:var(--pink);animation:bar .42s ease-in-out infinite alternate}
-.wave i:nth-child(2n){animation-delay:-.2s}.wave i:nth-child(3n){animation-delay:-.33s}.wave i:nth-child(5n){animation-delay:-.11s}
-.calls li.miss .wave i{background:var(--navy);transform:scaleY(.06)}
-.calls li.ok .wave i{background:var(--cobalt);transform:scaleY(.45)}
-.calls li.ok .wave i:nth-child(3n){transform:scaleY(.9)}.calls li.ok .wave i:nth-child(4n){transform:scaleY(.25)}
+.calls li.ring .wave i{height:100%;background:var(--pink);transform:scaleY(.15);animation:bar .42s ease-in-out infinite alternate}
+.ring .wave i:nth-child(2n){animation-delay:-.2s}.ring .wave i:nth-child(3n){animation-delay:-.33s}.ring .wave i:nth-child(5n){animation-delay:-.11s}
+.calls li.miss .wave i{background:var(--navy);height:6%}
+.calls li.ok .wave i{background:var(--cobalt);height:45%}
+.calls li.ok .wave i:nth-child(3n){height:90%}.calls li.ok .wave i:nth-child(4n){height:25%}
 .st{justify-self:end;padding:4px 8px;border:1px solid transparent;font-size:12px;font-weight:640;text-transform:uppercase;letter-spacing:.07em;color:var(--grey);white-space:nowrap}
 .calls li.ring .st{color:var(--navy);border-color:var(--pink)}
 .calls li.miss .st{background:var(--pink);color:var(--navy);}
@@ -237,10 +237,7 @@ html:not(.js) .intro{display:none}
 /* the E portal between the hero and the call log */
 .portal{position:relative;height:200vh;margin-bottom:-200vh;z-index:30;pointer-events:none}
 .portal-in{position:sticky;top:0;height:100vh;overflow:hidden}
-.portal-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform,opacity}
-.portal .pm{fill:var(--navy)}
-.portal .pe{fill:none;stroke:var(--pink);stroke-width:6}
-.portal .pc{fill:var(--pink)}
+.portal-cv{position:absolute;inset:0;width:100%;height:100%}
 .portal-cap{position:absolute;left:var(--pad);right:var(--pad);bottom:34px;margin:0;display:flex;justify-content:space-between;border-top:1px solid var(--peri);padding-top:12px;color:var(--peri);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .no-portal .portal{display:none}
 
@@ -257,9 +254,12 @@ main>section,.foot{position:relative}
 .mon-head h2{font-size:clamp(28px,min(3vw,5.4vh),52px);max-width:22em}
 #monState{color:var(--pink)}
 .monitor{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.4vw,24px)}
-.mpane{display:flex;flex-direction:column;min-height:0;background:var(--navy-2);border:1px solid var(--navy-3);opacity:.5;transition:opacity .3s,border-color .3s,box-shadow .3s}
-.mpane.live{opacity:1;border-color:var(--pink);outline:1px solid var(--pink)}
-.mpane.done{opacity:1}
+.mpane{display:flex;flex-direction:column;min-height:0;background:var(--navy-2);border:1px solid var(--navy-3);transition:border-color .3s}
+.mpane .screen::after{content:"";position:absolute;inset:0;background:rgba(23,25,30,.62);transition:opacity .35s;pointer-events:none;z-index:3}
+.mpane.live .screen::after,.mpane.done .screen::after{opacity:0}
+.mpane:not(.live):not(.done) footer{color:var(--grey-dk)}
+.mpane.live{border-color:var(--pink);outline:1px solid var(--pink)}
+
 .mpane header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--navy-3);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
 .mpane .pn{padding:2px 6px;background:#fff;color:var(--navy)}
 .mpane header b{font-size:15px;letter-spacing:.04em}
@@ -297,8 +297,8 @@ main>section,.foot{position:relative}
 .cc-line p{margin:0;font-size:15px;color:var(--soft);max-width:none}
 .cc-line.now p{font-size:clamp(17px,1.35vw,22px);color:#fff;font-weight:600;line-height:1.3}
 .cc-wave{display:flex;align-items:center;gap:4px;height:28px}
-.cc-wave i{flex:1;height:100%;background:var(--pink);transform:scaleY(.15);transform-origin:50% 50%}
-.talking .cc-wave i{animation:bar .9s ease-in-out infinite alternate}
+.cc-wave i{flex:1;height:15%;background:var(--pink)}
+.talking .cc-wave i{height:100%;transform:scaleY(.15);animation:bar .9s ease-in-out infinite alternate}
 .talking .eva .vb{animation:bar .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 50%}
 @keyframes bar{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
 
@@ -533,7 +533,6 @@ html.boil .eva.on .b{filter:url(#boil)}
   .callsec{height:auto}
   .mon-pin{position:relative;height:auto;padding-top:80px;padding-bottom:60px}
   .monitor{grid-template-columns:1fr;gap:26px}
-  .mpane{opacity:1}
   .screen{min-height:320px}
   .hud .cols{grid-template-columns:repeat(6,1fr)}
   .hud .cols i:nth-child(n+7){display:none}

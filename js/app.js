@@ -37,7 +37,7 @@ let TIER = (REDUCED || SAVE || MEM <= 2 || CORES <= 2) ? 0 : ((MEM <= 4 || CORES
 try { const q = new URLSearchParams(location.search).get("quality"); if (q === "low" || q === "mid" || q === "high") TIER = { low: 0, mid: 1, high: 2 }[q]; } catch (e) { /* ignore */ }
 const Q = {}, TIER_CBS = [];
 function applyTier() {
-  Q.dpr = [1, 1.5, 1.75][TIER]; Q.fx = [.6, .8, 1][TIER]; Q.parts = [600, 1100, 1800][TIER]; Q.flow = [140, 300, 560][TIER];
+  Q.dpr = [1, 1.5, 1.75][TIER]; Q.fx = [.6, .8, 1][TIER]; Q.parts = [500, 1200, 2800][TIER]; Q.flow = [140, 300, 560][TIER];
   Q.boil = false; Q.kinetic = TIER === 2 && FINE && !REDUCED; Q.smooth = TIER === 2 && !REDUCED;
   ROOT.dataset.tier = TIER; ROOT.classList.toggle("boil", Q.boil);
 }
@@ -199,7 +199,11 @@ function goTo(sel) { const el = $(sel); if (!el) return; if (lenis) lenis.scroll
 
 /* ---------- Layered drawer menu ---------- */
 const menuBtn = $("#menuBtn"), drawer = $("#drawer");
+let menuT = 0;
 function setMenu(open) {
+  clearTimeout(menuT);
+  if (open && drawer.hidden) { drawer.hidden = false; void drawer.offsetWidth; }
+  if (!open) menuT = setTimeout(() => { if (!document.body.classList.contains("menu-open")) drawer.hidden = true; }, 800);
   document.body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.textContent = open ? "Close" : "Menu";
   drawer.setAttribute("aria-hidden", String(!open)); if (lenis) (open ? lenis.stop() : lenis.start());
   if (open) setTimeout(() => { const a = $("a", drawer); if (a) a.focus({ preventScroll: true }); }, 400);
@@ -215,7 +219,8 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
 
 /* ---------- Kinetic headings: letters swell in weight near the cursor; word widths are locked so nothing reflows ---------- */
 const HEADS = [];
-$$(".kin").forEach(el => {
+/* letters are only split where the scramble runs (full-quality desktops); elsewhere headings stay plain text */
+(TIER === 2 && !REDUCED ? $$(".kin") : []).forEach(el => {
   el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
   const H = { el, L: [], vis: false, dirty: true, base: 700, moving: false };
   (function walk(node) {
@@ -296,29 +301,44 @@ HEADS.forEach(H => headIO.observe(H.el));
     x => { x.translate(105, 95); x.scale(.48, .48); x.translate(-912, -693); LOGO.g.forEach(([d, teal]) => { x.fillStyle = teal ? TEAL : INK; x.fill(new Path2D(d)); }); }
   ];
   const RAW = [raw(RAWF[0])];
-  let N = 0, SH = [], X, Y, VX, VY, C, W = 0, H = 0, cur = 0, t0 = 0;
-  const toSH = pts => { const a = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const p = pts[i % pts.length]; a[i * 3] = p[0] + (Math.random() - .5) * .005; a[i * 3 + 1] = p[1] + (Math.random() - .5) * .005; a[i * 3 + 2] = p[2]; } return a; };
-  function build() { N = Q.parts; SH = RAW.map(p => (p ? toSH(p) : null)); X = new Float32Array(N); Y = new Float32Array(N); VX = new Float32Array(N); VY = new Float32Array(N); C = new Float32Array(N); for (let i = 0; i < N; i++) { X[i] = Math.random() * (W || 600); Y[i] = Math.random() * (H || 500); } }
+  /* every shape becomes a thin 3D slab that slowly turns and tilts toward the cursor; particles are sorted into depth bands */
+  let N = 0, SH = [], X, Y, VX, VY, C, PR, W = 0, H = 0, cur = 0, t0 = 0, ry = 0, rx = 0, swirl = 0;
+  const toSH = pts => { const a = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const p = pts[i % pts.length]; a[i * 4] = p[0] + (Math.random() - .5) * .005; a[i * 4 + 1] = p[1] + (Math.random() - .5) * .005; a[i * 4 + 2] = p[2]; a[i * 4 + 3] = (Math.random() - .5) * (p[2] ? .05 : .11); } return a; };
+  function build() { N = Q.parts; SH = RAW.map(p => (p ? toSH(p) : null)); X = new Float32Array(N); Y = new Float32Array(N); VX = new Float32Array(N); VY = new Float32Array(N); C = new Float32Array(N); PR = new Float32Array(N); for (let i = 0; i < N; i++) { X[i] = Math.random() * (W || 600); Y[i] = Math.random() * (H || 500); PR[i] = 1; } }
   function size() { const d = Q.dpr; W = stage.clientWidth; H = stage.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
   size(); build();
   for (let k = 1; k < RAWF.length; k++) idle(() => { RAW[k] = raw(RAWF[k]); if (N) SH[k] = toSH(RAW[k]); });
   addEventListener("resize", debounce(size, 150)); TIER_CBS.push(() => { size(); build(); });
-  cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; for (let i = 0; i < N; i++) { const dx = X[i] - mx, dy = Y[i] - my, d = Math.sqrt(dx * dx + dy * dy) + 1, f = Math.min(60, 2600 / d) * (.5 + Math.random()); VX[i] += dx / d * f; VY[i] += dy / d * f; } });
+  cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; for (let i = 0; i < N; i++) { const dx = X[i] - mx, dy = Y[i] - my, d = Math.sqrt(dx * dx + dy * dy) + 1, f = Math.min(60, 2600 / d) * (.5 + Math.random()); VX[i] += dx / d * f; VY[i] += dy / d * f; } swirl = .6; });
+  const pass = (col, test, sz) => { ctx.fillStyle = col; ctx.beginPath(); const h = sz / 2; for (let i = 0; i < N; i++) if (test(i)) ctx.rect(X[i] - h * PR[i], Y[i] - h * PR[i], sz * PR[i], sz * PR[i]); ctx.fill(); };
+  const FAR = i => PR[i] < .975, NEAR = i => PR[i] > 1.025, MIDA = i => PR[i] >= .975 && PR[i] <= 1.025 && C[i] <= .5, MIDT = i => PR[i] >= .975 && PR[i] <= 1.025 && C[i] > .5;
   function frame(t) {
-    if (!t0) t0 = t; if (!REDUCED && t - t0 > 3400) { t0 = t; const nx = (cur + 1) % RAWF.length; cur = SH[nx] ? nx : 0; if (figName) figName.textContent = FIGS[cur]; }
-    const r = cv.getBoundingClientRect(), mx = ptr.x - r.left, my = ptr.y - r.top, sc = Math.min(W, H) * .92, cx = W / 2, cy = H * .48, tg = SH[cur];
+    if (!t0) t0 = t;
+    if (!REDUCED && t - t0 > 3600) { t0 = t; const nx = (cur + 1) % RAWF.length; cur = SH[nx] ? nx : 0; if (figName) figName.textContent = FIGS[cur]; swirl = 1; }
+    const r = cv.getBoundingClientRect(), mx = ptr.x - r.left, my = ptr.y - r.top, sc = Math.min(W, H) * .86, cx = W / 2, cy = H * .5, tg = SH[cur];
+    const inside = ptr.on && mx > 0 && my > 0 && mx < W && my < H;
+    ry += ((REDUCED ? 0 : Math.sin(t * .00042) * .62) + (inside ? (mx / W - .5) * .8 : 0) - ry) * .05;
+    rx += ((inside ? (.5 - my / H) * .5 : Math.sin(t * .00031) * .12) - rx) * .05;
+    const cY = Math.cos(ry), sY = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), F = 2.2, sw = swirl * .0032;
+    swirl *= .975;
     const shake = cur === 0 && Math.sin(t * .004) > 0 ? Math.sin(t * .06) * 2.2 : 0;
     for (let i = 0; i < N; i++) {
-      const tx = cx + tg[i * 3] * sc + shake, ty = cy + tg[i * 3 + 1] * sc;
+      const j = i * 4, x = tg[j], y = tg[j + 1], z = tg[j + 3];
+      const x1 = x * cY + z * sY, z1 = -x * sY + z * cY, y1 = y * cX - z1 * sX, z2 = y * sX + z1 * cX, pr = F / (F + z2);
+      const tx = cx + x1 * sc * pr + shake, ty = cy + y1 * sc * pr;
       let vx = VX[i] + (tx - X[i]) * .022, vy = VY[i] + (ty - Y[i]) * .022;
+      if (sw > .0001) { const dx = X[i] - cx, dy = Y[i] - cy; vx -= dy * sw; vy += dx * sw; }
       const dx = X[i] - mx, dy = Y[i] - my, dd = dx * dx + dy * dy;
       if (dd < 14400) { const d = Math.sqrt(dd) || 1, f = (1 - d / 120) * 3.2; vx += dx / d * f; vy += dy / d * f; }
-      vx *= .86; vy *= .86; VX[i] = vx; VY[i] = vy; X[i] += vx; Y[i] += vy; C[i] += (tg[i * 3 + 2] - C[i]) * .06;
+      vx *= .86; vy *= .86; VX[i] = vx; VY[i] = vy; X[i] += vx; Y[i] += vy; C[i] += (tg[j + 2] - C[i]) * .06; PR[i] = pr;
     }
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#7FD8E3"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] <= .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
-    ctx.fillStyle = "#01A3B8"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] > .5 && i % 5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
-    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); for (let i = 0; i < N; i += 5) if (C[i] > .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
+    pass("#2A5E66", FAR, 2.2);
+    pass("#7FD8E3", MIDA, 2.8);
+    pass("#01A3B8", MIDT, 3);
+    pass("#F2F3F5", NEAR, 3.2);
+    /* scan line sweeping the frame, like an imaging monitor */
+    const sy = (t * .06) % (H + 40) - 20; ctx.fillStyle = "rgba(1,163,184,.35)"; ctx.fillRect(0, sy, W, 1);
   }
   whenVisible(stage, frame);
 })();
@@ -482,7 +502,7 @@ const partsLi = $$("#parts li");
   function spawn(i) { const e = Math.random() * 4 | 0; PX[i] = e === 0 ? 0 : e === 1 ? W : Math.random() * W; PY[i] = e === 2 ? 0 : e === 3 ? H : Math.random() * H; if (e < 2) PY[i] = Math.random() * H; PL[i] = 0; }
   function size() { const d = Q.fx; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d | 0; cv.height = H * d | 0; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = "#0E0F12"; ctx.fillRect(0, 0, W, H);
     N = Q.flow; PX = new Float32Array(N); PY = new Float32Array(N); PL = new Float32Array(N); PH = new Float32Array(N); for (let i = 0; i < N; i++) { PX[i] = Math.random() * W; PY[i] = Math.random() * H; PH[i] = Math.random(); } }
-  lazy(sec, () => { size(); addEventListener("resize", debounce(size, 150)); TIER_CBS.push(size); whenVisible(sec, frame, "0px"); });
+  lazy(sec, () => { size(); addEventListener("resize", debounce(size, 150)); TIER_CBS.push(size); if (TIER === 0) { for (let k = 0; k < 90; k++) frame(k * 16); } else whenVisible(sec, frame, "0px"); });
   function frame(t) {
     const r = sec.getBoundingClientRect(), ep = innerWidth > 980 ? clamp(-r.top / (r.height - innerHeight), 0, 1) : .6;
     ctx.fillStyle = "rgba(14,15,18,.12)"; ctx.fillRect(0, 0, W, H);
@@ -552,7 +572,7 @@ once($("#cnt"), () => { const el = $("#cnt"), t0 = performance.now(); (function 
 /* ---------- Text scramble: headings decode as they arrive, links and buttons re-scramble on hover ---------- */
 const GLYPHS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789#%&*+=/";
 const rg = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
-const SCR = new Map(), SCR_OK = !REDUCED && TIER > 0;
+const SCR = new Map(), SCR_OK = !REDUCED && TIER > 0, HEAD_SCR = !REDUCED && TIER === 2;
 function scramble(el, to, dur) {
   if (!SCR_OK) { el.textContent = to; return; }
   SCR.set(el, { to, t0: performance.now(), dur: dur || 480 }); addLoop(scrFrame);
@@ -585,7 +605,7 @@ const headIO2 = new IntersectionObserver(es => es.forEach(e => {
   const H = HEADS.find(h => h.el === e.target); if (!H) return;
   H.L.forEach(L => { if (L.c == null) L.c = L.el.textContent; }); H.st = performance.now(); HSCR.add(H); addLoop(headFrame);
 }), { threshold: .4 });
-if (SCR_OK) INTRO.then(() => HEADS.forEach(H => { if (H.el.tagName === "H2") headIO2.observe(H.el); }));
+if (HEAD_SCR) INTRO.then(() => HEADS.forEach(H => { if (H.el.tagName === "H2") headIO2.observe(H.el); }));
 
 /* ---------- Stamps slam down, cards drop onto the page, glitches run only while visible ---------- */
 const dropIO = new IntersectionObserver(es => es.forEach(e => {
@@ -615,37 +635,48 @@ tickClock(); setInterval(tickClock, 1000);
 let lastPct = "", lastName = "";
 
 
-/* ---------- The E portal: the logo grows until you fly through it into the call log ---------- */
-const portal = $("#portal"), pSvg = $("#portalSvg"), pIn = $(".portal-in"), pCap = $(".portal-cap");
-let lastPS = "";
+/* ---------- The E portal: the logo grows until you fly through it into the call log ----------
+   Drawn on a screen-sized canvas, so the cost is the same at any zoom level (no giant layers to repaint). */
+const portal = $("#portal"), pCv = $("#portalCv"), pCtx = pCv.getContext("2d"), pIn = $(".portal-in"), pCap = $(".portal-cap");
+const EPATH = new Path2D(LOGO.g[0][0]), CPATH = new Path2D(LOGO.g[1][0]);
+let lastPS = "", pW = 0, pH = 0, pD = 1;
 function portalSetup() {
   const ok = innerWidth > 980 && innerHeight > 560 && !REDUCED;
   ROOT.classList.toggle("no-portal", !ok);
-  const w = innerWidth, h = innerHeight, k = Math.min(w, h) / 1000;
-  pSvg.style.transformOrigin = (w / 2 + (960 - 1140) * k).toFixed(1) + "px " + (h / 2 + (940 - 933) * k).toFixed(1) + "px";
-  lastPS = "";
+  pD = Math.min(window.devicePixelRatio || 1, TIER > 1 ? 1.5 : 1); pW = innerWidth; pH = innerHeight;
+  pCv.width = pW * pD | 0; pCv.height = pH * pD | 0; lastPS = "";
 }
-portalSetup(); addEventListener("resize", debounce(portalSetup, 150));
+portalSetup(); addEventListener("resize", debounce(() => { portalSetup(); onScroll(); }, 150));
 function renderPortal(r, vh) {
-  const p = clamp(-r.top / vh, 0, 1), key = (p * 400 | 0) + "";
+  const p = clamp(-r.top / vh, 0, 1), key = (p * 600 | 0) + "";
   if (key === lastPS) return p; lastPS = key;
-  const s = Math.exp(Math.log(80) * Math.pow(p, 1.7)), o = 1 - clamp((p - .8) / .16, 0, 1);
-  pSvg.style.transform = "scale(" + s.toFixed(3) + ")"; pSvg.style.opacity = o.toFixed(3);
-  pCap.style.opacity = (1 - clamp(p * 5, 0, 1)).toFixed(2);
   pIn.style.visibility = p >= 1 ? "hidden" : "visible";
+  pCap.style.opacity = (1 - clamp(p * 5, 0, 1)).toFixed(2);
+  if (p >= 1) return p;
+  const k = Math.min(pW, pH) / 1000, s = Math.exp(Math.log(80) * Math.pow(p, 1.7));
+  const ox = pW / 2 + (960 - 1140) * k, oy = pH / 2 + (940 - 933) * k;
+  const a = k * s, ex = ox + s * (pW / 2 - 1140 * k - ox), ey = oy + s * (pH / 2 - 933 * k - oy);
+  const ctx = pCtx;
+  ctx.setTransform(pD, 0, 0, pD, 0, 0); ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, pW, pH); ctx.fillStyle = "#0E0F12"; ctx.fillRect(0, 0, pW, pH);
+  ctx.setTransform(pD * a, 0, 0, pD * a, pD * ex, pD * ey);
+  ctx.globalCompositeOperation = "destination-out"; ctx.fill(EPATH);
+  ctx.globalCompositeOperation = "source-over"; ctx.lineWidth = 4 / a; ctx.strokeStyle = "#01A3B8"; ctx.stroke(EPATH);
+  ctx.fillStyle = "#01A3B8"; ctx.fill(CPATH);
+  pCv.style.opacity = (1 - clamp((p - .8) / .16, 0, 1)).toFixed(3);
   return p;
 }
 
 /* ---------- Pixel seams: blocks of the next section's colour build up as its edge arrives ---------- */
 const SEAMS = [];
-if (!REDUCED) {
+if (!REDUCED && TIER > 0) {
   const blocks = $$("main > section").concat($$(".foot"));
   for (let i = 0; i < blocks.length - 1; i++) {
     const a = blocks[i], b = blocks[i + 1];
     if (a.id === "top") continue;
     const cb = getComputedStyle(b).backgroundColor; if (getComputedStyle(a).backgroundColor === cb) continue;
     const cv = document.createElement("canvas"); cv.className = "seam"; cv.setAttribute("aria-hidden", "true"); a.appendChild(cv);
-    SEAMS.push({ a, cv, ctx: cv.getContext("2d"), col: cb, cells: [], B: 40, last: -1 });
+    SEAMS.push({ a, cv, ctx: cv.getContext("2d", { willReadFrequently: true }), col: cb, cells: [], B: 40, last: -1 });
   }
 }
 function seamSize() {
@@ -687,7 +718,7 @@ function onScroll() {
   if (pctS !== lastPct) { lastPct = pctS; scrollPct.textContent = pctS + "%"; rulerMark.style.transform = "translate3d(0," + (pct * (vh - 4)).toFixed(1) + "px,0)"; }
   let nm = ""; tr.forEach((r, i) => { if (r.top <= vh * .5 && r.bottom > vh * .5) nm = themed[i].dataset.name || nm; });
   if (nm && nm !== lastName) { lastName = nm; scramble(secName, nm, 380); }
-  if (stack && tr[0].bottom > 0 && !REDUCED) stack.style.transform = "translate3d(0," + (sy * .35).toFixed(1) + "px,0)";
+  if (stack && tr[0].bottom > 0 && !REDUCED && TIER > 0) stack.style.transform = "translate3d(0," + (sy * .35).toFixed(1) + "px,0)";
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
   renderCaptions(p0);
