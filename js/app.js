@@ -103,7 +103,7 @@ const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([doc
   const cv = $("#introCv"), ctx = cv.getContext("2d"), tEl = $("#introT"), pctEl = $("#introPct"), bar = $("#introBar"), state = $("#introState"), nameBox = $(".intro-name"), nameEl = $("#introName"), tagEl = $("#introTag");
   const SP = seen ? 1.9 : 1, T_PULSE = 1.0, T_OPEN = 1.95, T_END = 2.8;
   const INK = "#0E0F12", WHITE = "#F2F3F5", TEAL = "#01A3B8", AQUA = "#47C9D9";
-  let W, H, D, cell, cells = [], tiles = [], cx, cy, tileS, maxD;
+  let W, H, D, cell, cells = [], tiles = [], cx, cy, tileS, maxD, EX0 = 0, EX1 = 0;
   function layout() {
     D = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
     cv.width = W * D | 0; cv.height = H * D | 0; ctx.setTransform(D, 0, 0, D, 0, 0);
@@ -118,9 +118,10 @@ const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([doc
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const k = (y * cols + x) * 4; if (d[k + 3] < 100) continue;
       const teal = d[k + 2] > d[k], tx = ox + x * cell, ty = oy + y * cell, a = Math.random() * Math.PI * 2, r = Math.max(W, H) * (.55 + Math.random() * .4);
-      cells.push({ tx, ty, teal, sx: W / 2 + Math.cos(a) * r, sy: H / 2 + Math.sin(a) * r, dl: (y / rows) * .25 + Math.random() * .3 + (teal ? .2 : 0), bx: 0, by: 0 });
+      const fr = y / rows, col = teal ? null : fr < .36 ? "#F2F3F5" : fr < .47 ? "#A9B8BD" : fr < .53 ? "#3E4C52" : fr < .6 ? "#7FD3DD" : fr < .84 ? "#E3E9EB" : "#A8E9F0";
+      cells.push({ col, tx, ty, teal, sx: W / 2 + Math.cos(a) * r, sy: H / 2 + Math.sin(a) * r, dl: (y / rows) * .25 + Math.random() * .3 + (teal ? .2 : 0), bx: 0, by: 0 });
     }
-    cx = ox + (1300 - 912) * sc; cy = oy + (933 - 693) * sc;
+    cx = ox + (1300 - 912) * sc; cy = oy + (933 - 693) * sc; EX0 = ox; EX1 = ox + ew;
     cells.forEach(c => { const dx = c.tx - cx, dy = c.ty - cy, l = Math.hypot(dx, dy) || 1, f = (.6 + Math.random()) * Math.max(W, H) * .9; c.bx = dx / l * f; c.by = dy / l * f; });
     tileS = W < 640 ? 34 : 52; tiles = []; maxD = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
     for (let y = 0; y < H; y += tileS) for (let x = 0; x < W; x += tileS) tiles.push({ x, y, t: Math.hypot(x + tileS / 2 - cx, y + tileS / 2 - cy) / maxD * .78 + Math.random() * .2 });
@@ -162,18 +163,34 @@ const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([doc
     if (fade > 0) {
       const s = cell * .84;
       ctx.globalAlpha = fade;
-      for (let pass = 0; pass < 2; pass++) {
-        ctx.fillStyle = pass ? (blink ? AQUA : TEAL) : WHITE;
-        for (const c of cells) {
-          if (c.teal !== !!pass) continue;
-          const k = easeOut(clamp((t - c.dl) / .6, 0, 1)); if (k <= 0) continue;
-          const x = c.sx + (c.tx - c.sx) * k + c.bx * blast, y = c.sy + (c.ty - c.sy) * k + c.by * blast;
-          ctx.fillRect(x, y, s, s);
+      /* heartbeat trace sweeping across at the chevron's height */
+      if (t > .45) {
+        const sw = clamp((t - .45) / 1.1, 0, 1) * W, per = Math.max(260, W * .26), gy0 = Math.round(cy / cell);
+        ctx.fillStyle = TEAL;
+        let prev = 0;
+        for (let gx = 0; gx * cell < sw; gx++) {
+          const x = gx * cell; if (x > EX0 - cell && x < EX1 + cell) { prev = 0; continue; }
+          const u = ((x + per * .4) % per) / per;
+          const h = u > .18 && u < .24 ? 1 : u > .42 && u < .46 ? 6 : u > .46 && u < .5 ? -3 : u > .66 && u < .74 ? 2 : 0;
+          const lo = Math.min(prev, h), hi = Math.max(prev, h);
+          for (let k = lo; k <= hi; k++) ctx.fillRect(x + 1, (gy0 - k) * cell + 1, cell - 2, cell - 2);
+          prev = h;
         }
+        if (sw < W) { ctx.fillStyle = WHITE; ctx.fillRect(sw - cell + 1, gy0 * cell + 1, cell - 2, cell - 2); }
       }
+      for (const c of cells) {
+        const k = easeOut(clamp((t - c.dl) / .6, 0, 1)); if (k <= 0) continue;
+        const x = c.sx + (c.tx - c.sx) * k + c.bx * blast, y = c.sy + (c.ty - c.sy) * k + c.by * blast;
+        ctx.fillStyle = c.teal ? (blink ? AQUA : TEAL) : (k < 1 ? WHITE : c.col);
+        ctx.fillRect(x, y, s, s);
+      }
+      /* medical crosses in the corners */
+      ctx.fillStyle = TEAL;
+      const cs = Math.max(6, cell * .7), m = Math.min(W, H) * .07;
+      [[m, H * .22], [W - m, H * .22], [m, H * .78], [W - m, H * .78]].forEach(([x, y]) => { ctx.fillRect(x - cs * 1.5, y - cs / 2, cs * 3, cs); ctx.fillRect(x - cs / 2, y - cs * 1.5, cs, cs * 3); });
       ctx.globalAlpha = 1;
       /* ringing: pixel rings ripple out of the chevron */
-      for (const st of [T_PULSE, T_PULSE + .38, T_PULSE + .76]) { const u = t - st; if (u > 0 && u < .9) ringAt(cell * 3 + u * Math.max(W, H) * .42, (1 - u / .9) * .9 * fade); }
+      for (const st of [T_PULSE + .2, T_PULSE + .62]) { const u = t - st; if (u > 0 && u < .9) ringAt(cell * 3 + u * Math.max(W, H) * .42, (1 - u / .9) * .9 * fade); }
     }
     if (q >= 1) { finish(); return; }
     raf = requestAnimationFrame(frame);
@@ -577,7 +594,7 @@ const dropIO = new IntersectionObserver(es => es.forEach(e => {
     setTimeout(() => { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); setTimeout(() => p.classList.remove("shake"), 320); }, 240);
   }, 200);
 }), { threshold: .6 });
-INTRO.then(() => $$("[data-stamp], .card").forEach(el => dropIO.observe(el)));
+INTRO.then(() => $$("[data-stamp], .card, .ekg").forEach(el => dropIO.observe(el)));
 const glIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("gl-on", e.isIntersecting && !REDUCED && TIER > 0)));
 $$(".glitch").forEach(el => glIO.observe(el));
 
