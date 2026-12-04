@@ -118,7 +118,7 @@ const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([doc
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const k = (y * cols + x) * 4; if (d[k + 3] < 100) continue;
       const teal = d[k + 2] > d[k], tx = ox + x * cell, ty = oy + y * cell, a = Math.random() * Math.PI * 2, r = Math.max(W, H) * (.55 + Math.random() * .4);
-      const fr = y / rows, col = teal ? null : fr < .36 ? "#F2F3F5" : fr < .47 ? "#A9B8BD" : fr < .53 ? "#3E4C52" : fr < .6 ? "#7FD3DD" : fr < .84 ? "#E3E9EB" : "#A8E9F0";
+      const col = teal ? null : "#F2F3F5";
       cells.push({ col, tx, ty, teal, sx: W / 2 + Math.cos(a) * r, sy: H / 2 + Math.sin(a) * r, dl: (y / rows) * .25 + Math.random() * .3 + (teal ? .2 : 0), bx: 0, by: 0 });
     }
     cx = ox + (1300 - 912) * sc; cy = oy + (933 - 693) * sc; EX0 = ox; EX1 = ox + ew;
@@ -361,14 +361,29 @@ function renderProblem(r, vh) {
   sumStamp.classList.toggle("hit", p > .97 || (done >= 10 && ringing < 0));
 }
 
-/* ---------- The call: stacked panels ---------- */
-const panels = $$(".panel"), spacers = $$(".panels .spacer"), pins = panels.map(p => $(".in", p));
-const shades = pins.map(p => { const s = document.createElement("i"); s.className = "shade"; s.setAttribute("aria-hidden", "true"); p.appendChild(s); return s; });
-const bigs = panels.map(p => $(".big", p));
-function panelP(i) {
-  const s = spacers[i]; if (!s) return 0; const r = s.getBoundingClientRect();
-  if (r.height > 10) return clamp((innerHeight - r.top) / r.height, 0, 1);
-  const q = panels[i].getBoundingClientRect(); return clamp((innerHeight - q.top) / (q.height + innerHeight * .2), 0, 1); /* short landscape screens: panels scroll normally */
+/* ---------- The call monitor: three screens go live in turn as you scroll ---------- */
+const callSec = $("#call"), mpanes = $$(".mpane"), monTrace = $("#monTrace"), monPct = $("#monPct"), monState = $("#monState");
+let STAGE = [0, 0, 0], MONP = 0, lastMon = "";
+function computeStages(vh) {
+  if (innerWidth > 980 && innerHeight > 520) {
+    const r = callSec.getBoundingClientRect(), P = clamp(-r.top / (r.height - vh), 0, 1);
+    STAGE = [0, 1, 2].map(i => clamp(P * 3.15 - i * 1.05, 0, 1)); MONP = P; return;
+  }
+  STAGE = mpanes.map(p => { const r = p.getBoundingClientRect(); return clamp((vh * .85 - r.top) / (r.height * .9), 0, 1); });
+  MONP = (STAGE[0] + STAGE[1] + STAGE[2]) / 3;
+}
+const stageP = i => STAGE[i];
+function renderMonitor() {
+  const key = STAGE.map(v => (v >= 1 ? 2 : v > 0 ? 1 : 0)).join("") + (MONP * 200 | 0);
+  if (key === lastMon) return; lastMon = key;
+  mpanes.forEach((p, i) => {
+    const v = STAGE[i], st = v >= 1 ? "done" : v > 0 ? "live" : "";
+    if (p.dataset.st !== st) { p.dataset.st = st; p.classList.toggle("live", st === "live"); p.classList.toggle("done", st === "done"); $(".chip", p).textContent = st === "done" ? "Done" : st === "live" ? "Live" : "Standby"; }
+  });
+  monTrace.style.strokeDashoffset = (1 - MONP).toFixed(3);
+  monPct.textContent = String(Math.round(MONP * 100)).padStart(3, "0") + "%";
+  const li = STAGE.findIndex(v => v > 0 && v < 1);
+  monState.textContent = li >= 0 ? ["Answering", "Booking", "Writing the note"][li] : STAGE[2] >= 1 ? "Call complete" : "Standby";
 }
 
 /* Live captions */
@@ -398,19 +413,19 @@ function renderCaptions(p) {
   addEventListener("resize", debounce(size, 150)); TIER_CBS.push(size);
   function frame() {
     if (!W) size();
-    const p = panelP(1), key = ((p * 200) | 0) + "," + W + "," + H; if (key === last) return; last = key;
+    const p = stageP(1), key = ((p * 200) | 0) + "," + W + "," + H; if (key === last) return; last = key;
     const L = 52, T = 34, R = W - 4, B = H - 70, cw = (R - L) / 5, rh = (B - T) / times.length, gap = 4;
     ctx.clearRect(0, 0, W, H);
-    ctx.font = '500 13px "Archivo", system-ui, sans-serif'; ctx.fillStyle = "#5A5F68"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = '500 13px "Archivo", system-ui, sans-serif'; ctx.fillStyle = "#A3A8B1"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     days.forEach((d, i) => ctx.fillText(d, L + cw * (i + .5), T - 16));
     ctx.textAlign = "right"; times.forEach((t, j) => ctx.fillText(t, L - 10, T + rh * (j + .5)));
     const scan = Math.floor(clamp(p / .62, 0, 1) * 50), picked = p > .62;
     for (let i = 0; i < 5; i++) for (let j = 0; j < times.length; j++) {
       const x = L + cw * i + gap / 2, y = T + rh * j + gap / 2, w = cw - gap, h = rh - gap, idx = i * times.length + j, isPick = i === PICK[0] && j === PICK[1];
       if (isPick && picked) ctx.fillStyle = "#00798A";
-      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#CDD1D7";
+      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#454B55";
       else if (!picked && idx === scan % 50) ctx.fillStyle = "#7FD8E3";
-      else ctx.fillStyle = "#E4E6EA";
+      else ctx.fillStyle = "#23272E";
       ctx.fillRect(x, y, w, h);
     }
     if (picked) { ctx.strokeStyle = "#01A3B8"; ctx.lineWidth = 3; ctx.strokeRect(L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6); ctx.fillStyle = "#fff"; ctx.font = '600 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
@@ -418,7 +433,7 @@ function renderCaptions(p) {
   }
   whenVisible(cv, frame);
 })();
-const fills = $$(".wall .fill");
+const fills = $$(".intake .fill");
 
 /* ---------- The unit: realistic exploded drawing, generated as isometric SVG when you get close ---------- */
 const UNIT = (function () {
@@ -433,7 +448,7 @@ const UNIT = (function () {
     const topM = (x, y, z) => "matrix(" + C + "," + S + "," + (-C) + "," + S + "," + f2((x - y) * C) + "," + f2((x + y) * S - z) + ")";
     const yM = (x, Y, z) => "matrix(" + C + "," + S + ",0,-1," + f2((x - Y) * C) + "," + f2((x + Y) * S - z) + ")";
     const xM = (X, y, z) => "matrix(" + (-C) + "," + S + ",0,-1," + f2((X - y) * C) + "," + f2((X + y) * S - z) + ")";
-    const GR = ["#C9D0D4", "url(#chromeSide)", "url(#chromeSide2)"], LID = ["url(#chromeTop)", "url(#chromeSide)", "url(#chromeSide2)"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
+    const GR = ["#C9D0D4", "#7E888E", "#5F686E"], LID = ["#DDE2E5", "#8E979C", "#6E777C"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
     const VB = "-134 -60 268 218", svg = (inner, i) => '<svg class="ly" data-i="' + i + '" viewBox="' + VB + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
     let base = poly([[0, 0, 0], [150, 0, 0], [150, 150, 0], [0, 150, 0]], "#0B0C0E") + poly([[3, 3, 3], [147, 3, 3], [147, 147, 3], [3, 147, 3]], "#1A1C21") + poly([[3, 3, 3], [3, 147, 3], [3, 147, 42], [3, 3, 42]], "#2C3037") + poly([[3, 3, 3], [147, 3, 3], [147, 3, 42], [3, 3, 42]], "#262930");
     [[12, 12], [138, 12], [12, 138], [138, 138], [30, 18], [122, 18], [30, 92], [122, 92]].forEach(([x, y]) => { base += box(x - 2.5, y - 2.5, 3, 5, 5, 6, BR); });
@@ -594,7 +609,7 @@ const dropIO = new IntersectionObserver(es => es.forEach(e => {
     setTimeout(() => { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); setTimeout(() => p.classList.remove("shake"), 320); }, 240);
   }, 200);
 }), { threshold: .6 });
-INTRO.then(() => $$("[data-stamp], .card, .ekg").forEach(el => dropIO.observe(el)));
+INTRO.then(() => $$("[data-stamp], .card, .ekg, #steps").forEach(el => dropIO.observe(el)));
 const glIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("gl-on", e.isIntersecting && !REDUCED && TIER > 0)));
 $$(".glitch").forEach(el => glIO.observe(el));
 
@@ -670,8 +685,9 @@ let sPend = false, lastFoot = -1;
 function onScroll() {
   sPend = false;
   const vh = innerHeight, wide = innerWidth > 980, maxY = document.documentElement.scrollHeight - vh, sy = scrollY;
-  const tr = themed.map(s => s.getBoundingClientRect()), pr = panels.map(p => p.getBoundingClientRect());
-  const probR = probSec.getBoundingClientRect(), p0 = panelP(0), p3 = panelP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null, fr = foot.getBoundingClientRect();
+  const tr = themed.map(s => s.getBoundingClientRect());
+  computeStages(vh);
+  const probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null, fr = foot.getBoundingClientRect();
   const por = portal.getBoundingClientRect(), seamR = SEAMS.map(S => S.a.getBoundingClientRect());
   let dark = false;
   tr.forEach((r, i) => { if (r.top <= 40 && r.bottom > 40) dark = themed[i].dataset.theme !== "light"; });
@@ -685,10 +701,7 @@ function onScroll() {
   if (nm && nm !== lastName) { lastName = nm; scramble(secName, nm, 380); }
   if (stack && tr[0].bottom > 0 && !REDUCED) stack.style.transform = "translate3d(0," + (sy * .35).toFixed(1) + "px,0)";
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
-  panels.forEach((pn, i) => {
-    const r = pr[i]; if (r.bottom < -50 || r.top > vh + 50) return;
-    const c = pr[i + 1] ? clamp(1 - pr[i + 1].top / vh, 0, 1) : 0; shades[i].style.opacity = (c * .55).toFixed(3);
-  });
+  renderMonitor();
   renderCaptions(p0);
   fills.forEach(f => f.classList.toggle("on", p3 >= parseFloat(f.dataset.at)));
   if (UNIT) {
