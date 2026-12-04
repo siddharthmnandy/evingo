@@ -60,15 +60,15 @@ if (!location.hash) scrollTo(0, 0);
 
 /* ---------- Eva, hand-drawn; the line boil only runs on Evas that are on screen ---------- */
 function evaSVG(expr) {
-  const T = "#3B5BFF", P = 'style="fill:#F6F7FB"';
-  let eyes = '<path d="M80 93c-1 7 0 13 1 17M120 93c1 7 0 13-1 17" stroke="#AEB9FF" stroke-width="9" stroke-linecap="round" fill="none"/>';
-  let mouth = '<path d="M88 124c7 6 17 6 24 0" stroke="#AEB9FF" stroke-width="5" stroke-linecap="round" fill="none"/>';
-  if (expr === "happy") { eyes = '<path d="M72 104c4-9 12-9 16 0M112 104c4-9 12-9 16 0" stroke="#AEB9FF" stroke-width="5.5" stroke-linecap="round" fill="none"/>'; mouth = '<path d="M86 121c8 11 20 11 28 0" stroke="#AEB9FF" stroke-width="5.5" stroke-linecap="round" fill="none"/>'; }
-  if (expr === "talk") mouth = '<path class="mo" d="M89 121c6-2 16-2 22 0c1 7-4 11-11 11s-12-4-11-11z" fill="#AEB9FF"/>';
+  const T = "#00798A", P = 'style="fill:#F2F3F5"';
+  let eyes = '<path d="M80 93c-1 7 0 13 1 17M120 93c1 7 0 13-1 17" stroke="#7FD8E3" stroke-width="9" stroke-linecap="round" fill="none"/>';
+  let mouth = '<path d="M88 124c7 6 17 6 24 0" stroke="#7FD8E3" stroke-width="5" stroke-linecap="round" fill="none"/>';
+  if (expr === "happy") { eyes = '<path d="M72 104c4-9 12-9 16 0M112 104c4-9 12-9 16 0" stroke="#7FD8E3" stroke-width="5.5" stroke-linecap="round" fill="none"/>'; mouth = '<path d="M86 121c8 11 20 11 28 0" stroke="#7FD8E3" stroke-width="5.5" stroke-linecap="round" fill="none"/>'; }
+  if (expr === "talk") mouth = '<path class="mo" d="M89 121c6-2 16-2 22 0c1 7-4 11-11 11s-12-4-11-11z" fill="#7FD8E3"/>';
   return '<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><g class="b">' +
     '<path d="M108 40c40 4 62 34 58 70-4 38-32 60-68 58-38-2-64-28-62-66 2-36 30-64 72-62" fill="' + T + '" transform="translate(7 7)"/>' +
     '<path d="M102 36c42 0 64 30 62 68-2 38-30 64-66 62-38-2-62-30-62-66 0-36 26-64 70-64" ' + P + ' stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/>' +
-    '<path d="M58 80c2-8 10-12 20-12h44c12 0 20 6 21 16l1 30c0 12-8 20-20 20H78c-12 0-20-6-21-18z" fill="#0B0F24" stroke="currentColor" stroke-width="2"/>' + eyes + mouth +
+    '<path d="M58 80c2-8 10-12 20-12h44c12 0 20 6 21 16l1 30c0 12-8 20-20 20H78c-12 0-20-6-21-18z" fill="#0E0F12" stroke="currentColor" stroke-width="2"/>' + eyes + mouth +
     '<path d="M40 100C36 46 70 24 102 24s66 22 60 78" stroke="currentColor" stroke-width="5.5" fill="none" stroke-linecap="round"/>' +
     '<path d="M26 88c0-6 4-9 9-9h6c4 0 6 3 6 7l-1 24c0 5-3 8-8 8h-5c-5 0-8-3-8-8z" ' + P + ' stroke="currentColor" stroke-width="4"/>' +
     '<path d="M154 87c0-5 3-8 8-8h5c5 0 8 3 8 8l-1 24c0 5-3 8-8 8h-5c-5 0-7-3-7-8z" ' + P + ' stroke="currentColor" stroke-width="4"/>' +
@@ -240,8 +240,8 @@ HEADS.forEach(H => headIO.observe(H.el));
       vx *= .86; vy *= .86; VX[i] = vx; VY[i] = vy; X[i] += vx; Y[i] += vy; C[i] += (tg[i * 3 + 2] - C[i]) * .06;
     }
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#AEB9FF"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] <= .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
-    ctx.fillStyle = "#FF3EA5"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] > .5 && i % 5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
+    ctx.fillStyle = "#7FD8E3"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] <= .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
+    ctx.fillStyle = "#01A3B8"; ctx.beginPath(); for (let i = 0; i < N; i++) if (C[i] > .5 && i % 5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
     ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); for (let i = 0; i < N; i += 5) if (C[i] > .5) ctx.rect(X[i] - 1.1, Y[i] - 1.1, 2.2, 2.2); ctx.fill();
   }
   whenVisible(stage, frame);
@@ -313,19 +313,19 @@ function renderCaptions(p) {
     const p = panelP(1), key = ((p * 200) | 0) + "," + W + "," + H; if (key === last) return; last = key;
     const L = 52, T = 34, R = W - 4, B = H - 70, cw = (R - L) / 5, rh = (B - T) / times.length, gap = 4;
     ctx.clearRect(0, 0, W, H);
-    ctx.font = '500 13px "Archivo", system-ui, sans-serif'; ctx.fillStyle = "#555D74"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = '500 13px "Archivo", system-ui, sans-serif'; ctx.fillStyle = "#5A5F68"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     days.forEach((d, i) => ctx.fillText(d, L + cw * (i + .5), T - 16));
     ctx.textAlign = "right"; times.forEach((t, j) => ctx.fillText(t, L - 10, T + rh * (j + .5)));
     const scan = Math.floor(clamp(p / .62, 0, 1) * 50), picked = p > .62;
     for (let i = 0; i < 5; i++) for (let j = 0; j < times.length; j++) {
       const x = L + cw * i + gap / 2, y = T + rh * j + gap / 2, w = cw - gap, h = rh - gap, idx = i * times.length + j, isPick = i === PICK[0] && j === PICK[1];
-      if (isPick && picked) ctx.fillStyle = "#3B5BFF";
-      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#D3D8E6";
-      else if (!picked && idx === scan % 50) ctx.fillStyle = "#AEB9FF";
-      else ctx.fillStyle = "#E7EAF4";
+      if (isPick && picked) ctx.fillStyle = "#00798A";
+      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#CDD1D7";
+      else if (!picked && idx === scan % 50) ctx.fillStyle = "#7FD8E3";
+      else ctx.fillStyle = "#E4E6EA";
       ctx.fillRect(x, y, w, h);
     }
-    if (picked) { ctx.strokeStyle = "#FF3EA5"; ctx.lineWidth = 3; ctx.strokeRect(L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6); ctx.fillStyle = "#fff"; ctx.font = '600 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
+    if (picked) { ctx.strokeStyle = "#01A3B8"; ctx.lineWidth = 3; ctx.strokeRect(L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6); ctx.fillStyle = "#fff"; ctx.font = '600 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
     found.classList.toggle("on", picked);
   }
   whenVisible(cv, frame);
@@ -345,13 +345,13 @@ const UNIT = (function () {
     const topM = (x, y, z) => "matrix(" + C + "," + S + "," + (-C) + "," + S + "," + f2((x - y) * C) + "," + f2((x + y) * S - z) + ")";
     const yM = (x, Y, z) => "matrix(" + C + "," + S + ",0,-1," + f2((x - Y) * C) + "," + f2((x + Y) * S - z) + ")";
     const xM = (X, y, z) => "matrix(" + (-C) + "," + S + ",0,-1," + f2((X - y) * C) + "," + f2((X + y) * S - z) + ")";
-    const GR = ["#C7CDE6", "url(#chromeSide)", "url(#chromeSide2)"], LID = ["url(#chromeTop)", "url(#chromeSide)", "url(#chromeSide2)"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
+    const GR = ["#C9D0D4", "url(#chromeSide)", "url(#chromeSide2)"], LID = ["url(#chromeTop)", "url(#chromeSide)", "url(#chromeSide2)"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
     const VB = "-134 -60 268 218", svg = (inner, i) => '<svg class="ly" data-i="' + i + '" viewBox="' + VB + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
     let base = poly([[0, 0, 0], [150, 0, 0], [150, 150, 0], [0, 150, 0]], "#0B0C0E") + poly([[3, 3, 3], [147, 3, 3], [147, 147, 3], [3, 147, 3]], "#1A1C21") + poly([[3, 3, 3], [3, 147, 3], [3, 147, 42], [3, 3, 42]], "#2C3037") + poly([[3, 3, 3], [147, 3, 3], [147, 3, 42], [3, 3, 42]], "#262930");
     [[12, 12], [138, 12], [12, 138], [138, 138], [30, 18], [122, 18], [30, 92], [122, 92]].forEach(([x, y]) => { base += box(x - 2.5, y - 2.5, 3, 5, 5, 6, BR); });
     base += '<g transform="' + topM(0, 0, 42) + '"><path fill-rule="evenodd" d="M0 0H150V150H0Z M3 3V147H147V3Z" fill="' + GR[0] + '"/></g>';
     let front = poly([[150, 0, 0], [150, 150, 0], [150, 150, 42], [150, 0, 42]], GR[1]) + poly([[0, 150, 0], [150, 150, 0], [150, 150, 42], [0, 150, 42]], GR[2]);
-    front += '<g transform="' + yM(0, 150, 0) + '"><rect x="18" y="9" width="10" height="4" rx="2" fill="#07080A"/><rect x="38" y="7" width="17" height="14" fill="#07080A"/><rect x="40" y="9" width="13" height="9" fill="#2A2D34"/><rect x="62" y="8" width="12" height="10" fill="#07080A"/><rect x="78" y="8" width="12" height="10" fill="#07080A"/><circle cx="104" cy="12" r="1.1" fill="#07080A"/><circle cx="138" cy="34" r="1.3" fill="#AEB9FF"/></g>';
+    front += '<g transform="' + yM(0, 150, 0) + '"><rect x="18" y="9" width="10" height="4" rx="2" fill="#07080A"/><rect x="38" y="7" width="17" height="14" fill="#07080A"/><rect x="40" y="9" width="13" height="9" fill="#2A2D34"/><rect x="62" y="8" width="12" height="10" fill="#07080A"/><rect x="78" y="8" width="12" height="10" fill="#07080A"/><circle cx="104" cy="12" r="1.1" fill="#07080A"/><circle cx="138" cy="34" r="1.3" fill="#7FD8E3"/></g>';
     front += '<g transform="' + xM(150, 0, 0) + '">' + Array.from({ length: 10 }, (_, i) => '<rect x="' + (20 + i * 11) + '" y="26" width="6" height="2" rx="1" fill="#101114"/>').join("") + "</g>";
     let ata = "", z4 = 9; const zt = z4 + 1.6;
     ata += box(18, 88, z4, 112, 58, 1.6, PCB, "#05201c") + box(40, 104, zt, 13, 13, 1.4, BLK) + box(58, 104, zt, 9, 7, 1.2, BLK) + box(88, 98, zt, 12, 10, 7, BLK) + box(104, 98, zt, 12, 10, 7, BLK) + box(74, 118, zt, 8, 6, 3, CAP);
@@ -359,11 +359,11 @@ const UNIT = (function () {
     ata += box(18, 138, zt, 10, 8, 3.5, MET) + box(38, 126, zt, 17, 20, 13, MET) + box(62, 130, zt, 12, 16, 10, PLA) + box(78, 130, zt, 12, 16, 10, PLA);
     ata += '<g transform="' + yM(38, 146, zt) + '"><rect x="3" y="2" width="11" height="8" fill="#1a1c21"/></g><g transform="' + yM(62, 146, zt) + '"><rect x="2.5" y="2" width="7" height="6" fill="#2a2d34"/></g><g transform="' + yM(78, 146, zt) + '"><rect x="2.5" y="2" width="7" height="6" fill="#2a2d34"/></g>';
     let ssd = "", z3 = 7;
-    ssd += box(40, 44, z3, 80, 22, .8, ["#10201E", "#060d0c", "#0b1715"]) + box(40, 44, z3 + .8, 4, 22, .2, BR) + box(48, 48, z3 + .8, 9, 9, 1.1, BLK) + box(62, 47, z3 + .8, 14, 13, 1.2, BLK) + box(80, 47, z3 + .8, 14, 13, 1.2, BLK) + box(98, 49, z3 + .8, 9, 9, 1.1, BLK) + box(60, 45.5, z3 + 2.1, 52, 19, .05, ["#F6F7FB", "#C8CDE0", "#DDE1EC"]);
+    ssd += box(40, 44, z3, 80, 22, .8, ["#10201E", "#060d0c", "#0b1715"]) + box(40, 44, z3 + .8, 4, 22, .2, BR) + box(48, 48, z3 + .8, 9, 9, 1.1, BLK) + box(62, 47, z3 + .8, 14, 13, 1.2, BLK) + box(80, 47, z3 + .8, 14, 13, 1.2, BLK) + box(98, 49, z3 + .8, 9, 9, 1.1, BLK) + box(60, 45.5, z3 + 2.1, 52, 19, .05, ["#F2F3F5", "#C9CDD3", "#DFE4E6"]);
     let cpu = "", z2 = 12; const zc = z2 + 1.6;
     cpu += box(22, 8, z2, 100, 79, 1.6, PCB, "#05201c") + box(26, 74, zc, 52, 6, 8.5, BLK);
     cpu += box(108, 12, zc, 14, 15, 15, MET) + box(108, 32, zc, 14, 16, 13, MET) + box(108, 52, zc, 14, 15, 15, MET) + box(112, 70, zc, 10, 9, 6, BLK);
-    cpu += '<g transform="' + xM(122, 12, zc) + '"><rect x="2" y="3" width="11" height="3" fill="#2840D8"/><rect x="2" y="9" width="11" height="3" fill="#2840D8"/></g><g transform="' + xM(122, 52, zc) + '"><rect x="2" y="3" width="11" height="3" fill="#2840D8"/><rect x="2" y="9" width="11" height="3" fill="#2840D8"/></g>';
+    cpu += '<g transform="' + xM(122, 12, zc) + '"><rect x="2" y="3" width="11" height="3" fill="#005E6B"/><rect x="2" y="9" width="11" height="3" fill="#005E6B"/></g><g transform="' + xM(122, 52, zc) + '"><rect x="2" y="3" width="11" height="3" fill="#005E6B"/><rect x="2" y="9" width="11" height="3" fill="#005E6B"/></g>';
     cpu += box(34, 18, zc, 70, 45, 1.2, ["#0E3A34", "#062320", "#0A2E29"]);
     const zh = zc + 1.2; cpu += box(38, 20, zh, 62, 41, 3, HS); for (let i = 0; i < 10; i++) cpu += box(39 + i * 6.4, 20, zh + 3, 1.3, 41, 15, HS);
     const zf = zh + 18; cpu += box(49, 20.5, zf, 40, 40, 7, ["#16181C", "#0B0C0E", "#111316"]);
@@ -373,7 +373,7 @@ const UNIT = (function () {
     lid += box(0, 0, z1, 150, 150, 4, LID);
     let vents = ""; for (let r = 0; r < 7; r++) for (let c = 0; c < 3; c++) vents += '<rect x="' + (46 + c * 20) + '" y="' + (22 + r * 6) + '" width="16" height="2.4" rx="1.2" fill="#15171B"/>';
     let screws = ""; [[8, 8], [142, 8], [8, 142], [142, 142]].forEach(([x, y]) => { screws += '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="#2A2D34"/><circle cx="' + x + '" cy="' + y + '" r="1.4" fill="#16181C"/>'; });
-    lid += '<g transform="' + topM(0, 0, z1 + 4) + '">' + vents + screws + '<circle cx="112" cy="112" r="14" fill="none" stroke="#FF3EA5" stroke-width="3.4"/><circle cx="112" cy="112" r="10" fill="#2E3239"/></g>';
+    lid += '<g transform="' + topM(0, 0, z1 + 4) + '">' + vents + screws + '<circle cx="112" cy="112" r="14" fill="none" stroke="#01A3B8" stroke-width="3.4"/><circle cx="112" cy="112" r="10" fill="#2E3239"/></g>';
     scene.innerHTML = svg(base, 0) + svg(ssd, 1) + svg(ata, 2) + svg(cpu, 3) + svg(front, 0) + svg(lid, 4);
     ly = $$("svg.ly", scene);
     $$("#parts li").forEach(li => { const i = li.dataset.l, hit = $$('svg.ly[data-i="' + i + '"]', scene); li.addEventListener("pointerenter", () => hit.forEach(h => h.classList.add("hl"))); li.addEventListener("pointerleave", () => hit.forEach(h => h.classList.remove("hl"))); });
@@ -389,12 +389,12 @@ const partsLi = $$("#parts li");
   const sec = $("#unit"), cv = $("#flow"); if (!cv) return;
   const ctx = cv.getContext("2d"); let W, H, N, PX, PY, PL, PH;
   function spawn(i) { const e = Math.random() * 4 | 0; PX[i] = e === 0 ? 0 : e === 1 ? W : Math.random() * W; PY[i] = e === 2 ? 0 : e === 3 ? H : Math.random() * H; if (e < 2) PY[i] = Math.random() * H; PL[i] = 0; }
-  function size() { const d = Q.fx; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d | 0; cv.height = H * d | 0; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = "#0B0F24"; ctx.fillRect(0, 0, W, H);
+  function size() { const d = Q.fx; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d | 0; cv.height = H * d | 0; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = "#0E0F12"; ctx.fillRect(0, 0, W, H);
     N = Q.flow; PX = new Float32Array(N); PY = new Float32Array(N); PL = new Float32Array(N); PH = new Float32Array(N); for (let i = 0; i < N; i++) { PX[i] = Math.random() * W; PY[i] = Math.random() * H; PH[i] = Math.random(); } }
   lazy(sec, () => { size(); addEventListener("resize", debounce(size, 150)); TIER_CBS.push(size); whenVisible(sec, frame, "0px"); });
   function frame(t) {
     const r = sec.getBoundingClientRect(), ep = innerWidth > 980 ? clamp(-r.top / (r.height - innerHeight), 0, 1) : .6;
-    ctx.fillStyle = "rgba(11,15,36,.12)"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(14,15,18,.12)"; ctx.fillRect(0, 0, W, H);
     const cx = W * .5, cy = H * (innerWidth > 980 ? .52 : .6), pull = .25 + ep * .75, tt = t * .00012, b0 = new Path2D(), b1 = new Path2D(), b2 = new Path2D();
     for (let i = 0; i < N; i++) {
       const x = PX[i], y = PY[i], a = Math.sin(x * .0042 + tt * 3) * Math.cos(y * .0037 - tt * 2) * Math.PI * 2 + Math.sin((x + y) * .001 + tt) * 1.5;
@@ -403,7 +403,7 @@ const partsLi = $$("#parts li");
       (PH[i] > .85 ? b2 : PH[i] > .45 ? b1 : b0).moveTo(x, y); (PH[i] > .85 ? b2 : PH[i] > .45 ? b1 : b0).lineTo(nx, ny);
       PX[i] = nx; PY[i] = ny; PL[i]++; if (d < 38 || PL[i] > 900 || nx < -20 || nx > W + 20 || ny < -20 || ny > H + 20) spawn(i);
     }
-    ctx.lineWidth = 1.1; ctx.strokeStyle = "#2A3470"; ctx.stroke(b0); ctx.strokeStyle = "#4A5BC4"; ctx.stroke(b1); ctx.strokeStyle = "#FF3EA5"; ctx.stroke(b2);
+    ctx.lineWidth = 1.1; ctx.strokeStyle = "#1F3A40"; ctx.stroke(b0); ctx.strokeStyle = "#2C7F8B"; ctx.stroke(b1); ctx.strokeStyle = "#01A3B8"; ctx.stroke(b2);
   }
 })();
 
@@ -433,11 +433,11 @@ once($("#cnt"), () => { const el = $("#cnt"), t0 = performance.now(); (function 
 (function () {
   const cv = $("#tiles"); if (!cv) return;
   const ctx = cv.getContext("2d");
-  const ILLU = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#E7EAF4"/><circle cx="880" cy="300" r="250" fill="#3B5BFF"/><g fill="#0B0F24"><rect x="0" y="560" width="1200" height="240"/><rect x="80" y="380" width="60" height="180"/><rect x="150" y="320" width="80" height="240"/><rect x="240" y="410" width="50" height="150"/><rect x="1010" y="350" width="70" height="210"/><rect x="1090" y="420" width="60" height="140"/></g><g transform="translate(560 220)"><rect width="420" height="270" rx="10" fill="#161B3B"/><rect x="22" y="22" width="376" height="226" rx="6" fill="#0B0F24"/><rect x="150" y="90" width="28" height="56" rx="14" fill="#AEB9FF"/><rect x="242" y="90" width="28" height="56" rx="14" fill="#AEB9FF"/><path d="M168 182q42 32 84 0" stroke="#AEB9FF" stroke-width="12" fill="none" stroke-linecap="round"/><rect x="190" y="270" width="40" height="60" fill="#161B3B"/><rect x="130" y="326" width="160" height="16" fill="#161B3B"/></g><g transform="translate(300 470)"><path d="M0 40 L140 -20 L280 40 L140 100 Z" fill="#2A2D35"/><path d="M0 40 L140 100 L140 150 L0 90 Z" fill="#0E0F12"/><path d="M280 40 L140 100 L140 150 L280 90 Z" fill="#17191E"/><ellipse cx="140" cy="40" rx="34" ry="16" fill="none" stroke="#AEB9FF" stroke-width="6"/></g><g transform="translate(110 600) rotate(-14)"><path d="M0 40 a90 90 0 0 1 180 0" stroke="#F6F7FB" stroke-width="30" fill="none" stroke-linecap="round"/><ellipse cx="6" cy="44" rx="34" ry="20" fill="#F6F7FB"/><ellipse cx="174" cy="44" rx="34" ry="20" fill="#F6F7FB"/></g></svg>';
+  const ILLU = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#E4E6EA"/><circle cx="880" cy="300" r="250" fill="#00798A"/><g fill="#0E0F12"><rect x="0" y="560" width="1200" height="240"/><rect x="80" y="380" width="60" height="180"/><rect x="150" y="320" width="80" height="240"/><rect x="240" y="410" width="50" height="150"/><rect x="1010" y="350" width="70" height="210"/><rect x="1090" y="420" width="60" height="140"/></g><g transform="translate(560 220)"><rect width="420" height="270" rx="10" fill="#17191E"/><rect x="22" y="22" width="376" height="226" rx="6" fill="#0E0F12"/><rect x="150" y="90" width="28" height="56" rx="14" fill="#7FD8E3"/><rect x="242" y="90" width="28" height="56" rx="14" fill="#7FD8E3"/><path d="M168 182q42 32 84 0" stroke="#7FD8E3" stroke-width="12" fill="none" stroke-linecap="round"/><rect x="190" y="270" width="40" height="60" fill="#17191E"/><rect x="130" y="326" width="160" height="16" fill="#17191E"/></g><g transform="translate(300 470)"><path d="M0 40 L140 -20 L280 40 L140 100 Z" fill="#2A2D35"/><path d="M0 40 L140 100 L140 150 L0 90 Z" fill="#0E0F12"/><path d="M280 40 L140 100 L140 150 L280 90 Z" fill="#17191E"/><ellipse cx="140" cy="40" rx="34" ry="16" fill="none" stroke="#7FD8E3" stroke-width="6"/></g><g transform="translate(110 600) rotate(-14)"><path d="M0 40 a90 90 0 0 1 180 0" stroke="#F2F3F5" stroke-width="30" fill="none" stroke-linecap="round"/><ellipse cx="6" cy="44" rx="34" ry="20" fill="#F2F3F5"/><ellipse cx="174" cy="44" rx="34" ry="20" fill="#F2F3F5"/></g></svg>';
   let W, H, img = null, duo = null; const cols = 12, rows = 8, T = new Float32Array(96); let auto = 0, dirty = true;
   const cover = (w, h) => { const ir = img.width / img.height, r = w / h; return ir > r ? [(img.width - img.height * r) / 2, 0, img.height * r, img.height] : [0, (img.height - img.width / r) / 2, img.width, img.width / r]; };
   function makeDuo() { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true }), cr = cover(W, H); x.drawImage(img, cr[0], cr[1], cr[2], cr[3], 0, 0, W, H);
-    const id = x.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; d[i] = lerp(11, 174, l); d[i + 1] = lerp(15, 185, l); d[i + 2] = lerp(36, 255, l); } x.putImageData(id, 0, 0); duo = c; }
+    const id = x.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; d[i] = lerp(14, 127, l); d[i + 1] = lerp(15, 216, l); d[i + 2] = lerp(18, 227, l); } x.putImageData(id, 0, 0); duo = c; }
   function size() { if (!img) return; W = cv.clientWidth; H = cv.clientHeight; cv.width = W; cv.height = H; makeDuo(); T.fill(0); dirty = true; }
   function load(src, fb) { const im = new Image(); im.onload = () => { img = im; size(); }; im.onerror = () => { if (fb) load(fb); }; im.src = src; }
   const illu = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ILLU);
@@ -572,7 +572,7 @@ seamSize(); addEventListener("resize", debounce(seamSize, 200));
 function drawSeam(S, q) {
   const qi = Math.round(q * 60); if (qi === S.last) return; S.last = qi;
   const ctx = S.ctx, B = S.B; ctx.clearRect(0, 0, S.cv.width, S.cv.height);
-  ctx.fillStyle = "#FF3EA5"; for (const c of S.cells) if (c.acc && q > c.t - .14 && q <= c.t) ctx.fillRect(c.x, c.y, B, B);
+  ctx.fillStyle = "#01A3B8"; for (const c of S.cells) if (c.acc && q > c.t - .14 && q <= c.t) ctx.fillRect(c.x, c.y, B, B);
   ctx.fillStyle = S.col; for (const c of S.cells) if (q > c.t) ctx.fillRect(c.x, c.y, B, B);
 }
 
