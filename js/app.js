@@ -15,7 +15,6 @@ const CONFIG = Object.freeze({
     fields: Object.freeze({ name: "entry.984918207", business: "entry.28966049", email: "entry.1706403641", type: "entry.1855342977", city: "entry.1812042633", phone: "entry.1834278070", interest: "entry.363827994", consent: "entry.994563933", source: "entry.434184316" })
   })
 });
-const LOGO = {"g":[["M948.2 1136.7L912.0 1100.5L912.0 933.0L912.0 765.6L948.2 729.3L984.5 693.0L1176.2 693.0L1368.0 693.0L1368.0 693.5L1368.0 694.0L1344.3 729.5L1320.7 765.0L1164.6 765.2L1008.5 765.5L1008.2 831.2L1008.0 897.0L1104.3 897.0L1200.5 897.0L1218.5 915.0L1236.5 933.0L1218.5 951.0L1200.5 969.0L1104.5 969.2L1008.5 969.5L1008.2 1035.2L1008.0 1101.0L1164.2 1101.2L1320.5 1101.5L1343.3 1135.5L1366.1 1169.5L1367.1 1171.2L1368.1 1173.0L1176.3 1173.0L984.5 1173.0L948.2 1136.7Z",false],["M1275.0 991.8L1275.0 990.5L1303.7 961.8L1332.5 933.0L1303.7 904.2L1275.0 875.5L1275.0 874.2L1275.0 873.0L1297.7 873.0L1320.4 873.0L1350.2 902.7L1380.0 932.5L1379.7 933.3L1379.5 934.0L1350.0 963.5L1320.5 993.0L1297.8 993.0L1275.0 993.0L1275.0 991.8Z",true]]};
 
 /* ---------- Helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,7 +23,6 @@ const ROOT = document.documentElement;
 const REDUCED = ROOT.classList.contains("reduced");
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const lerp = (a, b, t) => a + (b - a) * t;
 const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const debounce = (f, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -44,9 +42,9 @@ let TIER = (REDUCED || SAVE || MEM <= 2 || CORES <= 2) ? 0 : ((MEM <= 4 || CORES
 try { const q = new URLSearchParams(location.search).get("quality"); if (q === "low" || q === "mid" || q === "high") TIER = { low: 0, mid: 1, high: 2 }[q]; } catch (e) { /* ignore */ }
 const Q = {}, TIER_CBS = [];
 function applyTier() {
-  Q.dpr = [1, 1.5, 1.75][TIER]; Q.fx = [.6, .8, 1][TIER]; Q.parts = [500, 1200, 2800][TIER]; Q.flow = [140, 300, 560][TIER];
-  Q.boil = false; Q.kinetic = TIER === 2 && FINE && !REDUCED; Q.smooth = TIER === 2 && !REDUCED;
-  ROOT.dataset.tier = TIER; ROOT.classList.toggle("boil", Q.boil);
+  Q.dpr = [1, 1.5, 1.75][TIER];
+  Q.smooth = TIER === 2 && !REDUCED;
+  ROOT.dataset.tier = TIER;
 }
 applyTier();
 function downgrade() { if (TIER === 0) return; TIER--; applyTier(); TIER_CBS.forEach(f => { try { f(); } catch (e) { /* keep going */ } }); }
@@ -59,43 +57,29 @@ function delLoop(f) { LOOPS.delete(f); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LOOPS.size && !running) { running = true; gLast = 0; requestAnimationFrame(tick); } });
 function govern(t) { if (!gArmed || !gLast) { gLast = t; return; } const dt = t - gLast; gLast = t; if (dt < 200) { gS.push(dt); if (gS.length >= 120) { gS.sort((a, b) => a - b); const med = gS[60]; gS = []; if (med > 22) downgrade(); } } }
 function whenVisible(el, f, margin) { if (!el) return; new IntersectionObserver(es => es.forEach(e => (e.isIntersecting ? addLoop(f) : delLoop(f))), { rootMargin: margin || "120px" }).observe(el); }
-const ptr = { x: -9999, y: -9999, on: false };
-addEventListener("pointermove", e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; }, { passive: true });
-document.addEventListener("pointerleave", () => { ptr.on = false; ptr.x = ptr.y = -9999; });
 $("#yr").textContent = new Date().getFullYear();
 if (!location.hash) scrollTo(0, 0);
 
-/* ---------- Eva, hand-drawn; the line boil only runs on Evas that are on screen ---------- */
+/* ---------- Eva ---------- */
 function evaSVG() {
-  /* Eva's mark: the chevron from the logo beside two voice bars */
-  return '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x=".5" y=".5" width="39" height="39" fill="#0E0F12" stroke="#01A3B8"/><path d="M12 12.5l7.5 7.5-7.5 7.5" fill="none" stroke="#01A3B8" stroke-width="3" stroke-linecap="square"/><rect class="vb" x="24" y="15" width="2.4" height="10" fill="#F2F3F5"/><rect class="vb" x="29" y="12" width="2.4" height="16" fill="#F2F3F5"/></svg>';
+  /* Eva's mark is the unit's light ring, with the chevron from the logo and two voice bars inside it */
+  return '<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="#0D1012"/><circle cx="20" cy="20" r="18" fill="none" stroke="#19B9CE" stroke-width="4"/><path d="M13.5 14.5l5.5 5.5-5.5 5.5" fill="none" stroke="#19B9CE" stroke-width="3"/><rect class="vb" x="22.6" y="16" width="2.2" height="8" fill="#fff"/><rect class="vb" x="27" y="13.6" width="2.2" height="12.8" fill="#fff"/></svg>';
 }
 const evaIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)));
 $$("[data-eva]").forEach(el => { el.innerHTML = evaSVG(el.dataset.eva); evaIO.observe(el); });
 let EVA_TALK = false;
-(function () {
-  const t = $("#boilT"); let s = 1;
-  setInterval(() => {
-    if (!Q.boil || document.hidden) return; const on = $$(".eva.on"); if (!on.length) return;
-    s = s % 7 + 1; t.setAttribute("seed", s);
-    on.forEach(e => $$(".mo", e).forEach(m => m.setAttribute("transform", EVA_TALK && Math.random() > .35 ? "" : "translate(100 126) scale(1 .35) translate(-100 -126)")));
-  }, TIER >= 2 ? 125 : 250);
-})();
 
 /* ---------- Intro: the unit opens ----------
    A short film (img/unit/open.*, rendered from the same 3D model): the ring lights up in the dark, Eva answers, the box
    opens and each part is named as it lifts out, then it snaps shut. The last frame is the still in #inLit, which glides
-   into the hero frame and becomes the particle drawing. */
+   into its place in the hero and stays there. */
 let introResolve; const INTRO = new Promise(r => { introResolve = r; });
-let handoffResolve; const HANDOFF = new Promise(r => { handoffResolve = r; });
-const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
-const UNIT_FIG = .84; /* width of the unit in the particle frame, as a share of the frame's drawing size */
 (function () {
   const intro = $("#intro"); let done = false;
   const finish = () => {
     if (done) return; done = true;
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
-    document.body.classList.remove("locked"); if (intro) intro.remove(); gArmed = true; handoffResolve(false); introResolve();
+    document.body.classList.remove("locked"); if (intro) intro.remove(); gArmed = true; introResolve();
   };
   if (!intro || REDUCED || ROOT.classList.contains("no-intro") || !intro.animate) { finish(); return; }
   document.body.classList.add("locked");
@@ -120,18 +104,18 @@ const UNIT_FIG = .84; /* width of the unit in the particle frame, as a share of 
   /* no video (blocked, slow or unsupported): the closed unit simply fades up, says hello and moves on */
   function plain() { if (leaving || done || timer) return; go(fly, [{ opacity: 0 }, { opacity: 1 }], 600); say.classList.add("on"); timer = setTimeout(leave, 1300); }
   function leave() {
-    if (leaving || done) return; leaving = true; clearTimeout(timer); $("#figName").textContent = "The Evingo unit";
+    if (leaving || done) return; leaving = true; clearTimeout(timer);
     fly.style.opacity = "1"; list.classList.add("off"); say.classList.remove("on"); film.pause(); go(film, [{ opacity: 0 }], rolling ? 90 : 1);
-    const st = $("#morph").parentElement.getBoundingClientRect(), r = fly.getBoundingClientRect();
-    const seen = st.width && st.top < innerHeight * .92, k = Math.min(st.width, st.height) * .86 * UNIT_FIG / r.width;
-    const dx = st.left + st.width / 2 - (r.left + r.width / 2), dy = st.top + st.height / 2 - (r.top + r.height / 2);
+    /* land exactly on the unit in the hero, then swap for it */
+    const hu = $("#heroUnit"), st = hu.getBoundingClientRect(), r = fly.getBoundingClientRect(), k = st.width / r.width;
+    const seen = st.width && st.top < innerHeight * .96, dx = st.left + st.width / 2 - (r.left + r.width / 2), dy = st.top + st.height / 2 - (r.top + r.height / 2);
     go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
     go(skipB, [{ opacity: 0 }], 250);
     const move = go(fly, [{ transform: "none" }, { transform: seen ? "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + k.toFixed(4) + ")" : "translateY(-24px) scale(.94)" }], 1050, 0, GLIDE);
     /* the page settles in underneath, one piece after another */
-    [$("#nav"), $(".hero .spec"), $("#h1"), $(".hero .lede"), $(".hero .ctas")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 26 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: 200 + i * 80, easing: OUT, fill: "backwards" }); });
-    setTimeout(() => handoffResolve(true), seen ? 720 : 300); /* particles take over as it lands */
-    go(fly, [{ opacity: 1 }, { opacity: 0 }], 520, seen ? 960 : 250).finished.then(finish, finish);
+    [$("#nav"), $("#h1"), $(".hero .lede"), $(".hero .ctas")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 30 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 260 + i * 90, easing: OUT, fill: "backwards" }); });
+    if (seen) { hu.style.opacity = "0"; move.finished.then(() => { hu.style.opacity = ""; requestAnimationFrame(finish); }, finish); }
+    else go(fly, [{ opacity: 1 }, { opacity: 0 }], 520, 350).finished.then(finish, finish);
   }
   /* skipping never cuts: the film fades to the closed unit, which then glides in as usual */
   const skip = () => { if (leaving || done || timer) return; go(film, [{ opacity: 0 }], 220); go(fly, [{ opacity: 0 }, { opacity: 1 }], 220); list.classList.add("off"); timer = setTimeout(leave, 200); };
@@ -172,150 +156,13 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
   setTimeout(() => goTo(h), was ? 450 : 0);
 }));
 
-/* ---------- Kinetic headings: letters swell in weight near the cursor; word widths are locked so nothing reflows ---------- */
-const HEADS = [];
-/* letters are only split where the scramble runs (full-quality desktops); elsewhere headings stay plain text */
-(TIER === 2 && !REDUCED ? $$(".kin") : []).forEach(el => {
-  el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
-  const H = { el, L: [], vis: false, dirty: true, base: 700, moving: false };
-  (function walk(node) {
-    Array.from(node.childNodes).forEach(n => {
-      if (n.nodeType === 3) {
-        const f = document.createDocumentFragment();
-        n.textContent.split(/(\s+)/).forEach(w => {
-          if (!w) return; if (/^\s+$/.test(w)) { f.appendChild(document.createTextNode(" ")); return; }
-          const ws = document.createElement("span"); ws.className = "w"; ws.setAttribute("aria-hidden", "true");
-          Array.from(w).forEach(c => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; ws.appendChild(s); H.L.push({ el: s, w: 0, x: 0, y: 0, set: false }); });
-          f.appendChild(ws);
-        });
-        n.replaceWith(f);
-      } else if (!(n.classList && n.classList.contains("nokin"))) walk(n);
-    });
-  })(el);
-  HEADS.push(H);
-});
-function lockWidths() {
-  HEADS.forEach(H => { H.base = parseInt(getComputedStyle(H.el).fontWeight, 10) || 700; H.L.forEach(L => { L.el.style.fontWeight = ""; L.el.style.transform = ""; L.set = false; L.w = 0; }); });
-  const ws = $$(".kin .w"); ws.forEach(w => { w.style.width = ""; });
-  const r = ws.map(w => w.getBoundingClientRect().width);
-  ws.forEach((w, i) => { w.style.width = (r[i] + 1) + "px"; });
-  HEADS.forEach(H => { H.dirty = true; H.L.forEach(L => { L.el.style.fontWeight = ""; }); });
-}
-FONTS_READY.then(lockWidths); addEventListener("resize", debounce(lockWidths, 200));
-function kineticFrame() {
-  let busy = false;
-  for (const H of HEADS) {
-    if (!H.vis) continue;
-    let near = false;
-    if (Q.kinetic && ptr.on) { const r = H.el.getBoundingClientRect(); near = ptr.x > r.left - 150 && ptr.x < r.right + 150 && ptr.y > r.top - 150 && ptr.y < r.bottom + 150; }
-    if (!near && !H.moving) continue;
-    if (near && H.dirty) { H.L.forEach(L => { const b = L.el.getBoundingClientRect(); L.x = b.left + b.width / 2; L.y = b.top + b.height / 2; }); H.dirty = false; }
-    let moving = false;
-    for (const L of H.L) {
-      let f = 0;
-      if (near) { const dx = ptr.x - L.x, dy = ptr.y - L.y, d = Math.sqrt(dx * dx + dy * dy); f = Math.max(0, 1 - d / 150); f = f * f * (3 - 2 * f); }
-      L.w += (f - L.w) * .2;
-      if (L.w < .01) { if (L.set) { L.el.style.fontWeight = ""; L.el.style.transform = ""; L.set = false; } continue; }
-      moving = true; L.set = true;
-      L.el.style.fontWeight = String(Math.round(H.base + L.w * 110));
-      L.el.style.transform = "translateY(" + (-L.w * 4).toFixed(2) + "px)";
-    }
-    H.moving = moving; if (moving || near) busy = true;
-  }
-  if (!busy) delLoop(kineticFrame);
-}
-addEventListener("scroll", () => { for (const H of HEADS) H.dirty = true; }, { passive: true });
-
-const headIO = new IntersectionObserver(es => es.forEach(e => { const H = HEADS.find(h => h.el === e.target); if (H) { H.vis = e.isIntersecting; H.dirty = true; } }));
-HEADS.forEach(H => headIO.observe(H.el));
-
-/* ---------- Hero: particle morph ---------- */
-(function () {
-  const cv = $("#morph"); if (!cv) return;
-  const figName = $("#figName"), FIGS = ["Ringing phone", "Eva's voice", "Heartbeat", "The Evingo unit", "Evingo"];
-  const ctx = cv.getContext("2d"), stage = cv.parentElement, S = 420, INK = "#000", TEAL = "#00f";
-  function raw(draw) {
-    const c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d", { willReadFrequently: true }); draw(x);
-    const d = x.getImageData(0, 0, S, S).data, pts = [];
-    for (let y = 0; y < S; y += 3) for (let X = 0; X < S; X += 3) { const k = (y * S + X) * 4; if (d[k + 3] > 128) pts.push([X / S - .5, y / S - .5, d[k + 2] > d[k] + 60 ? 1 : 0]); }
-    for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
-    return pts;
-  }
-  const RAWF = [
-    x => { x.translate(210, 215); x.rotate(-.55); x.lineCap = "round"; x.strokeStyle = INK; x.lineWidth = 44; x.beginPath(); x.arc(0, 95, 128, Math.PI * 1.12, Math.PI * 1.88); x.stroke();
-      x.fillStyle = INK; x.beginPath(); x.ellipse(-112, 58, 52, 32, -.95, 0, 7); x.fill(); x.beginPath(); x.ellipse(112, 58, 52, 32, .95, 0, 7); x.fill();
-      x.rotate(.55); x.strokeStyle = TEAL; x.lineWidth = 12; [150, 185].forEach(r => { x.beginPath(); x.arc(0, 10, r, Math.PI * 1.32, Math.PI * 1.68); x.stroke(); }); },
-    x => { const n = 23; for (let i = 0; i < n; i++) { const u = i / (n - 1), env = Math.sin(Math.PI * u), h = (30 + Math.abs(Math.sin(i * 1.7) + Math.sin(i * .6)) * 90) * env + 14; x.fillStyle = Math.abs(i - 11) < 3 ? TEAL : INK; x.fillRect(24 + i * 16, 210 - h / 2, 9, h); } },
-    x => { x.lineJoin = "miter"; x.strokeStyle = INK; x.lineWidth = 14; x.beginPath(); x.moveTo(20, 230); [[110, 230], [110, 205], [140, 205], [140, 230], [175, 230], [175, 90], [205, 90], [205, 300], [235, 300], [235, 230], [290, 230], [290, 190], [330, 190], [330, 230], [400, 230]].forEach(([X, Y]) => x.lineTo(X, Y)); x.stroke();
-      x.fillStyle = TEAL; x.fillRect(168, 72, 44, 26); },
-    x => { /* the same view of the unit as the intro render, traced from the 3D model */
-      const U = {lid: [[632,408],[609,416],[581,422],[552,421],[524,415],[19,222],[7,214],[2,202],[8,193],[22,183],[418,9],[436,4],[456,1],[478,2],[498,5],[966,135],[984,144],[995,153],[998,163],[990,172]],low: [[626,635],[605,644],[579,650],[549,649],[524,642],[39,428],[25,419],[21,407],[26,395],[40,384],[422,188],[437,183],[458,181],[479,181],[498,186],[949,333],[967,341],[979,351],[980,362],[973,373]],ring: [[608,291],[594,298],[576,303],[558,306],[537,307],[517,306],[498,303],[479,299],[465,292],[456,285],[449,277],[446,267],[449,258],[456,250],[465,243],[479,237],[496,233],[514,229],[534,229],[553,229],[572,232],[588,237],[602,243],[614,250],[622,257],[623,267],[623,275],[618,284]],slots: [[[401,63],[388,68]],[[428,64],[400,77]],[[442,72],[423,81]],[[474,71],[430,93]],[[510,70],[432,107]],[[519,81],[464,107]],[[562,75],[460,126]],[[598,74],[461,141]],[[595,91],[506,135]],[[629,89],[512,149]],[[664,88],[517,165]],[[665,103],[560,160]],[[668,120],[602,155]],[[703,119],[609,170]],[[738,119],[616,186]],[[738,137],[661,179]],[[744,152],[702,176]],[[774,153],[716,188]],[[783,169],[752,187]],[[800,179],[781,190]],[[826,184],[801,200]],[[843,195],[832,202]]]}, w = S * UNIT_FIG, X0 = (S - w) / 2, Y0 = (S - w * .65) / 2;
-      const path = (p, close) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? "lineTo" : "moveTo"](X0 + a / 1000 * w, Y0 + b / 1000 * w)); if (close) x.closePath(); };
-      const cut = f => { x.globalCompositeOperation = "destination-out"; f(); x.globalCompositeOperation = "source-over"; };
-      x.fillStyle = x.strokeStyle = INK; x.lineCap = "round"; x.lineJoin = "round";
-      U.lid.forEach((p, i) => { const j = (i + 1) % U.lid.length; path([p, U.lid[j], U.low[j], U.low[i]], true); x.fill(); x.lineWidth = 1; x.stroke(); });
-      cut(() => { path(U.lid, true); x.lineWidth = 9; x.stroke(); x.fill(); }); path(U.lid, true); x.fill();
-      cut(() => { x.lineWidth = 5; U.slots.forEach(s => { path(s); x.stroke(); }); path(U.ring, true); x.lineWidth = 17; x.stroke(); });
-      x.strokeStyle = TEAL; path(U.ring, true); x.lineWidth = 9; x.stroke(); },
-    x => { x.translate(105, 95); x.scale(.48, .48); x.translate(-912, -693); LOGO.g.forEach(([d, teal]) => { x.fillStyle = teal ? TEAL : INK; x.fill(new Path2D(d)); }); }
-  ];
-  const RAW = [raw(RAWF[0])];
-  /* every shape becomes a thin 3D slab that slowly turns and tilts toward the cursor; particles are sorted into depth bands */
-  let N = 0, SH = [], X, Y, VX, VY, C, PR, W = 0, H = 0, cur = 0, t0 = 0, ry = 0, rx = 0, swirl = 0;
-  const toSH = pts => { const a = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const p = pts[i % pts.length]; a[i * 4] = p[0] + (Math.random() - .5) * .005; a[i * 4 + 1] = p[1] + (Math.random() - .5) * .005; a[i * 4 + 2] = p[2]; a[i * 4 + 3] = (Math.random() - .5) * (p[2] ? .05 : .11); } return a; };
-  function build() { N = Q.parts; SH = RAW.map(p => (p ? toSH(p) : null)); X = new Float32Array(N); Y = new Float32Array(N); VX = new Float32Array(N); VY = new Float32Array(N); C = new Float32Array(N); PR = new Float32Array(N); for (let i = 0; i < N; i++) { X[i] = Math.random() * (W || 600); Y[i] = Math.random() * (H || 500); PR[i] = 1; } }
-  function size() { const d = Q.dpr; W = stage.clientWidth; H = stage.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
-  size(); build();
-  for (let k = 1; k < RAWF.length; k++) idle(() => { RAW[k] = raw(RAWF[k]); if (N) SH[k] = toSH(RAW[k]); });
-  addEventListener("resize", debounce(size, 150)); TIER_CBS.push(() => { size(); build(); });
-  cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; for (let i = 0; i < N; i++) { const dx = X[i] - mx, dy = Y[i] - my, d = Math.sqrt(dx * dx + dy * dy) + 1, f = Math.min(60, 2600 / d) * (.5 + Math.random()); VX[i] += dx / d * f; VY[i] += dy / d * f; } swirl = .6; });
-  /* the intro hands its unit over: particles start in the unit's shape, on the spot */
-  cv.style.opacity = "0";
-  HANDOFF.then(fromIntro => {
-    if (fromIntro) { if (!RAW[3]) RAW[3] = raw(RAWF[3]); if (!SH[3]) SH[3] = toSH(RAW[3]); cur = 3; t0 = 0; swirl = 0; ry = rx = 0; if (figName) figName.textContent = FIGS[3]; const s = Math.min(W, H) * .86; for (let i = 0; i < N; i++) { X[i] = W / 2 + SH[3][i * 4] * s; Y[i] = H / 2 + SH[3][i * 4 + 1] * s; VX[i] = VY[i] = 0; } }
-    cv.style.opacity = ""; if (cv.animate && !REDUCED) cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-in-out" });
-  });
-  const pass = (col, test, sz) => { ctx.fillStyle = col; ctx.beginPath(); const h = sz / 2; for (let i = 0; i < N; i++) if (test(i)) ctx.rect(X[i] - h * PR[i], Y[i] - h * PR[i], sz * PR[i], sz * PR[i]); ctx.fill(); };
-  const FAR = i => PR[i] < .975, NEAR = i => PR[i] > 1.025, MIDA = i => PR[i] >= .975 && PR[i] <= 1.025 && C[i] <= .5, MIDT = i => PR[i] >= .975 && PR[i] <= 1.025 && C[i] > .5;
-  function frame(t) {
-    if (!t0) t0 = t;
-    if (!REDUCED && t - t0 > 3600) { t0 = t; const nx = (cur + 1) % RAWF.length; cur = SH[nx] ? nx : 0; if (figName) figName.textContent = FIGS[cur]; swirl = 1; }
-    const r = cv.getBoundingClientRect(), mx = ptr.x - r.left, my = ptr.y - r.top, sc = Math.min(W, H) * .86, cx = W / 2, cy = H * .5, tg = SH[cur];
-    const inside = ptr.on && mx > 0 && my > 0 && mx < W && my < H;
-    ry += ((REDUCED ? 0 : Math.sin(t * .00042) * .62) + (inside ? (mx / W - .5) * .8 : 0) - ry) * .05;
-    rx += ((inside ? (.5 - my / H) * .5 : Math.sin(t * .00031) * .12) - rx) * .05;
-    const cY = Math.cos(ry), sY = Math.sin(ry), cX = Math.cos(rx), sX = Math.sin(rx), F = 2.2, sw = swirl * .0032;
-    swirl *= .975;
-    const shake = cur === 0 && Math.sin(t * .004) > 0 ? Math.sin(t * .06) * 2.2 : 0;
-    for (let i = 0; i < N; i++) {
-      const j = i * 4, x = tg[j], y = tg[j + 1], z = tg[j + 3];
-      const x1 = x * cY + z * sY, z1 = -x * sY + z * cY, y1 = y * cX - z1 * sX, z2 = y * sX + z1 * cX, pr = F / (F + z2);
-      const tx = cx + x1 * sc * pr + shake, ty = cy + y1 * sc * pr;
-      let vx = VX[i] + (tx - X[i]) * .022, vy = VY[i] + (ty - Y[i]) * .022;
-      if (sw > .0001) { const dx = X[i] - cx, dy = Y[i] - cy; vx -= dy * sw; vy += dx * sw; }
-      const dx = X[i] - mx, dy = Y[i] - my, dd = dx * dx + dy * dy;
-      if (dd < 14400) { const d = Math.sqrt(dd) || 1, f = (1 - d / 120) * 3.2; vx += dx / d * f; vy += dy / d * f; }
-      vx *= .86; vy *= .86; VX[i] = vx; VY[i] = vy; X[i] += vx; Y[i] += vy; C[i] += (tg[j + 2] - C[i]) * .06; PR[i] = pr;
-    }
-    ctx.clearRect(0, 0, W, H);
-    pass("#2A5E66", FAR, 2.2);
-    pass("#7FD8E3", MIDA, 2.8);
-    pass("#01A3B8", MIDT, 3);
-    pass("#F2F3F5", NEAR, 3.2);
-    /* scan line sweeping the frame, like an imaging monitor */
-    const sy = (t * .06) % (H + 40) - 20; ctx.fillStyle = "rgba(1,163,184,.35)"; ctx.fillRect(0, sy, W, 1);
-  }
-  whenVisible(stage, frame);
-})();
-
 /* ---------- The phone test: ten calls ring one after another as you scroll ---------- */
-const callCount = $("#callCount"), odo = $("#odo"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem"), sumStamp = $("#sumStamp");
+const callCount = $("#callCount"), odo = $("#odo"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem");
 const ANSWERED = new Set([1, 6]), SEG = .085, START = .06;
 let lastLog = "";
 function renderProblem(r, vh) {
-  const wide = innerWidth > 980 && !ROOT.classList.contains("no-portal");
-  /* on desktop the first screen of this section is spent flying through the E */
-  const p = wide ? clamp((-r.top - vh) / (r.height - 2 * vh), 0, 1) : clamp((vh * .75 - r.top) / (r.height * .8), 0, 1);
+  const wide = innerWidth > 980;
+  const p = wide ? clamp((vh * .35 - r.top) / (r.height - vh * .75), 0, 1) : clamp((vh * .75 - r.top) / (r.height * .8), 0, 1);
   const k = (p - START) / SEG, done = clamp(Math.floor(k + .3), 0, 10), cur = Math.floor(k);
   const ringing = cur >= 0 && cur < 10 && k - cur < .7 ? cur : -1;
   const key = done + "," + ringing + "," + (p > .97);
@@ -331,11 +178,10 @@ function renderProblem(r, vh) {
   const placed = Math.min(10, Math.max(done, ringing + 1));
   callCount.textContent = "Calls placed " + String(placed).padStart(2, "0") + " of 10";
   callsKey.textContent = ringing >= 0 ? "Dialing clinic " + String(ringing + 1).padStart(2, "0") : placed >= 10 ? "Two answered, eight rang out or went to voicemail" : placed ? "Next call" : "Dialing clinic 01";
-  sumStamp.classList.toggle("hit", p > .97 || (done >= 10 && ringing < 0));
 }
 
 /* ---------- The call monitor: three screens go live in turn as you scroll ---------- */
-const callSec = $("#call"), mpanes = $$(".mpane"), monTrace = $("#monTrace"), monPct = $("#monPct"), monState = $("#monState");
+const callSec = $("#call"), mpanes = $$(".mpane"), monTrace = $("#monTrace"), monState = $("#monState");
 let STAGE = [0, 0, 0], MONP = 0, lastMon = "";
 function computeStages(vh) {
   if (innerWidth > 980 && innerHeight > 520) {
@@ -354,8 +200,8 @@ function renderMonitor() {
     if (p.dataset.st !== st) { p.dataset.st = st; p.classList.toggle("live", st === "live"); p.classList.toggle("done", st === "done"); $(".chip", p).textContent = st === "done" ? "Done" : st === "live" ? "Live" : "Standby"; }
   });
   monTrace.style.clipPath = "inset(0 " + ((1 - MONP) * 100).toFixed(2) + "% 0 0)";
-  monPct.textContent = String(Math.round(MONP * 100)).padStart(3, "0") + "%";
   const li = STAGE.findIndex(v => v > 0 && v < 1);
+  monState.parentElement.classList.toggle("live", li >= 0);
   monState.textContent = li >= 0 ? ["Answering", "Booking", "Writing the note"][li] : STAGE[2] >= 1 ? "Call complete" : "Standby";
 }
 
@@ -395,13 +241,13 @@ function renderCaptions(p) {
     const scan = Math.floor(clamp(p / .62, 0, 1) * 50), picked = p > .62;
     for (let i = 0; i < 5; i++) for (let j = 0; j < times.length; j++) {
       const x = L + cw * i + gap / 2, y = T + rh * j + gap / 2, w = cw - gap, h = rh - gap, idx = i * times.length + j, isPick = i === PICK[0] && j === PICK[1];
-      if (isPick && picked) ctx.fillStyle = "#00798A";
-      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#454B55";
+      if (isPick && picked) ctx.fillStyle = "#19B9CE";
+      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#3A4048";
       else if (!picked && idx === scan % 50) ctx.fillStyle = "#7FD8E3";
-      else ctx.fillStyle = "#23272E";
-      ctx.fillRect(x, y, w, h);
+      else ctx.fillStyle = "#1C2025";
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.fill();
     }
-    if (picked) { ctx.strokeStyle = "#01A3B8"; ctx.lineWidth = 3; ctx.strokeRect(L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6); ctx.fillStyle = "#fff"; ctx.font = '600 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
+    if (picked) { ctx.save(); ctx.strokeStyle = "#EEF1F2"; ctx.lineWidth = 3; ctx.beginPath(); const q = [L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6]; ctx.rect(q[0], q[1], q[2], q[3]); ctx.stroke(); ctx.restore(); ctx.fillStyle = "#071012"; ctx.font = '700 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
     found.classList.toggle("on", picked);
   }
   whenVisible(cv, frame);
@@ -440,43 +286,12 @@ const UNIT = (function () {
 })();
 const partsLi = $$("#parts li");
 
-/* Flow field: call data streaming into the box */
+/* ---------- What Eva does: choosing a job changes the close-up beside the list ---------- */
 (function () {
-  const sec = $("#unit"), cv = $("#flow"); if (!cv) return;
-  const ctx = cv.getContext("2d"); let W, H, N, PX, PY, PL, PH;
-  function spawn(i) { const e = Math.random() * 4 | 0; PX[i] = e === 0 ? 0 : e === 1 ? W : Math.random() * W; PY[i] = e === 2 ? 0 : e === 3 ? H : Math.random() * H; if (e < 2) PY[i] = Math.random() * H; PL[i] = 0; }
-  function size() { const d = Q.fx; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d | 0; cv.height = H * d | 0; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = "#0E0F12"; ctx.fillRect(0, 0, W, H);
-    N = Q.flow; PX = new Float32Array(N); PY = new Float32Array(N); PL = new Float32Array(N); PH = new Float32Array(N); for (let i = 0; i < N; i++) { PX[i] = Math.random() * W; PY[i] = Math.random() * H; PH[i] = Math.random(); } }
-  lazy(sec, () => { size(); addEventListener("resize", debounce(size, 150)); TIER_CBS.push(size); if (TIER === 0) { for (let k = 0; k < 90; k++) frame(k * 16); } else whenVisible(sec, frame, "0px"); });
-  function frame(t) {
-    const r = sec.getBoundingClientRect(), ep = innerWidth > 980 ? clamp(-r.top / (r.height - innerHeight), 0, 1) : .6;
-    ctx.fillStyle = "rgba(14,15,18,.12)"; ctx.fillRect(0, 0, W, H);
-    const cx = W * .5, cy = H * (innerWidth > 980 ? .52 : .6), pull = .25 + ep * .75, tt = t * .00012, b0 = new Path2D(), b1 = new Path2D(), b2 = new Path2D();
-    for (let i = 0; i < N; i++) {
-      const x = PX[i], y = PY[i], a = Math.sin(x * .0042 + tt * 3) * Math.cos(y * .0037 - tt * 2) * Math.PI * 2 + Math.sin((x + y) * .001 + tt) * 1.5;
-      const dx = cx - x, dy = cy - y, d = Math.sqrt(dx * dx + dy * dy) + .01;
-      const vx = lerp(Math.cos(a), dx / d, pull * .7) - dy / d * .35 * pull, vy = lerp(Math.sin(a), dy / d, pull * .7) + dx / d * .35 * pull, sp = 1.3 + PH[i] * 1.6, nx = x + vx * sp, ny = y + vy * sp;
-      (PH[i] > .85 ? b2 : PH[i] > .45 ? b1 : b0).moveTo(x, y); (PH[i] > .85 ? b2 : PH[i] > .45 ? b1 : b0).lineTo(nx, ny);
-      PX[i] = nx; PY[i] = ny; PL[i]++; if (d < 38 || PL[i] > 900 || nx < -20 || nx > W + 20 || ny < -20 || ny > H + 20) spawn(i);
-    }
-    ctx.lineWidth = 1.1; ctx.strokeStyle = "#1F3A40"; ctx.stroke(b0); ctx.strokeStyle = "#2C7F8B"; ctx.stroke(b1); ctx.strokeStyle = "#01A3B8"; ctx.stroke(b2);
-  }
-})();
-
-/* ---------- Capability rows with a floating preview ---------- */
-(function () {
-  const caps = $$(".capr"), fl = $("#floater"), panes = $$(".pane", fl), list = $("#caps"); if (!list) return;
-  let fx = 0, fy = 0, tx = 0, ty = 0, on = false;
-  caps.forEach(c => { const b = $("button", c);
-    b.addEventListener("click", () => { const open = !c.classList.contains("act"); caps.forEach(o => { o.classList.remove("act"); $("button", o).setAttribute("aria-expanded", "false"); }); if (open) { c.classList.add("act"); b.setAttribute("aria-expanded", "true"); } });
-    if (FINE) c.addEventListener("pointerenter", () => panes.forEach((p, i) => p.classList.toggle("on", String(i) === c.dataset.pane))); });
-  if (!FINE) return;
-  function loop() { fx = lerp(fx, tx, .16); fy = lerp(fy, ty, .16); fl.style.transform = "translate3d(" + (fx + 40) + "px," + (fy - 110) + "px,0) rotate(" + clamp((tx - fx) * .06, -8, 8) + "deg)"; }
-  const off = () => { on = false; fl.classList.remove("on"); panes.forEach(p => p.classList.remove("on")); delLoop(loop); };
-  list.addEventListener("pointerenter", e => { on = true; fx = tx = e.clientX; fy = ty = e.clientY; fl.classList.add("on"); addLoop(loop); });
-  list.addEventListener("pointerleave", off);
-  list.addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; });
-  addEventListener("scroll", () => { if (!on) return; const r = list.getBoundingClientRect(); if (ty < r.top || ty > r.bottom) off(); }, { passive: true });
+  const caps = $$(".capr"), shots = $$("#featShot img"); if (!caps.length) return;
+  function pick(c) { caps.forEach(o => { const on = o === c; o.classList.toggle("act", on); $("button", o).setAttribute("aria-expanded", String(on)); }); shots.forEach((s, i) => s.classList.toggle("on", String(i) === c.dataset.pane)); }
+  caps.forEach(c => { $("button", c).addEventListener("click", () => pick(c)); if (FINE) { let t = 0; c.addEventListener("pointerenter", () => { t = setTimeout(() => pick(c), 140); }); c.addEventListener("pointerleave", () => clearTimeout(t)); } });
+  pick(caps[0]);
 })();
 
 /* ---------- Progress track, pilot steps and the $750 count (play once when visible) ---------- */
@@ -485,89 +300,15 @@ once($("#track"), () => { $("#track ol").style.setProperty("--fill", "41%"); });
 once($("#steps"), () => { $("#steps").style.setProperty("--s", "1"); });
 once($("#cnt"), () => { const el = $("#cnt"), t0 = performance.now(); (function s(t) { const k = clamp((t - t0) / 1400, 0, 1); el.textContent = String(Math.round(ease(k) * 750)); if (k < 1) requestAnimationFrame(s); })(t0); }, .6);
 
-/* ---------- Team picture: a two-tone version that turns to full colour, tile by tile ---------- */
-(function () {
-  const cv = $("#tiles"); if (!cv) return;
-  const ctx = cv.getContext("2d");
-  const ILLU = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#E4E6EA"/><circle cx="880" cy="300" r="250" fill="#00798A"/><g fill="#0E0F12"><rect x="0" y="560" width="1200" height="240"/><rect x="80" y="380" width="60" height="180"/><rect x="150" y="320" width="80" height="240"/><rect x="240" y="410" width="50" height="150"/><rect x="1010" y="350" width="70" height="210"/><rect x="1090" y="420" width="60" height="140"/></g><g transform="translate(560 220)"><rect width="420" height="270" rx="10" fill="#17191E"/><rect x="22" y="22" width="376" height="226" rx="6" fill="#0E0F12"/><rect x="70" y="125" width="14" height="20" fill="#7FD8E3"/><rect x="92" y="113" width="14" height="44" fill="#7FD8E3"/><rect x="114" y="100" width="14" height="70" fill="#7FD8E3"/><rect x="136" y="83" width="14" height="104" fill="#7FD8E3"/><rect x="158" y="105" width="14" height="60" fill="#7FD8E3"/><rect x="180" y="70" width="14" height="130" fill="#7FD8E3"/><rect x="202" y="91" width="14" height="88" fill="#7FD8E3"/><rect x="224" y="115" width="14" height="40" fill="#7FD8E3"/><rect x="246" y="79" width="14" height="112" fill="#7FD8E3"/><rect x="268" y="102" width="14" height="66" fill="#7FD8E3"/><rect x="290" y="120" width="14" height="30" fill="#7FD8E3"/><rect x="312" y="89" width="14" height="92" fill="#7FD8E3"/><rect x="334" y="109" width="14" height="52" fill="#7FD8E3"/><rect x="356" y="123" width="14" height="24" fill="#7FD8E3"/><rect x="190" y="270" width="40" height="60" fill="#17191E"/><rect x="130" y="326" width="160" height="16" fill="#17191E"/></g><g transform="translate(300 470)"><path d="M0 40 L140 -20 L280 40 L140 100 Z" fill="#2A2D35"/><path d="M0 40 L140 100 L140 150 L0 90 Z" fill="#0E0F12"/><path d="M280 40 L140 100 L140 150 L280 90 Z" fill="#17191E"/><ellipse cx="140" cy="40" rx="34" ry="16" fill="none" stroke="#7FD8E3" stroke-width="6"/></g></svg>';
-  let W, H, img = null, duo = null; const cols = 12, rows = 8, T = new Float32Array(96); let auto = 0, dirty = true;
-  const cover = (w, h) => { const ir = img.width / img.height, r = w / h; return ir > r ? [(img.width - img.height * r) / 2, 0, img.height * r, img.height] : [0, (img.height - img.width / r) / 2, img.width, img.width / r]; };
-  function makeDuo() { const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d", { willReadFrequently: true }), cr = cover(W, H); x.drawImage(img, cr[0], cr[1], cr[2], cr[3], 0, 0, W, H);
-    const id = x.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; d[i] = lerp(14, 127, l); d[i + 1] = lerp(15, 216, l); d[i + 2] = lerp(18, 227, l); } x.putImageData(id, 0, 0); duo = c; }
-  function size() { if (!img) return; W = cv.clientWidth; H = cv.clientHeight; cv.width = W; cv.height = H; makeDuo(); T.fill(0); dirty = true; }
-  function load(src, fb) { const im = new Image(); im.onload = () => { img = im; size(); }; im.onerror = () => { if (fb) load(fb); }; im.src = src; }
-  const illu = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ILLU);
-  lazy(cv, () => load(CONFIG.TEAM_PHOTO || illu, CONFIG.TEAM_PHOTO ? illu : null)); addEventListener("resize", debounce(size, 150));
-  function frame() {
-    if (!duo) return;
-    const r = cv.getBoundingClientRect(), mx = ptr.x - r.left, my = ptr.y - r.top, tw = W / cols, th = H / rows; let any = false;
-    const reveal = (x, y) => { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (Math.hypot((i + .5) * tw - x, (j + .5) * th - y) < tw * 1.3) T[j * cols + i] = 1; };
-    if (FINE) { if (mx > 0 && my > 0 && mx < W && my < H) reveal(mx, my); } else if (TIER > 0) { auto += .02; reveal((Math.sin(auto) * .4 + .5) * W, (Math.cos(auto * 1.3) * .35 + .5) * H); }
-    for (let k = 0; k < T.length; k++) if (T[k] > .01) any = true;
-    if (!any && !dirty) return; dirty = any;
-    ctx.drawImage(duo, 0, 0);
-    const cr = cover(W, H);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = j * cols + i; if (T[k] <= .01) { T[k] = 0; continue; }
-      ctx.save(); ctx.globalAlpha = Math.min(1, T[k] * 1.4); ctx.beginPath(); ctx.rect(i * tw, j * th, tw, th); ctx.clip(); ctx.drawImage(img, cr[0], cr[1], cr[2], cr[3], 0, 0, W, H); ctx.restore(); T[k] *= .985; }
-  }
-  whenVisible(cv, frame);
-})();
+/* A real team photo replaces the desk render once CONFIG.TEAM_PHOTO is set */
+if (CONFIG.TEAM_PHOTO) { const t = $("#teamShot"), was = t.src; t.onerror = () => { t.onerror = null; t.src = was; }; t.src = CONFIG.TEAM_PHOTO; t.alt = "Siddharth Nandy and Gurangad Singh, the founders of Evingo"; }
 
-
-/* ---------- Text scramble: headings decode as they arrive, links and buttons re-scramble on hover ---------- */
-const GLYPHS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789#%&*+=/";
-const rg = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
-const SCR = new Map(), SCR_OK = !REDUCED && TIER > 0, HEAD_SCR = !REDUCED && TIER === 2;
-function scramble(el, to, dur) {
-  if (!SCR_OK) { el.textContent = to; return; }
-  SCR.set(el, { to, t0: performance.now(), dur: dur || 480 }); addLoop(scrFrame);
-}
-function scrFrame(t) {
-  SCR.forEach((s, el) => {
-    const k = clamp((t - s.t0) / s.dur, 0, 1), n = Math.floor(k * s.to.length);
-    let out = s.to.slice(0, n);
-    for (let i = n; i < s.to.length; i++) out += s.to[i] === " " ? " " : rg();
-    el.textContent = out; if (k >= 1) SCR.delete(el);
-  });
-  if (!SCR.size) delLoop(scrFrame);
-}
-$$("[data-scr]").forEach(el => {
-  const host = el.closest("a,button") || el, txt = el.textContent;
-  const go = () => { if (el.classList.contains("btn") && !el.style.minWidth) el.style.minWidth = el.getBoundingClientRect().width + "px"; scramble(el, txt, 420); };
-  host.addEventListener("pointerenter", go); host.addEventListener("focus", go);
-});
-const HSCR = new Set();
-function headFrame(t) {
-  HSCR.forEach(H => {
-    const n = H.L.length, k = clamp((t - H.st) / (260 + n * 16), 0, 1), d = Math.floor(k * (n + 8));
-    for (let i = 0; i < n; i++) { const L = H.L[i], want = i < d - 8 || i >= d ? L.c : rg(); if (L.el.textContent !== want) L.el.textContent = want; }
-    if (k >= 1) { H.L.forEach(L => { L.el.textContent = L.c; }); HSCR.delete(H); }
-  });
-  if (!HSCR.size) delLoop(headFrame);
-}
-const headIO2 = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; headIO2.unobserve(e.target);
-  const H = HEADS.find(h => h.el === e.target); if (!H) return;
-  H.L.forEach(L => { if (L.c == null) L.c = L.el.textContent; }); H.st = performance.now(); HSCR.add(H); addLoop(headFrame);
-}), { threshold: .4 });
-if (HEAD_SCR) INTRO.then(() => HEADS.forEach(H => { if (H.el.tagName === "H2") headIO2.observe(H.el); }));
-
-/* ---------- Stamps slam down, cards drop onto the page, glitches run only while visible ---------- */
-const dropIO = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; dropIO.unobserve(e.target); const el = e.target;
-  if (!el.classList.contains("stamp")) { el.classList.add("hit"); return; }
-  setTimeout(() => {
-    el.classList.add("hit"); if (REDUCED) return;
-    const p = el.parentElement;
-    setTimeout(() => { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); setTimeout(() => p.classList.remove("shake"), 320); }, 240);
-  }, 200);
-}), { threshold: .6 });
-INTRO.then(() => $$("[data-stamp], .card, .ekg, #steps").forEach(el => dropIO.observe(el)));
+/* ---------- Reveal: things are uncovered in one hard wipe as they arrive ---------- */
+const FOCUS = $$(".kin, .pl p, .sheet, .mon-state, .unit .copy p, .feat-shot, .caps, .pt, .track, .why li, .backed > div, .steps li, .faq details, .team-copy p, .join .lede, .ticket, .chat, .foot .big, .foot .mark");
+if (!REDUCED) FOCUS.forEach(el => { const sibs = Array.from(el.parentElement.children).filter(c => c.tagName === el.tagName); el.style.setProperty("--d", Math.min(sibs.indexOf(el), 6) * 90 + "ms"); el.classList.add("focus-in"); });
+const focusIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; focusIO.unobserve(e.target); e.target.classList.add("sharp"); setTimeout(() => e.target.classList.remove("focus-in", "sharp"), 2200); }), { threshold: .12, rootMargin: "0px 0px -6% 0px" });
+INTRO.then(() => { FOCUS.forEach(el => focusIO.observe(el)); });
 INTRO.then(() => { let i = 0; const next = () => { if (i < LAZY.length) { LAZY[i++](); idle(next); } }; setTimeout(() => idle(next), 600); });
-/* draw the portal once ahead of time so its canvas is ready before anyone scrolls to it */
-INTRO.then(() => setTimeout(() => idle(() => { if (!ROOT.classList.contains("no-portal") && scrollY < innerHeight * .5) { renderPortal({ top: 0 }, innerHeight); lastPS = ""; onScroll(); } }), 300));
-const glIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("gl-on", e.isIntersecting && !REDUCED && TIER > 0)));
-$$(".glitch").forEach(el => glIO.observe(el));
 
 /* ---------- Menu previews ---------- */
 const dwPanes = $$("#dwPv .pane");
@@ -575,95 +316,41 @@ function dwShow(i) { dwPanes.forEach((p, k) => p.classList.toggle("on", k === i)
 $$(".dw-list a").forEach(a => { const i = +a.dataset.pv; a.addEventListener("pointerenter", () => dwShow(i)); a.addEventListener("focus", () => dwShow(i)); });
 dwShow(0);
 
-/* ---------- Live readouts: Regina time, scroll position, current section ---------- */
-const secName = $("#secName"), scrollPct = $("#scrollPct"), rulerMark = $("#rulerMark"), stack = $(".stack");
-let lastPct = "", lastName = "";
-
-
-/* ---------- The E portal: the logo grows until you fly through it into the call log ----------
-   Drawn on a screen-sized canvas, so the cost is the same at any zoom level (no giant layers to repaint). */
-const portal = $("#portal"), pCv = $("#portalCv"), pCtx = pCv.getContext("2d"), pIn = $(".portal-in"), pCap = $(".portal-cap");
-const EPATH = new Path2D(LOGO.g[0][0]), CPATH = new Path2D(LOGO.g[1][0]);
-let lastPS = "", pW = 0, pH = 0, pD = 1;
-function portalSetup() {
-  const ok = innerWidth > 980 && innerHeight > 560 && !REDUCED;
-  ROOT.classList.toggle("no-portal", !ok);
-  pD = Math.min(window.devicePixelRatio || 1, TIER > 1 ? 1.5 : 1); pW = innerWidth; pH = innerHeight;
-  pCv.width = pW * pD | 0; pCv.height = pH * pD | 0; lastPS = "";
-}
-portalSetup(); addEventListener("resize", debounce(() => { portalSetup(); onScroll(); }, 150));
-function renderPortal(r, vh) {
-  const p = clamp(-r.top / vh, 0, 1), key = (p * 600 | 0) + "";
-  if (key === lastPS) return p; lastPS = key;
-  pIn.style.visibility = p >= 1 ? "hidden" : "visible";
-  pCap.style.opacity = (1 - clamp(p * 5, 0, 1)).toFixed(2);
-  if (p >= 1) return p;
-  const k = Math.min(pW, pH) / 1000, s = Math.exp(Math.log(80) * Math.pow(p, 1.7));
-  const ox = pW / 2 + (960 - 1140) * k, oy = pH / 2 + (940 - 933) * k;
-  const a = k * s, ex = ox + s * (pW / 2 - 1140 * k - ox), ey = oy + s * (pH / 2 - 933 * k - oy);
-  const ctx = pCtx;
-  ctx.setTransform(pD, 0, 0, pD, 0, 0); ctx.globalCompositeOperation = "source-over";
-  ctx.clearRect(0, 0, pW, pH); ctx.fillStyle = "#0E0F12"; ctx.fillRect(0, 0, pW, pH);
-  ctx.setTransform(pD * a, 0, 0, pD * a, pD * ex, pD * ey);
-  ctx.globalCompositeOperation = "destination-out"; ctx.fill(EPATH);
-  ctx.globalCompositeOperation = "source-over"; ctx.lineWidth = 4 / a; ctx.strokeStyle = "#01A3B8"; ctx.stroke(EPATH);
-  ctx.fillStyle = "#01A3B8"; ctx.fill(CPATH);
-  pCv.style.opacity = (1 - clamp((p - .8) / .16, 0, 1)).toFixed(3);
-  return p;
-}
-
-/* ---------- Pixel seams: blocks of the next section's colour build up as its edge arrives ---------- */
+/* ---------- White to black and back: the next section's colour rises as the bars of a voice waveform ---------- */
 const SEAMS = [];
-if (!REDUCED && TIER > 0) {
-  const blocks = $$("main > section").concat($$(".foot"));
-  for (let i = 0; i < blocks.length - 1; i++) {
-    const a = blocks[i], b = blocks[i + 1];
-    if (a.id === "top") continue;
-    const cb = getComputedStyle(b).backgroundColor; if (getComputedStyle(a).backgroundColor === cb) continue;
-    const cv = document.createElement("canvas"); cv.className = "seam"; cv.setAttribute("aria-hidden", "true"); a.appendChild(cv);
-    SEAMS.push({ a, cv, ctx: cv.getContext("2d", { willReadFrequently: true }), col: cb, cells: [], B: 40, last: -1 });
-  }
-}
-function seamSize() {
-  SEAMS.forEach(S => {
-    const B = innerWidth <= 640 ? 22 : innerWidth <= 1100 ? 32 : 40, W = S.cv.clientWidth, H = S.cv.clientHeight;
-    S.cv.width = W; S.cv.height = H; S.B = B; S.last = -1;
-    const cols = Math.ceil(W / B), rows = Math.ceil(H / B); S.cells = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const fromBottom = (rows - 1 - r) / rows;
-      S.cells.push({ x: c * B, y: H - (rows - r) * B, t: fromBottom * .62 + Math.random() * .36, acc: Math.random() < .08 });
-    }
+if (!REDUCED) {
+  const VOICE = [7, 12, 9, 18, 30, 22, 38, 50, 34, 44, 54, 40, 26, 36, 46, 30, 18, 24, 14, 9, 12, 7], all = $$("main > section, .foot");
+  all.forEach((s, i) => {
+    const n = all[i + 1]; if (!n || s.classList.contains("paper") === n.classList.contains("paper")) return;
+    const d = document.createElement("div"); d.className = "seam"; d.setAttribute("aria-hidden", "true"); d.style.setProperty("--next", n.classList.contains("paper") ? "#F2F4F4" : "#0D1012");
+    d.innerHTML = "<i></i>".repeat(VOICE.length); s.appendChild(d); SEAMS.push({ s, bars: Array.from(d.children), last: -1 });
   });
+  SEAMS.voice = VOICE.map(v => v / 54);
 }
-seamSize(); addEventListener("resize", debounce(seamSize, 200));
-function drawSeam(S, q) {
-  const qi = Math.round(q * 60); if (qi === S.last) return; S.last = qi;
-  const ctx = S.ctx, B = S.B; ctx.clearRect(0, 0, S.cv.width, S.cv.height);
-  ctx.fillStyle = "#01A3B8"; for (const c of S.cells) if (c.acc && q > c.t - .14 && q <= c.t) ctx.fillRect(c.x, c.y, B, B);
-  ctx.fillStyle = S.col; for (const c of S.cells) if (q > c.t) ctx.fillRect(c.x, c.y, B, B);
+function drawSeams(vh) {
+  SEAMS.map(S => S.s.getBoundingClientRect().bottom).forEach((b, i) => {
+    const S = SEAMS[i], p = clamp((vh * .88 - b) / (vh * .6), 0, 1), k = Math.round(p * 400); if (k === S.last) return; S.last = k;
+    S.bars.forEach((el, n) => { el.style.transform = "scaleY(" + (p <= 0 ? 0 : Math.pow(p, 3.1 - 2.5 * SEAMS.voice[n])).toFixed(4) + ")"; });
+  });
 }
 
 /* ---------- Scroll-driven bits: read everything first, then write ---------- */
-const nav = $("#nav"), themed = $$("[data-theme]"), unitSec = $("#unit"), footBig = $("#footBig"), foot = $(".foot");
-let sPend = false, lastFoot = -1;
+const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#heroUnit"), heroLit = $("#heroLit");
+let sPend = false, lastHero = -1;
+/* leaving the hero, the camera pushes in and the studio lights go down until only the ring is left */
+function renderHero(r, vh) {
+  const p = clamp(-r.top / (vh * .8), 0, 1), k = Math.round(p * 250); if (k === lastHero) return; lastHero = k;
+  heroLit.style.opacity = (1 - clamp(p * 1.7, 0, 1)).toFixed(3);
+  heroUnit.style.transform = REDUCED || innerWidth <= 980 ? "" : "translate3d(0," + (p * vh * .16).toFixed(1) + "px,0) scale(" + (1 + p * .16).toFixed(4) + ")";
+}
 function onScroll() {
   sPend = false;
-  const vh = innerHeight, wide = innerWidth > 980, maxY = document.documentElement.scrollHeight - vh, sy = scrollY;
-  const tr = themed.map(s => s.getBoundingClientRect());
+  const vh = innerHeight, wide = innerWidth > 980, sy = scrollY;
   computeStages(vh);
-  const probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null, fr = foot.getBoundingClientRect();
-  const por = portal.getBoundingClientRect(), seamR = SEAMS.map(S => S.a.getBoundingClientRect());
-  let dark = false;
-  tr.forEach((r, i) => { if (r.top <= 40 && r.bottom > 40) dark = themed[i].dataset.theme !== "light"; });
-  let pp = 0; if (!ROOT.classList.contains("no-portal") && por.bottom > 0 && por.top < vh) pp = renderPortal(por, vh);
-  if (pp > 0 && pp < 1 && por.top < 0) dark = true;
-  SEAMS.forEach((S, i) => { const b = seamR[i].bottom; if (b > -50 && b < vh + 400) drawSeam(S, clamp((vh - b) / (vh * .42), 0, 1)); });
-  nav.classList.toggle("on-dark", dark); nav.classList.toggle("solid", sy > 40);
-  const pct = maxY > 0 ? clamp(sy / maxY, 0, 1) : 0, pctS = String(Math.round(pct * 100)).padStart(3, "0");
-  if (pctS !== lastPct) { lastPct = pctS; scrollPct.textContent = pctS + "%"; rulerMark.style.transform = "translate3d(0," + (pct * (vh - 4)).toFixed(1) + "px,0)"; }
-  let nm = ""; tr.forEach((r, i) => { if (r.top <= vh * .5 && r.bottom > vh * .5) nm = themed[i].dataset.name || nm; });
-  if (nm && nm !== lastName) { lastName = nm; scramble(secName, nm, 380); }
-  if (stack && tr[0].bottom > 0 && !REDUCED && TIER > 0) stack.style.transform = "translate3d(0," + (sy * .35).toFixed(1) + "px,0)";
+  const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null;
+  nav.classList.toggle("solid", sy > 40);
+  if (heroR.bottom > 0) renderHero(heroR, vh);
+  drawSeams(vh);
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
   renderCaptions(p0);

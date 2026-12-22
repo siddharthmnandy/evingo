@@ -18,7 +18,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
-| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, plus the intro film (`open.webm`, `open.mp4`) and its last frame (`on-lit.webp`) |
+| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `shot-*` for the close-ups |
 | `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
 | `favicon.svg`, `og.png` | Tab icon and link preview image |
 | `robots.txt`, `sitemap.xml` | Search engine files |
@@ -30,9 +30,13 @@ Every sign-up is sent two ways when the visitor presses send:
 1. **Google Sheet.** Answers go to the Evingo Waitlist sheet through its Google Form. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`. Don't delete or reorder the Form's questions; renaming them is fine.
 2. **Email.** A copy is emailed to the founders through [FormSubmit](https://formsubmit.co). The very first submission triggers a one-time activation email from FormSubmit; click the link in it, or later emails won't arrive. After activating, FormSubmit sends a random alias address. Put that alias in `EMAIL_TARGET` in `CONFIG` at the top of `js/app.js` so the real address no longer appears in the code.
 
+## Look
+
+Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and the next colour rises as the bars of a voice waveform (`.seam`). Colours are the variables at the top of `style.css`.
+
 ## Team photo
 
-The team section shows an illustration until there's a photo. Add the image to this repo (for example `team.jpg`) and set `TEAM_PHOTO: "team.jpg"` in `CONFIG` at the top of `js/app.js`.
+The founders section shows a render of the unit on a desk until there's a photo. Add the image to this repo (for example `team.jpg`) and set `TEAM_PHOTO: "team.jpg"` in `CONFIG` at the top of `js/app.js`.
 
 ## Security
 
