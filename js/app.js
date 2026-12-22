@@ -84,7 +84,7 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
      rises in line by line (blur to sharp) only once the unit has landed, so nothing ever pops in front of it. */
   const EASE_IN = "cubic-bezier(.2,.7,.2,1)";
   const rise = (el, delay, dist, duration, blur) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + dist + "px)", filter: blur ? "blur(10px)" : "blur(0px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration, delay, easing: EASE_IN, fill: "backwards" }); };
-  const settleRest = d0 => [$("#nav"), $(".hx-peek"), $(".hx-facts"), $(".hx-cta")].forEach((el, i) => rise(el, d0 + i * 110, i ? 24 : 0, 800));
+  const settleRest = d0 => [$("#nav"), $(".hx-peek"), $(".hx-spec"), $(".hx-journey")].forEach((el, i) => rise(el, d0 + i * 110, i ? 24 : 0, 800));
   const revealHero = d0 => {
     rise($(".hx-kicker"), d0, 14, 800);
     $$("#h1 > span").forEach((s, i) => rise(s, d0 + 120 + i * 140, 34, 1100, true));
