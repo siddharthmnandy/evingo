@@ -402,7 +402,8 @@ function drawLifts(vh, tops) {
   /* only a mouse or trackpad gets the slower layer underneath; on touch it would trail the finger */
   const slow = FINE && PIN.matches;
   tops.forEach((b, i) => {
-    const L = LIFTS[i], p = clamp((vh - b) / vh, 0, 1), k = Math.round(p * 1000) + (slow ? .5 : 0); if (k === L.last) return; L.last = k;
+    /* the footer can be shorter than the window, so its light has to come up over the distance it can actually travel */
+    const L = LIFTS[i], p = clamp((vh - b) / (L.foot ? Math.min(vh, L.n.offsetHeight * .94) : vh), 0, 1), k = Math.round(p * 1000) + (slow ? .5 : 0); if (k === L.last) return; L.last = k;
     L.d.classList.toggle("live", p > 0 && p < 1);
     const u = clamp((p - .1) / .42, 0, 1), e = u * u * (3 - 2 * u), away = clamp((p - .46) / .16, 0, 1);
     L.screws.forEach((s, m) => { s.style.transform = "translate(" + ((m ? 1 : -1) * away * 40).toFixed(1) + "px," + (-e * 14 - away * 130).toFixed(1) + "px) scale(" + (1 + e * .5 + away * .5).toFixed(3) + ") rotate(" + (-e * 900 - away * 160).toFixed(1) + "deg)"; s.style.opacity = (1 - away).toFixed(2); });
