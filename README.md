@@ -32,7 +32,7 @@ Every sign-up is sent two ways when the visitor presses send:
 
 ## Look
 
-Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and the next colour rises as the bars of a voice waveform (`.seam`), which follow the 22 vent slots in the unit's lid. The phone in the call test has three renders (ringing, quiet, missed calls) that switch in step with the log. Colours are the variables at the top of `style.css`.
+Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and the next colour rises as the bars of a voice waveform (`.seam`), which follow the 22 vent slots in the unit's lid. The phone in the call test has three renders (ringing, quiet, missed calls) that fade from one to the next as the log runs. Colours are the variables at the top of `style.css`.
 
 ## Screen sizes
 

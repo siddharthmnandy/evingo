@@ -158,13 +158,14 @@ html:not(.js) .intro{display:none}
 /* the phone test */
 .problem{height:270vh}
 .problem .pin{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(28px,5vw,96px);align-items:center;overflow:hidden;padding-top:84px;padding-bottom:40px}
-.phone-shot{position:absolute;z-index:-1;left:calc(var(--pad) + 11vw);bottom:4svh;width:min(35vw,60svh);aspect-ratio:1394/1293}
-/* three renders of the same phone, cut hard from one to the next: ringing, quiet, and the day's missed calls */
-.phone-shot img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.phone-shot img:first-child,.phone-shot.idle img:nth-child(2),.phone-shot.missed img:nth-child(3){opacity:1}
+.phone-shot{position:absolute;z-index:-1;isolation:isolate;left:calc(var(--pad) + 11vw);bottom:4svh;width:min(35vw,60svh);aspect-ratio:1394/1293}
+/* three renders of the same phone. The quiet one is always there; the other two fade in over it, and the light breathes while calls come in */
+.phone-shot img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s ease}
+.phone-shot img:nth-child(2){opacity:1;z-index:-1}
+.phone-shot img:first-child,.phone-shot.missed img:nth-child(3){opacity:1}
 .phone-shot.idle img:first-child,.phone-shot.missed img:first-child{opacity:0}
-.phone-shot.ring{animation:ringing .11s steps(2,jump-none) 14 alternate}
-@keyframes ringing{from{transform:translate(-2px,1px) rotate(-.35deg)}to{transform:translate(2px,-1px) rotate(.35deg)}}
+.phone-shot.ring img:first-child{animation:breathe 2.6s ease-in-out .7s 2}
+@keyframes breathe{50%{opacity:.62}}
 .pl{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:3vh 0 1vh}
 .tally{display:flex;align-items:flex-end;gap:14px;order:2}
 .odo{height:1em;overflow:hidden;font-size:clamp(120px,min(27vh,15vw),270px);font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
@@ -183,16 +184,19 @@ html:not(.js) .intro{display:none}
 .sh-head{display:flex;justify-content:space-between;gap:20px;padding:14px 22px;background:var(--white);color:#0D1012;font-size:16px;font-weight:620;font-variant-numeric:tabular-nums}
 .sh-head span:first-child{color:inherit}
 .calls{list-style:none;margin:0;padding:0}
-.calls li{display:grid;grid-template-columns:34px minmax(0,1fr) 116px;align-items:center;column-gap:18px;height:clamp(34px,5.5vh,54px);padding:0 22px;border-top:1px solid #242B30;color:var(--grey-dk)}
+.calls li{display:grid;grid-template-columns:34px minmax(0,1fr) 116px;align-items:center;column-gap:18px;height:clamp(34px,5.5vh,54px);padding:0 22px;border-top:1px solid #242B30;color:var(--grey-dk);transition:background-color .35s ease,color .35s ease}
 .calls .c{font-size:15px;font-variant-numeric:tabular-nums}
 .wave{display:flex;gap:3px;align-items:center;justify-content:space-between;height:62%}
 .wave i{flex:1;max-width:6px;height:4px;background:#333B41}
 .st{display:flex;align-items:center;gap:10px;font-size:15px;white-space:nowrap}
 .st::before{content:"";flex:none;width:12px;height:12px;background:#333B41}
 .calls li.ring{background:var(--amber);color:#140C04;font-weight:620}
-.calls li.ring .wave i{height:100%;background:#140C04;transform:scaleY(.15);animation:bar .4s steps(4) infinite alternate}
-.ring .wave i:nth-child(2n){animation-delay:-.2s}.ring .wave i:nth-child(3n){animation-delay:-.33s}.ring .wave i:nth-child(5n){animation-delay:-.11s}
-.calls li.ring .st::before{background:#140C04;animation:blink .5s steps(1) infinite}
+.calls li.ring .wave i{height:100%;background:#140C04;transform:scaleY(.18);animation:swell .9s ease-in-out infinite alternate}
+@keyframes swell{from{transform:scaleY(.18)}to{transform:scaleY(.82)}}
+/* a slow swell that travels along the line */
+.calls li.ring .wave i:nth-child(10n+0){animation-delay:-1.80s}.calls li.ring .wave i:nth-child(10n+1){animation-delay:-1.62s}.calls li.ring .wave i:nth-child(10n+2){animation-delay:-1.44s}.calls li.ring .wave i:nth-child(10n+3){animation-delay:-1.26s}.calls li.ring .wave i:nth-child(10n+4){animation-delay:-1.08s}.calls li.ring .wave i:nth-child(10n+5){animation-delay:-0.90s}.calls li.ring .wave i:nth-child(10n+6){animation-delay:-0.72s}.calls li.ring .wave i:nth-child(10n+7){animation-delay:-0.54s}.calls li.ring .wave i:nth-child(10n+8){animation-delay:-0.36s}.calls li.ring .wave i:nth-child(10n+9){animation-delay:-0.18s}
+.calls li.ring .st::before{background:#140C04;animation:soft 1.8s ease-in-out infinite}
+@keyframes soft{50%{opacity:.35}}
 .calls li.miss .wave i{height:3px;background:#23292D}
 .calls li.ok{color:var(--on);font-weight:620}
 .calls li.ok .wave i{background:var(--on);height:34%}
@@ -575,8 +579,8 @@ a,button,summary,input{scroll-margin-top:96px}
 .track li.next::before{animation:none}
 .track.go li.next::before{animation:blink 1.2s steps(1) 4}
 .mpane.live header .led{animation-iteration-count:6}
-.calls li.ring .st::before{animation-iteration-count:9}
-.calls li.ring .wave i{animation-iteration-count:12}
+.calls li.ring .st::before{animation-iteration-count:3}
+.calls li.ring .wave i{animation-iteration-count:6}
 .reduced .unit{height:auto}
 @media (forced-colors:active){
   .opt input:checked+span,.opt input:checked+span small{forced-color-adjust:none;background:Highlight;color:HighlightText}

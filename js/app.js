@@ -186,7 +186,7 @@ function renderProblem(r, vh) {
   const ringing = cur >= 0 && cur < 10 && k - cur < .7 ? cur : -1;
   const key = done + "," + ringing + "," + (p > .97);
   if (key === lastLog) return; lastLog = key;
-  phoneShot.className = "phone-shot " + (ringing >= 0 ? "ring" : done >= 10 ? "missed" : "idle");
+  phoneShot.className = "phone-shot " + (done >= 10 ? "missed" : done > 0 || ringing >= 0 ? "ring" : "idle");
   let missed = 0;
   calls.forEach((c, i) => {
     const st = c.lastChild;
