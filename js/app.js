@@ -592,30 +592,69 @@ show(0, false); setTicket();
 /* ---------- Where your voice goes: the stops light up one after another ---------- */
 (function () { const vp = $("#vp"); if (!vp || REDUCED) return; vp.classList.add("pre"); once(vp, () => vp.classList.add("go"), .25); })();
 
-/* ---------- Pull the plug: the unit goes dark, the call takes the backup route stop by stop, the alerts arrive, and
-   plugging it back in brings the ring back and syncs the messages ---------- */
+/* ---------- Pull the plug. The unit starts unplugged; as the section comes into view the plug seats into DC IN and
+   the unit powers on. Pulling it powers the unit off and the call takes the backup route stop by stop while the alerts
+   arrive; plugging it back in powers it up and syncs the messages. ---------- */
 (function () {
   const btn = $("#plugBtn"), stage = $("#ogStage"), stops = $$("#ogRoute li"), call = $("#ogCall"), live = $("#ogLive"), state = $("#ogState em"), txt = $(".pl-txt");
   const tA = $("#toastA"), tB = $("#toastB"), tC = $("#toastC");
   if (!btn || !stage) return;
-  let timers = [], off = false;
+  const plug = $(".ogs-plug"), unit = $(".ogs-unit"), port = $("#ogPort");
+  let timers = [], pulled = false, first = true;
   const later = (ms, f) => timers.push(setTimeout(f, REDUCED ? 0 : ms));
-  const at = (n, kind) => { stops.forEach((s, k) => { s.classList.toggle("now", k === n); s.classList.toggle("down", off && k === 0); }); call.style.setProperty("--n", n); call.className = "ogs-call" + (kind ? " " + kind : ""); };
+  const at = (n, kind) => { stops.forEach((s, k) => { s.classList.toggle("now", k === n); s.classList.toggle("down", pulled && k === 0); }); call.style.setProperty("--n", n); call.className = "ogs-call" + (kind ? " " + kind : ""); };
   const say = t => { live.textContent = t; };
+  const setState = on => { state.textContent = on ? "Online" : "Offline"; if (port) port.textContent = on ? "DC IN · connected" : "DC IN · unplugged"; };
+  /* The plug has weight. Out, it resists, strains, then pops free and recoils; in, it accelerates, seats hard a little past
+     home, and the unit takes the knock. The camera leans in toward the port while it happens. One keyframed motion each. */
+  const OUT = "translate(-22%,22%)";
+  const move = (el, frames, ms) => (REDUCED || !el.animate ? null : el.animate(frames, { duration: ms, easing: "linear", fill: "none" }));
+  const pullOut = () => {
+    move(plug, [
+      { transform: "none", easing: "cubic-bezier(.4,0,.9,.6)" }, { transform: "translate(-1.6%,1.6%) rotate(-1.2deg)", offset: .18, easing: "ease-in-out" },
+      { transform: "translate(-.8%,.8%) rotate(.6deg)", offset: .27 }, { transform: "translate(-2.8%,2.8%) rotate(-1.8deg)", offset: .37 },
+      { transform: "translate(-2%,2%) rotate(.9deg)", offset: .45 }, { transform: "translate(-3.4%,3.4%) rotate(-2.2deg)", offset: .53, easing: "cubic-bezier(.15,.85,.3,1)" },
+      { transform: "translate(-30%,30%) rotate(4deg)", offset: .62, easing: "cubic-bezier(.3,0,.3,1)" }, { transform: "translate(-19%,19%) rotate(-2deg)", offset: .74, easing: "ease-in-out" },
+      { transform: "translate(-24%,24%) rotate(1deg)", offset: .86, easing: "ease-in-out" }, { transform: "translate(-21.5%,21.5%) rotate(-.4deg)", offset: .94, easing: "ease-out" },
+      { transform: OUT }], 1400);
+    move(unit, [
+      { transform: "none", easing: "cubic-bezier(.4,0,.2,1)" }, { transform: "scale(1.1)", offset: .53, easing: "cubic-bezier(.2,.9,.3,1)" },
+      { transform: "scale(1.075) translate(.7%,-.5%)", offset: .62, easing: "ease-in-out" }, { transform: "scale(1.08) translate(-.3%,.2%)", offset: .7, easing: "cubic-bezier(.4,0,.2,1)" },
+      { transform: "none" }], 1400);
+    stage.classList.remove("plugged");
+    later(840, () => { stage.classList.remove("boot"); stage.classList.add("off", "freed"); setState(false); });
+  };
+  const powerOn = done => {
+    move(plug, [
+      { transform: OUT, easing: "cubic-bezier(.55,0,.95,.45)" }, { transform: "translate(1.8%,-1.8%)", offset: .56, easing: "cubic-bezier(.2,.8,.3,1)" },
+      { transform: "translate(-.9%,.9%)", offset: .67, easing: "ease-in-out" }, { transform: "translate(.45%,-.45%)", offset: .79, easing: "ease-in-out" },
+      { transform: "translate(-.15%,.15%)", offset: .9, easing: "ease-out" }, { transform: "none" }], 1150);
+    move(unit, [
+      { transform: "none", easing: "cubic-bezier(.4,0,.6,1)" }, { transform: "scale(1.08)", offset: .5, easing: "cubic-bezier(.2,.9,.3,1)" },
+      { transform: "scale(1.1) translate(1.1%,-.8%)", offset: .57, easing: "ease-out" }, { transform: "scale(1.07) translate(-.4%,.3%)", offset: .68, easing: "cubic-bezier(.4,0,.2,1)" },
+      { transform: "none" }], 1150);
+    stage.classList.add("plugged"); later(640, () => stage.classList.remove("freed")); /* the barrel disappears into the port on impact */
+    later(660, () => { stage.classList.remove("off"); stage.classList.add("boot"); setState(true); later(1100, () => stage.classList.remove("boot")); if (done) done(); });
+  };
+  stage.classList.add("off", "freed"); setState(false); btn.disabled = true; at(0, "dead");
+  new IntersectionObserver((es, o) => {
+    if (!es[0].isIntersecting || !first) return; o.disconnect(); first = false;
+    INTRO.then(() => { say("Plugging in."); powerOn(() => { btn.disabled = false; at(0, ""); say("Everything's normal. Eva answers on the unit inside the clinic."); }); });
+  }, { threshold: .35 }).observe(stage);
   btn.addEventListener("click", () => {
-    timers.forEach(clearTimeout); timers = []; off = !off;
-    btn.setAttribute("aria-pressed", String(off)); txt.textContent = off ? "Plug it back in" : "Pull the plug";
-    stage.classList.toggle("off", off); state.textContent = off ? "Offline" : "Online";
-    if (off) {
-      tC.classList.remove("in"); at(0, "dead"); say("The unit goes quiet. It normally checks in with us every minute.");
-      later(1500, () => { at(1, "ring"); say("Calls take the backup route. A backup Eva at our office answers and takes a full message."); });
-      later(3300, () => { tA.classList.add("in"); say("We already know. After 3 minutes without a check-in, the Evingo team gets a text and an email, with no patient details."); });
-      later(3800, () => tB.classList.add("in"));
-      later(5600, () => { at(2, "ring"); say("If the backup can't answer either, your front desk rings for 20 seconds."); });
-      later(7200, () => { at(3, "ring"); say("Still no answer? The caller reaches your clinic's own voicemail, where your staff already look."); });
+    timers.forEach(clearTimeout); timers = []; pulled = !pulled;
+    btn.setAttribute("aria-pressed", String(pulled)); txt.textContent = pulled ? "Plug it back in" : "Pull the plug";
+    if (pulled) {
+      tC.classList.remove("in"); btn.disabled = true; pullOut(); later(1400, () => { btn.disabled = false; });
+      later(840, () => { at(0, "dead"); say("The unit goes quiet. It normally checks in with us every minute."); });
+      later(2300, () => { at(1, "ring"); say("Calls take the backup route. A backup Eva at our office answers and takes a full message."); });
+      later(4100, () => { tA.classList.add("in"); say("We already know. After 3 minutes without a check-in, the Evingo team gets a text and an email, with no patient details."); });
+      later(4600, () => tB.classList.add("in"));
+      later(6400, () => { at(2, "ring"); say("If the backup can't answer either, your front desk rings for 20 seconds."); });
+      later(8000, () => { at(3, "ring"); say("Still no answer? The caller reaches your clinic's own voicemail, where your staff already look."); });
     } else {
-      tA.classList.remove("in"); tB.classList.remove("in"); at(0, ""); say("The unit is back. Messages from the backup are synced to it, encrypted, and deleted from the backup.");
-      later(250, () => tC.classList.add("in")); later(5200, () => tC.classList.remove("in"));
+      tA.classList.remove("in"); tB.classList.remove("in"); say("Plugging back in."); btn.disabled = true; later(1150, () => { btn.disabled = false; });
+      powerOn(() => { at(0, ""); say("The unit is back. Messages from the backup are synced to it, encrypted, and deleted from the backup."); later(250, () => tC.classList.add("in")); later(5200, () => tC.classList.remove("in")); });
     }
   });
 })();
