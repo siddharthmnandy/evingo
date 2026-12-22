@@ -82,9 +82,10 @@ let EVA_TALK = false;
   }, TIER >= 2 ? 125 : 250);
 })();
 
-/* ---------- Intro: lights on ----------
-   The unit sits in the dark, its ring swells twice like a phone ringing, Eva answers and the lights come up.
-   One slow camera move runs through all of it, then the unit glides into the hero frame and becomes the particle drawing. */
+/* ---------- Intro: the unit opens ----------
+   A short film (img/unit/open.*, rendered from the same 3D model): the ring lights up in the dark, Eva answers, the box
+   opens and each part is named as it lifts out, then it snaps shut. The last frame is the still in #inLit, which glides
+   into the hero frame and becomes the particle drawing. */
 let introResolve; const INTRO = new Promise(r => { introResolve = r; });
 let handoffResolve; const HANDOFF = new Promise(r => { handoffResolve = r; });
 const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
@@ -98,41 +99,49 @@ const UNIT_FIG = .84; /* width of the unit in the particle frame, as a share of 
   };
   if (!intro || REDUCED || ROOT.classList.contains("no-intro") || !intro.animate) { finish(); return; }
   document.body.classList.add("locked");
-  const fly = $("#inFly"), dolly = $("#inDolly"), bg = $("#inBg"), say = $("#inSay"), skipB = $("#introSkip"), halo = $("#inHalo"), [dark, ring, lit] = $$("img", dolly);
+  const fly = $("#inFly"), film = $("#inFilm"), litImg = $("#inLit"), bg = $("#inBg"), say = $("#inSay"), skipB = $("#introSkip"), list = $("#inList"), items = $$("li", list);
   const SOFT = "cubic-bezier(.45,.05,.35,1)", GLIDE = "cubic-bezier(.6,0,.15,1)", OUT = "cubic-bezier(.2,.7,.2,1)";
   const go = (el, kf, duration, delay, easing) => el.animate(kf, { duration, delay: delay || 0, easing: easing || SOFT, fill: "both" });
-  let opening = [], leaving = false, timer = 0;
-  function play() {
-    /* light: a ring, a breath, a ring that stays on */
-    const swell = [{ opacity: 0, easing: SOFT }, { opacity: 1, offset: .36, easing: SOFT }, { opacity: .3, offset: .62, easing: SOFT }, { opacity: 1 }];
-    opening = [
-      go(dark, [{ opacity: 0 }, { opacity: 1 }], 420),
-      go(ring, swell, 950, 150, "linear"), go(halo, swell, 950, 150, "linear"),
-      go(say, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], 450, 1000, OUT),
-      go(lit, [{ opacity: 0 }, { opacity: 1 }], 750, 950),
-      go(dolly, [{ transform: "scale(1.55)" }, { transform: "scale(1)" }], 2300, 0, "cubic-bezier(.35,0,.2,1)")
-    ];
-    timer = setTimeout(leave, 1900);
+  /* seconds into the film: when each part starts to lift, when the list clears, when the closed unit takes over */
+  const LIFTS = [1.18, 1.36, 1.52, 1.68, 1.84, 1.98, 2.12], CLEAR = 3.02, HANDOVER = 3.72;
+  let leaving = false, rolling = false, timer = 0;
+  items.forEach((li, i) => li.style.setProperty("--i", i));
+  function roll() {
+    if (leaving || done) return;
+    const t = film.currentTime;
+    say.classList.toggle("on", t > .32 && t < .98);
+    items.forEach((li, i) => li.classList.toggle("on", t >= LIFTS[i])); list.classList.toggle("off", t >= CLEAR);
+    if (film.ended || t >= HANDOVER) { fly.style.opacity = "1"; leave(); return; }
+    requestAnimationFrame(roll);
   }
+  /* video compression shifts the background by a shade, so the backdrop takes its colour from the film itself */
+  function matchBlack() { try { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.drawImage(film, 60, 60, 8, 8, 0, 0, 1, 1); const p = x.getImageData(0, 0, 1, 1).data; if (p[3] === 255 && p[0] + p[1] + p[2] < 90) bg.style.background = "rgb(" + p[0] + "," + p[1] + "," + p[2] + ")"; } catch (e) { /* keep the page colour */ } }
+  function play() { if (leaving || done || timer) return; rolling = true; matchBlack(); film.style.opacity = "1"; go(film, [{ opacity: 0 }, { opacity: 1 }], 380); roll(); }
+  /* no video (blocked, slow or unsupported): the closed unit simply fades up, says hello and moves on */
+  function plain() { if (leaving || done || timer) return; go(fly, [{ opacity: 0 }, { opacity: 1 }], 600); say.classList.add("on"); timer = setTimeout(leave, 1300); }
   function leave() {
     if (leaving || done) return; leaving = true; clearTimeout(timer); $("#figName").textContent = "The Evingo unit";
+    fly.style.opacity = "1"; list.classList.add("off"); say.classList.remove("on"); film.pause(); go(film, [{ opacity: 0 }], rolling ? 90 : 1);
     const st = $("#morph").parentElement.getBoundingClientRect(), r = fly.getBoundingClientRect();
     const seen = st.width && st.top < innerHeight * .92, k = Math.min(st.width, st.height) * .86 * UNIT_FIG / r.width;
     const dx = st.left + st.width / 2 - (r.left + r.width / 2), dy = st.top + st.height / 2 - (r.top + r.height / 2);
     go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
-    go(halo, [{ opacity: 0 }], 500); go(say, [{ opacity: 0 }], 350); go(skipB, [{ opacity: 0 }], 250);
+    go(skipB, [{ opacity: 0 }], 250);
     const move = go(fly, [{ transform: "none" }, { transform: seen ? "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + k.toFixed(4) + ")" : "translateY(-24px) scale(.94)" }], 1050, 0, GLIDE);
     /* the page settles in underneath, one piece after another */
     [$("#nav"), $(".hero .spec"), $("#h1"), $(".hero .lede"), $(".hero .ctas")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 26 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: 200 + i * 80, easing: OUT, fill: "backwards" }); });
-    setTimeout(() => handoffResolve(true), seen ? 720 : 300);
+    setTimeout(() => handoffResolve(true), seen ? 720 : 300); /* particles take over as it lands */
     go(fly, [{ opacity: 1 }, { opacity: 0 }], 520, seen ? 960 : 250).finished.then(finish, finish);
   }
-  /* skipping never cuts: the rest of the opening just runs faster */
-  const skip = () => { if (leaving || done) return; clearTimeout(timer); opening.forEach(a => { a.playbackRate = 5; }); timer = setTimeout(leave, 180); };
+  /* skipping never cuts: the film fades to the closed unit, which then glides in as usual */
+  const skip = () => { if (leaving || done || timer) return; go(film, [{ opacity: 0 }], 220); go(fly, [{ opacity: 0 }, { opacity: 1 }], 220); list.classList.add("off"); timer = setTimeout(leave, 200); };
   $("#introSkip").addEventListener("click", skip); intro.addEventListener("click", skip);
   ["wheel", "touchmove", "keydown"].forEach(n => addEventListener(n, skip, { passive: true, once: true }));
-  const ready = Promise.all([dark, ring, lit].map(i => i.decode()));
-  Promise.race([ready.then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 2500))]).then(ok => { if (done) return; if (ok) { play(); return; } leaving = true; go(bg, [{ opacity: 1 }, { opacity: 0 }], 500).finished.then(finish, finish); });
+  const gaveUp = new Promise(r => setTimeout(() => r(false), 3200));
+  const type = film.canPlayType('video/webm; codecs="vp9"') ? "webm" : "mp4";
+  const loaded = new Promise(r => { film.addEventListener("canplaythrough", () => r(true), { once: true }); film.addEventListener("error", () => r(false), { once: true }); });
+  film.preload = "auto"; film.src = "img/unit/open." + type; film.load();
+  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {})]).then(([ok]) => { if (done || leaving || timer) return; if (!ok) { plain(); return; } film.play().then(play, plain); });
   setTimeout(finish, 9000);
 })();
 
@@ -415,8 +424,10 @@ const UNIT = (function () {
     { id: "lid", part: "lid", up: 228, across: 0, tag: ["A", 77, 17] },
     { id: "screws", part: "lid", up: 242, across: 0 }
   ];
+  /* the lid leaves first and every other part follows a beat later */
+  const LAG = { ring: .1, cool: .19, cpu: .28, ssd: .36, ata: .45 };
   let ly = [], lastSep = 0;
-  const api = { mob: false, set(sep) { lastSep = sep; scene.style.setProperty("--tag", clamp((sep - .55) / .3, 0, 1).toFixed(2)); ly.forEach((el, i) => { const p = PARTS[i]; el.style.transform = "translate3d(" + (p.across * sep / VW * 100).toFixed(2) + "%," + (-p.up * sep / VH * 100).toFixed(2) + "%,0)"; }); } };
+  const api = { mob: false, set(sep) { lastSep = sep; scene.style.setProperty("--tag", clamp((sep - .55) / .3, 0, 1).toFixed(2)); ly.forEach((el, i) => { const p = PARTS[i], u = clamp((sep - (LAG[p.part] || 0)) / .55, 0, 1), k = 1 - Math.pow(1 - u, 3); el.style.transform = "translate3d(" + (p.across * k / VW * 100).toFixed(2) + "%," + (-p.up * k / VH * 100).toFixed(2) + "%,0)"; }); } };
   function focus(part) { scene.classList.toggle("focus", !!part); ly.forEach((el, i) => el.classList.toggle("hl", PARTS[i].part === part)); }
   function build() {
     scene.innerHTML = PARTS.map(p => '<div class="ly"><img src="img/unit/' + p.id + '.webp" alt="" width="1072" height="904" decoding="async" draggable="false">' + (p.tag ? '<i style="left:' + p.tag[1] + "%;top:" + p.tag[2] + '%">' + p.tag[0] + "</i>" : "") + "</div>").join("");
@@ -658,8 +669,8 @@ function onScroll() {
   renderCaptions(p0);
   fills.forEach(f => f.classList.toggle("on", p3 >= parseFloat(f.dataset.at)));
   if (UNIT) {
-    if (ur) { if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", ep > .08 + i * .095)); } }
-    else if (!UNIT.mob) { UNIT.set(.85); UNIT.mob = true; }
+    if (ur) { if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", sep > .1 + i * .085)); } }
+    else if (!UNIT.mob) { UNIT.set(1); UNIT.mob = true; }
   }
 }
 addEventListener("scroll", () => { if (!sPend) { sPend = true; requestAnimationFrame(onScroll); } }, { passive: true });
