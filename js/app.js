@@ -184,7 +184,7 @@ function setMenu(open) {
   if (!open) menuT = setTimeout(() => { if (!document.body.classList.contains("menu-open")) drawer.hidden = true; }, 800);
   document.body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.textContent = open ? "Close" : "Menu";
   drawer.setAttribute("aria-hidden", String(!open)); if (lenis) (open ? lenis.stop() : lenis.start());
-  drawer.inert = !open; $("#main").inert = open; $(".foot").inert = open;
+  drawer.inert = !open; $("#main").inert = open; $(".foot").inert = open; if (MBAR) MBAR.el.inert = open || !MBAR.on;
   if (open) menuT = setTimeout(() => { const a = $("a", drawer); if (a) a.focus({ preventScroll: true }); }, 400);
 }
 menuBtn.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
@@ -347,7 +347,9 @@ dwShow(0);
 })();
 
 /* ---------- Scroll-driven bits: read everything first, then write ---------- */
-const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#heroUnit"), heroLit = $("#heroLit");
+const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#heroUnit"), joinSec = $("#join");
+/* the phones-only "Book a pilot" bar: shown once the hero has gone, hidden again near the sign-up form */
+const MBAR_MQ = matchMedia("(max-width:640px)"), MBAR = $("#mbar") ? { el: $("#mbar"), on: false } : null;
 let sPend = false, lastHero = -1;
 /* The hero unit floats free, and it has somewhere to go. On a big screen it is lifted out of the page (fixed) at exactly
    the spot the layout gives it. Scrolling carries it, in one eased arc, into the landing spot in the black "Meet the box"
@@ -401,8 +403,10 @@ function onScroll() {
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
   computeStages(vh);
   const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
+  const joinR = MBAR ? joinSec.getBoundingClientRect() : null;
   FEAT.render(vh); /* measures before anything below writes to the page, so no layout is forced mid-frame */
   nav.classList.toggle("solid", sy > 40);
+  if (MBAR) { const on = MBAR_MQ.matches && heroR.bottom < 0 && joinR.top > vh * .6; if (on !== MBAR.on) { MBAR.on = on; MBAR.el.classList.toggle("show", on); MBAR.el.inert = !on; } }
   renderHero(heroR, vh); /* keeps running past the hero, so the travelling unit always finishes fading out */
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
