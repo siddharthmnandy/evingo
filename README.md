@@ -18,7 +18,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
-| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `shot-*` for the close-ups |
+| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `shot-*` for the close-ups. Files ending in `-s` are the smaller versions phones load |
 | `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
 | `favicon.svg`, `og.png` | Tab icon and link preview image |
 | `robots.txt`, `sitemap.xml` | Search engine files |
@@ -32,11 +32,16 @@ Every sign-up is sent two ways when the visitor presses send:
 
 ## Look
 
-Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and the next colour rises as the bars of a voice waveform (`.seam`). Colours are the variables at the top of `style.css`.
+Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and the next colour rises as the bars of a voice waveform (`.seam`), which follow the 22 vent slots in the unit's lid. The phone in the call test has three renders (ringing, quiet, missed calls) that switch in step with the log. Colours are the variables at the top of `style.css`.
+
+## Screen sizes
+
+- Sections only pin while you scroll on windows at least 981 px wide and 640 px tall (`PIN` in `js/app.js` and the matching media query in `style.css`). Anything smaller scrolls normally, so nothing can be cut off.
+- Every render comes in two sizes and the browser picks one. Phones and slower machines get the lighter intro film (`open-s.*`), and visitors on a slow connection or data saver skip the film and see the closed unit instead.
 
 ## Team photo
 
-The founders section shows a render of the unit on a desk until there's a photo. Add the image to this repo (for example `team.jpg`) and set `TEAM_PHOTO: "team.jpg"` in `CONFIG` at the top of `js/app.js`.
+The founders section shows the unit on a workbench with its parts laid out until there's a photo. Add the image to this repo (for example `team.jpg`) and set `TEAM_PHOTO: "team.jpg"` in `CONFIG` at the top of `js/app.js`.
 
 ## Security
 

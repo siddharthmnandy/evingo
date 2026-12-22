@@ -21,6 +21,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const ROOT = document.documentElement;
 const REDUCED = ROOT.classList.contains("reduced");
+/* sections only pin on windows wide and tall enough to show all of their content (matches style.css) */
+const PIN = matchMedia("(min-width:980.02px) and (min-height:639.02px)");
+/* empty stretch under each pinned section, in window heights (padding-bottom in style.css) */
+const REST = .18;
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -79,7 +83,7 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
   const finish = () => {
     if (done) return; done = true;
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
-    document.body.classList.remove("locked"); if (intro) intro.remove(); gArmed = true; introResolve();
+    document.body.classList.remove("locked"); if (intro) intro.remove(); const u = $("#heroUnit"); if (u) u.style.opacity = ""; gArmed = true; introResolve();
   };
   if (!intro || REDUCED || ROOT.classList.contains("no-intro") || !intro.animate) { finish(); return; }
   document.body.classList.add("locked");
@@ -87,11 +91,11 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
   const SOFT = "cubic-bezier(.45,.05,.35,1)", GLIDE = "cubic-bezier(.6,0,.15,1)", OUT = "cubic-bezier(.2,.7,.2,1)";
   const go = (el, kf, duration, delay, easing) => el.animate(kf, { duration, delay: delay || 0, easing: easing || SOFT, fill: "both" });
   /* seconds into the film: when each part starts to lift, when the list clears, when the closed unit takes over */
-  const LIFTS = [1.18, 1.36, 1.52, 1.68, 1.84, 1.98, 2.12], CLEAR = 3.02, HANDOVER = 3.72;
-  let leaving = false, rolling = false, timer = 0;
+  const LIFTS = [1.18, 1.36, 1.52, 1.68, 1.84, 1.98, 2.12], CLEAR = 2.92, HANDOVER = 3.77;
+  let leaving = false, rolling = false, timer = 0, guard = setTimeout(finish, 9000);
   items.forEach((li, i) => li.style.setProperty("--i", i));
   function roll() {
-    if (leaving || done) return;
+    if (leaving || done || timer) return;
     const t = film.currentTime;
     say.classList.toggle("on", t > .32 && t < .98);
     items.forEach((li, i) => li.classList.toggle("on", t >= LIFTS[i])); list.classList.toggle("off", t >= CLEAR);
@@ -100,41 +104,55 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
   }
   /* video compression shifts the background by a shade, so the backdrop takes its colour from the film itself */
   function matchBlack() { try { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.drawImage(film, 60, 60, 8, 8, 0, 0, 1, 1); const p = x.getImageData(0, 0, 1, 1).data; if (p[3] === 255 && p[0] + p[1] + p[2] < 90) bg.style.background = "rgb(" + p[0] + "," + p[1] + "," + p[2] + ")"; } catch (e) { /* keep the page colour */ } }
-  function play() { if (leaving || done || timer) return; rolling = true; matchBlack(); film.style.opacity = "1"; go(film, [{ opacity: 0 }, { opacity: 1 }], 380); roll(); }
+  function play() { if (leaving || done || timer) return; rolling = true; if (!bg.style.background) matchBlack(); film.style.opacity = "1"; go(film, [{ opacity: 0 }, { opacity: 1 }], 380); roll(); }
   /* no video (blocked, slow or unsupported): the closed unit simply fades up, says hello and moves on */
   function plain() { if (leaving || done || timer) return; go(fly, [{ opacity: 0 }, { opacity: 1 }], 600); say.classList.add("on"); timer = setTimeout(leave, 1300); }
   function leave() {
-    if (leaving || done) return; leaving = true; clearTimeout(timer);
+    if (leaving || done) return; leaving = true; clearTimeout(timer); clearTimeout(guard); guard = setTimeout(finish, 3500);
     fly.style.opacity = "1"; list.classList.add("off"); say.classList.remove("on"); film.pause(); go(film, [{ opacity: 0 }], rolling ? 90 : 1);
-    /* land exactly on the unit in the hero, then swap for it */
-    const hu = $("#heroUnit"), st = hu.getBoundingClientRect(), r = fly.getBoundingClientRect(), k = st.width / r.width;
-    const seen = st.width && st.top < innerHeight * .96, dx = st.left + st.width / 2 - (r.left + r.width / 2), dy = st.top + st.height / 2 - (r.top + r.height / 2);
+    /* land exactly on the unit in the hero, then swap for it; it is laid out at its final size so it arrives sharp */
+    const hu = $("#heroUnit"), st = hu.getBoundingClientRect(), r = fly.getBoundingClientRect(), seen = st.width && st.top < innerHeight * .96;
+    if (seen) { intro.appendChild(fly); fly.classList.add("landing"); fly.style.left = st.left + "px"; fly.style.top = st.top + "px"; fly.style.width = st.width + "px"; }
     go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
     go(skipB, [{ opacity: 0 }], 250);
-    const move = go(fly, [{ transform: "none" }, { transform: seen ? "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + k.toFixed(4) + ")" : "translateY(-24px) scale(.94)" }], 1050, 0, GLIDE);
+    const move = go(fly, seen ? [{ transform: "translate(" + (r.left - st.left).toFixed(2) + "px," + (r.top - st.top).toFixed(2) + "px) scale(" + (r.width / st.width).toFixed(5) + ")" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-24px) scale(.94)" }], 1150, 0, GLIDE);
     /* the page settles in underneath, one piece after another */
     [$("#nav"), $("#h1"), $(".hero .lede"), $(".hero .ctas")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 30 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 260 + i * 90, easing: OUT, fill: "backwards" }); });
-    if (seen) { hu.style.opacity = "0"; move.finished.then(() => { hu.style.opacity = ""; requestAnimationFrame(finish); }, finish); }
+    if (seen) {
+      /* the hero is painted underneath for two frames before the still goes, so nothing can flash */
+      hu.style.opacity = ".001";
+      const ready = Promise.race([Promise.all($$("img", hu).map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 2000))]);
+      Promise.all([move.finished, ready]).then(() => { hu.style.opacity = ""; requestAnimationFrame(() => requestAnimationFrame(finish)); }, finish);
+    }
     else go(fly, [{ opacity: 1 }, { opacity: 0 }], 520, 350).finished.then(finish, finish);
   }
   /* skipping never cuts: the film fades to the closed unit, which then glides in as usual */
   const skip = () => { if (leaving || done || timer) return; go(film, [{ opacity: 0 }], 220); go(fly, [{ opacity: 0 }, { opacity: 1 }], 220); list.classList.add("off"); timer = setTimeout(leave, 200); };
   $("#introSkip").addEventListener("click", skip); intro.addEventListener("click", skip);
-  ["wheel", "touchmove", "keydown"].forEach(n => addEventListener(n, skip, { passive: true, once: true }));
+  /* scrolling skips the intro but must not move the page underneath while the unit is landing */
+  const onScrollTry = e => { if (e.cancelable) e.preventDefault(); skip(); }, TRY = ["wheel", "touchmove"];
+  TRY.forEach(n => addEventListener(n, onScrollTry, { passive: false })); INTRO.then(() => TRY.forEach(n => removeEventListener(n, onScrollTry)));
+  addEventListener("resize", () => { if (leaving) finish(); });
+  const onKey = e => { if (done) { removeEventListener("keydown", onKey); return; } if ([" ", "PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp"].includes(e.key)) e.preventDefault(); skip(); };
+  addEventListener("keydown", onKey);
   const gaveUp = new Promise(r => setTimeout(() => r(false), 3200));
-  const type = film.canPlayType('video/webm; codecs="vp9"') ? "webm" : "mp4";
-  const loaded = new Promise(r => { film.addEventListener("canplaythrough", () => r(true), { once: true }); film.addEventListener("error", () => r(false), { once: true }); });
-  film.preload = "auto"; film.src = "img/unit/open." + type; film.load();
-  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {})]).then(([ok]) => { if (done || leaving || timer) return; if (!ok) { plain(); return; } film.play().then(play, plain); });
-  setTimeout(finish, 9000);
+  /* the sharp film for big or dense screens, a lighter one for phones; H.264 first because nearly every device decodes it in hardware */
+  const NET = NAVI.connection || {}, slow = SAVE || /2g|3g/.test(NET.effectiveType || ""), need = $(".in-set").offsetWidth * Math.min(window.devicePixelRatio || 1, 2);
+  const big = need > 1000 && Math.min(screen.width, screen.height) > 500 && MEM > 2 && CORES > 2 && (NET.downlink || 10) >= 5, type = film.canPlayType('video/mp4; codecs="avc1.64002A"') ? "mp4" : "webm";
+  if (slow) { Promise.race([litImg.decode(), new Promise((_, no) => setTimeout(no, 4000))]).then(plain, () => { if (!leaving && !timer) finish(); }); return; }
+  const loaded = new Promise(r => { film.addEventListener("canplaythrough", () => r(true), { once: true }); film.addEventListener("error", () => r(false), { once: true });
+    /* iPhones only fetch the start of a video until it is told to play */
+    film.addEventListener("suspend", () => { if (film.readyState < 4 && !done && !leaving && !timer) film.play().then(() => r(true), () => r(false)); }, { once: true }); });
+  film.preload = "auto"; film.muted = true; film.src = "img/unit/open" + (big ? "" : "-s") + "." + type; film.load();
+  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {})]).then(([ok]) => { if (done || leaving || timer) return; if (!ok) { plain(); return; } matchBlack(); film.play().then(play, plain); });
 })();
 
 /* ---------- Smooth scroll on capable devices ---------- */
 let lenis = null;
 function lenisRaf(t) { if (lenis) lenis.raf(t); }
-addEventListener("load", () => { if (Q.smooth && window.Lenis) { lenis = new window.Lenis({ lerp: .09 }); addLoop(lenisRaf); } });
+addEventListener("load", () => INTRO.then(() => { if (Q.smooth && window.Lenis) { lenis = new window.Lenis({ lerp: .09 }); addLoop(lenisRaf); } }));
 TIER_CBS.push(() => { if (!Q.smooth && lenis) { delLoop(lenisRaf); lenis.destroy(); lenis = null; } });
-function goTo(sel) { const el = $(sel); if (!el) return; if (lenis) lenis.scrollTo(el, { duration: 1.3 }); else el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" }); }
+function goTo(sel) { const el = $(sel); if (!el) return; const h = $("h1,h2", el) || el; h.tabIndex = -1; h.focus({ preventScroll: true }); if (lenis) lenis.scrollTo(el, { duration: 1.3 }); else el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" }); }
 
 /* ---------- Layered drawer menu ---------- */
 const menuBtn = $("#menuBtn"), drawer = $("#drawer");
@@ -145,7 +163,8 @@ function setMenu(open) {
   if (!open) menuT = setTimeout(() => { if (!document.body.classList.contains("menu-open")) drawer.hidden = true; }, 800);
   document.body.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", String(open)); menuBtn.textContent = open ? "Close" : "Menu";
   drawer.setAttribute("aria-hidden", String(!open)); if (lenis) (open ? lenis.stop() : lenis.start());
-  if (open) setTimeout(() => { const a = $("a", drawer); if (a) a.focus({ preventScroll: true }); }, 400);
+  drawer.inert = !open; $("#main").inert = open; $(".foot").inert = open;
+  if (open) menuT = setTimeout(() => { const a = $("a", drawer); if (a) a.focus({ preventScroll: true }); }, 400);
 }
 menuBtn.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
 addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menu-open")) { setMenu(false); menuBtn.focus(); } });
@@ -157,16 +176,17 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
 }));
 
 /* ---------- The phone test: ten calls ring one after another as you scroll ---------- */
-const callCount = $("#callCount"), odo = $("#odo"), calls = $$("#calls li"), callsKey = $("#callsKey"), probSec = $("#problem");
+const callCount = $("#callCount"), odo = $("#odo"), calls = $$("#calls li"), phoneShot = $("#phoneShot"), callsKey = $("#callsKey"), probSec = $("#problem");
 const ANSWERED = new Set([1, 6]), SEG = .085, START = .06;
 let lastLog = "";
 function renderProblem(r, vh) {
-  const wide = innerWidth > 980;
-  const p = wide ? clamp((vh * .35 - r.top) / (r.height - vh * .75), 0, 1) : clamp((vh * .75 - r.top) / (r.height * .8), 0, 1);
+  const wide = PIN.matches;
+  const p = wide ? clamp((vh * .35 - r.top) / (r.height - vh * (.75 + REST)), 0, 1) : clamp((vh * .75 - r.top) / (r.height * .8), 0, 1);
   const k = (p - START) / SEG, done = clamp(Math.floor(k + .3), 0, 10), cur = Math.floor(k);
   const ringing = cur >= 0 && cur < 10 && k - cur < .7 ? cur : -1;
   const key = done + "," + ringing + "," + (p > .97);
   if (key === lastLog) return; lastLog = key;
+  phoneShot.className = "phone-shot " + (ringing >= 0 ? "ring" : done >= 10 ? "missed" : "idle");
   let missed = 0;
   calls.forEach((c, i) => {
     const st = c.lastChild;
@@ -184,11 +204,13 @@ function renderProblem(r, vh) {
 const callSec = $("#call"), mpanes = $$(".mpane"), monTrace = $("#monTrace"), monState = $("#monState");
 let STAGE = [0, 0, 0], MONP = 0, lastMon = "";
 function computeStages(vh) {
-  if (innerWidth > 980 && innerHeight > 520) {
-    const r = callSec.getBoundingClientRect(), P = clamp(-r.top / (r.height - vh) * 1.02, 0, 1);
+  if (PIN.matches) {
+    const r = callSec.getBoundingClientRect(), P = clamp(-r.top / (r.height - vh * (1 + REST)) * 1.02, 0, 1);
     STAGE = [0, 1, 2].map(i => clamp(P * 3.15 - i * 1.05, 0, 1)); MONP = P; return;
   }
-  STAGE = mpanes.map(p => { const r = p.getBoundingClientRect(); return clamp((vh * .85 - r.top) / (r.height * .9), 0, 1); });
+  const R = mpanes.map(p => p.getBoundingClientRect());
+  /* panes that share a row take turns from left to right */
+  STAGE = R.map(r => { const row = R.filter(o => Math.abs(o.top - r.top) < 4); return clamp((vh * .85 - r.top) / (r.height * .9) * row.length - row.indexOf(r), 0, 1); });
   MONP = (STAGE[0] + STAGE[1] + STAGE[2]) / 3;
 }
 const stageP = i => STAGE[i];
@@ -276,8 +298,11 @@ const UNIT = (function () {
   const api = { mob: false, set(sep) { lastSep = sep; scene.style.setProperty("--tag", clamp((sep - .55) / .3, 0, 1).toFixed(2)); ly.forEach((el, i) => { const p = PARTS[i], u = clamp((sep - (LAG[p.part] || 0)) / .55, 0, 1), k = 1 - Math.pow(1 - u, 3); el.style.transform = "translate3d(" + (p.across * k / VW * 100).toFixed(2) + "%," + (-p.up * k / VH * 100).toFixed(2) + "%,0)"; }); } };
   function focus(part) { scene.classList.toggle("focus", !!part); ly.forEach((el, i) => el.classList.toggle("hl", PARTS[i].part === part)); }
   function build() {
-    scene.innerHTML = PARTS.map(p => '<div class="ly"><img src="img/unit/' + p.id + '.webp" alt="" width="1072" height="904" decoding="async" draggable="false">' + (p.tag ? '<i style="left:' + p.tag[1] + "%;top:" + p.tag[2] + '%">' + p.tag[0] + "</i>" : "") + "</div>").join("");
+    scene.innerHTML = PARTS.map(p => '<div class="ly"><img src="img/unit/' + p.id + '-s.webp" srcset="img/unit/' + p.id + '-s.webp 900w, img/unit/' + p.id + '.webp 1800w" sizes="(max-width:640px) 60vw, (max-width:980px) 72vw, min(48vw,60vh)" alt="" width="1800" height="1518" decoding="async" draggable="false">' + (p.tag ? '<i style="left:' + p.tag[1] + "%;top:" + p.tag[2] + '%">' + p.tag[0] + "</i>" : "") + "</div>").join("");
     ly = $$(".ly", scene);
+    /* every part appears together, never a half-loaded unit */
+    const shown = () => { ly.forEach(el => { el.style.opacity = ""; }); }; ly.forEach(el => { el.style.opacity = "0"; });
+    Promise.race([Promise.all($$("img", scene).map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 6000))]).then(shown);
     $$("#parts li").forEach(li => { li.addEventListener("pointerenter", () => focus(li.dataset.l)); li.addEventListener("pointerleave", () => focus("")); });
     api.set(lastSep);
   }
@@ -294,13 +319,12 @@ const partsLi = $$("#parts li");
   pick(caps[0]);
 })();
 
-/* ---------- Progress track, pilot steps and the $750 count (play once when visible) ---------- */
+/* ---------- Progress track and pilot steps (play once when visible) ---------- */
 function once(el, fn, th) { if (!el) return; const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: th || .4 }); o.observe(el); }
-once($("#track"), () => { $("#track ol").style.setProperty("--fill", "41%"); });
+once($("#track"), () => { $("#track").classList.add("go"); $("#track ol").style.setProperty("--fill", "41%"); });
 once($("#steps"), () => { $("#steps").style.setProperty("--s", "1"); });
-once($("#cnt"), () => { const el = $("#cnt"), t0 = performance.now(); (function s(t) { const k = clamp((t - t0) / 1400, 0, 1); el.textContent = String(Math.round(ease(k) * 750)); if (k < 1) requestAnimationFrame(s); })(t0); }, .6);
 
-/* A real team photo replaces the desk render once CONFIG.TEAM_PHOTO is set */
+/* A real team photo replaces the workbench render once CONFIG.TEAM_PHOTO is set */
 if (CONFIG.TEAM_PHOTO) { const t = $("#teamShot"), was = t.src; t.onerror = () => { t.onerror = null; t.src = was; }; t.src = CONFIG.TEAM_PHOTO; t.alt = "Siddharth Nandy and Gurangad Singh, the founders of Evingo"; }
 
 /* ---------- Reveal: things are uncovered in one hard wipe as they arrive ---------- */
@@ -323,14 +347,16 @@ if (!REDUCED) {
   all.forEach((s, i) => {
     const n = all[i + 1]; if (!n || s.classList.contains("paper") === n.classList.contains("paper")) return;
     const d = document.createElement("div"); d.className = "seam"; d.setAttribute("aria-hidden", "true"); d.style.setProperty("--next", n.classList.contains("paper") ? "#F2F4F4" : "#0D1012");
-    d.innerHTML = "<i></i>".repeat(VOICE.length); s.appendChild(d); SEAMS.push({ s, bars: Array.from(d.children), last: -1 });
+    d.innerHTML = "<i></i>".repeat(VOICE.length); s.appendChild(d);
+    /* every change of colour is a different moment of the same voice */
+    const k = SEAMS.length, cut = k * 5 % VOICE.length, v = VOICE.slice(cut).concat(VOICE.slice(0, cut)).map(x => x / 54); if (k % 2) v.reverse();
+    SEAMS.push({ s, v, bars: Array.from(d.children), last: -1 });
   });
-  SEAMS.voice = VOICE.map(v => v / 54);
 }
-function drawSeams(vh) {
-  SEAMS.map(S => S.s.getBoundingClientRect().bottom).forEach((b, i) => {
-    const S = SEAMS[i], p = clamp((vh * .88 - b) / (vh * .6), 0, 1), k = Math.round(p * 400); if (k === S.last) return; S.last = k;
-    S.bars.forEach((el, n) => { el.style.transform = "scaleY(" + (p <= 0 ? 0 : Math.pow(p, 3.1 - 2.5 * SEAMS.voice[n])).toFixed(4) + ")"; });
+function drawSeams(vh, bottoms) {
+  bottoms.forEach((b, i) => {
+    const S = SEAMS[i], p = clamp((vh * .88 - b) / (vh * .6), 0, 1), k = Math.round(p * 400); if (k === S.last) return; S.last = k; S.bars[0].parentNode.classList.toggle("live", p > 0 && p < 1);
+    S.bars.forEach((el, n) => { const y = p <= 0 ? 0 : Math.pow(p, 3.1 - 2.5 * S.v[n]); el.style.transform = "scale(" + (.42 + .6 * clamp((y - .45) / .55, 0, 1)).toFixed(4) + "," + y.toFixed(4) + ")"; });
   });
 }
 
@@ -339,29 +365,30 @@ const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#he
 let sPend = false, lastHero = -1;
 /* leaving the hero, the camera pushes in and the studio lights go down until only the ring is left */
 function renderHero(r, vh) {
-  const p = clamp(-r.top / (vh * .8), 0, 1), k = Math.round(p * 250); if (k === lastHero) return; lastHero = k;
-  heroLit.style.opacity = (1 - clamp(p * 1.7, 0, 1)).toFixed(3);
+  const p = clamp(-r.top / (vh * .8), 0, 1), k = Math.round(p * 250); if (k === lastHero) return; lastHero = k; heroUnit.classList.toggle("dim", p > .05);
+  heroLit.style.opacity = (1 - clamp(p * 1.3, 0, .74)).toFixed(3);
   heroUnit.style.transform = REDUCED || innerWidth <= 980 ? "" : "translate3d(0," + (p * vh * .16).toFixed(1) + "px,0) scale(" + (1 + p * .16).toFixed(4) + ")";
 }
 function onScroll() {
   sPend = false;
-  const vh = innerHeight, wide = innerWidth > 980, sy = scrollY;
+  const vh = innerHeight, wide = PIN.matches, sy = scrollY;
   computeStages(vh);
-  const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide ? unitSec.getBoundingClientRect() : null;
+  const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
+  const seamB = SEAMS.map(S => S.s.getBoundingClientRect().bottom);
   nav.classList.toggle("solid", sy > 40);
   if (heroR.bottom > 0) renderHero(heroR, vh);
-  drawSeams(vh);
+  drawSeams(vh, seamB);
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
   renderCaptions(p0);
   fills.forEach(f => f.classList.toggle("on", p3 >= parseFloat(f.dataset.at)));
   if (UNIT) {
-    if (ur) { if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", sep > .1 + i * .085)); } }
-    else if (!UNIT.mob) { UNIT.set(1); UNIT.mob = true; }
+    if (ur) { UNIT.mob = false; if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh * (1 + REST)), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", sep > .1 + i * .085)); } }
+    else if (!UNIT.mob) { UNIT.set(1); UNIT.mob = true; partsLi.forEach(c => c.classList.add("on")); }
   }
 }
 addEventListener("scroll", () => { if (!sPend) { sPend = true; requestAnimationFrame(onScroll); } }, { passive: true });
-addEventListener("resize", onScroll); onScroll();
+addEventListener("resize", () => { lastHero = -1; onScroll(); }); onScroll();
 
 /* ============================================================
    Sign-up: a short conversation with Eva.
@@ -374,7 +401,7 @@ const LIMITS = Object.freeze({ name: 80, business: 120, city: 60, email: 120, ph
 const MODES = Object.freeze(["pilot", "wait", "investor"]);
 const TYPES = Object.freeze(Array.from(form.querySelectorAll('input[name="type"]')).map(i => i.value));
 const INTERESTS = Object.freeze(Array.from(form.querySelectorAll('input[name="interest"]')).map(i => i.value));
-let MODE = "pilot", idx = 0, firstTouch = 0;
+let MODE = "pilot", idx = 0, firstTouch = 0, advT = 0, byPointer = false;
 
 /* Strip control, zero-width and bidirectional characters; fold look-alike Unicode forms (NFKC). */
 const INVISIBLE = /[\u0000-\u001F\u007F-\u009F­​-‏‪-‮⁠-⁯﻿]/g;
@@ -415,10 +442,10 @@ function show(i, focus) {
   $("#progBar").style.transform = "scaleX(" + (idx / (n - 1)).toFixed(3) + ")"; backB.disabled = idx === 0;
   nextB.textContent = idx === n - 1 ? { pilot: "Request my pilot", wait: "Join the waitlist", investor: "Send to the founders" }[MODE] : "Next";
   EVA_TALK = true; clearTimeout(show.t); show.t = setTimeout(() => { EVA_TALK = false; }, 900);
-  if (focus) { const s = stepEl(k), f = $("input:not([type=radio]),input[type=radio]:checked", s) || $("input", s); if (f) setTimeout(() => f.focus({ preventScroll: true }), 60); }
+  if (focus) { const s = stepEl(k), f = $("input:not([type=radio]),input[type=radio]:checked", s) || $("input", s); if (f) setTimeout(() => { f.focus({ preventScroll: true }); s.scrollIntoView({ block: "nearest" }); }, 60); }
 }
 function setMode(m) { if (MODES.indexOf(m) === -1) return; MODE = m; const r = form.querySelector('input[name="mode"][value="' + m + '"]'); if (r) r.checked = true; setTicket(); }
-function presetMode(m) { setMode(m); if (idx === 0) show(1, false); }
+function presetMode(m) { const k = seq()[idx]; setMode(m); show(Math.max(1, seq().indexOf(k)), false); }
 const CHECK = {
   mode: () => (val("mode") ? "" : "Pick one to continue."),
   name: () => (val("name").length >= 2 ? "" : "Please tell me your name."),
@@ -432,15 +459,20 @@ const CHECK = {
 function answerText(k) { return k === "mode" ? { pilot: "I run a clinic", wait: "Keep me posted", investor: "I'm an investor or partner" }[MODE] : k === "contact" ? val("email") : k === "consent" ? "Yes" : val(k); }
 function logPair(k) { const q = $("legend", stepEl(k)).textContent; logEl.insertAdjacentHTML("beforeend", "<p>" + esc(q) + '</p><p class="a">' + esc(answerText(k)) + "</p>"); while (logEl.children.length > 4) logEl.removeChild(logEl.firstChild); }
 function next() {
-  const k = seq()[idx], e = CHECK[k](); if (!firstTouch) firstTouch = performance.now();
-  $$("input.line", stepEl(k)).forEach(i => i.setAttribute("aria-invalid", e ? "true" : "false")); errLine.textContent = e; if (e) return;
+  clearTimeout(advT);
+  const k = seq()[idx], s = stepEl(k), e = CHECK[k](); if (!firstTouch) firstTouch = performance.now();
+  const bad = !e ? null : k === "contact" ? $(okEmail(val("email")) ? "#f-phone" : "#f-email") : $("input", s);
+  $$("input", s).forEach(i => { if (i.type !== "radio") i.setAttribute("aria-invalid", String(i === bad)); if (i === bad) i.setAttribute("aria-describedby", "stepErr"); else i.removeAttribute("aria-describedby"); });
+  errLine.textContent = e; if (e) { bad.focus(); return; }
   if (k === "mode") setMode(val("mode"));
   if (idx === seq().length - 1) { submit(); return; }
   logPair(k); show(idx + 1, true);
 }
 form.addEventListener("submit", ev => { ev.preventDefault(); next(); });
 backB.addEventListener("click", () => { show(idx - 1, true); for (let j = 0; j < 2 && logEl.lastChild; j++) logEl.removeChild(logEl.lastChild); });
-form.addEventListener("change", e => { if (e.target.type === "radio") { if (e.target.name === "mode") setMode(e.target.value); setTicket(); setTimeout(next, 260); } });
+/* a tap moves on by itself; with a keyboard you can arrow through the choices and press Enter or Next */
+form.addEventListener("pointerdown", () => { byPointer = true; }); form.addEventListener("keydown", () => { byPointer = false; });
+form.addEventListener("change", e => { if (e.target.type === "radio") { if (e.target.name === "mode") setMode(e.target.value); setTicket(); clearTimeout(advT); if (byPointer) advT = setTimeout(next, 260); } });
 form.addEventListener("input", () => { if (!firstTouch) firstTouch = performance.now(); setTicket(); if (errLine.textContent) errLine.textContent = ""; });
 const cell = s => (/^[=+\-@\t\r]/.test(s) ? "'" + s : s);
 function withTimeout(ms) { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, done: () => clearTimeout(t) }; }
@@ -471,7 +503,7 @@ function done() {
   form.hidden = true; const s = $("#success"); s.hidden = false; ticket.classList.add("is-sent");
   $("#sTitle").textContent = { pilot: "Thanks, we'll be in touch soon", wait: "You're on the waitlist", investor: "Thanks, the founders will reach out" }[MODE];
   $("#sText").textContent = { pilot: "We'll email you to set up a quick call about a pilot at your clinic.", wait: "We'll email you with updates and early access as Evingo develops.", investor: "Siddharth and Gurangad will email you to set up a conversation." }[MODE];
-  s.focus({ preventScroll: true });
+  s.focus({ preventScroll: true }); s.scrollIntoView({ block: "nearest" });
 }
 /* The contact address is assembled at runtime so it isn't sitting in the page for scrapers. */
 (function () { const a = $("#mailLink"); if (!a) return; const addr = CONFIG.EMAIL_TARGET.indexOf("@") > 0 ? CONFIG.EMAIL_TARGET : ""; if (addr) { a.href = "mailto:" + addr + "?subject=" + encodeURIComponent("Evingo"); a.textContent = addr; } })();
