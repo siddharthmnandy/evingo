@@ -450,51 +450,29 @@ function renderCaptions(p) {
 })();
 const fills = $$(".intake .fill");
 
-/* ---------- The unit: realistic exploded drawing, generated as isometric SVG when you get close ---------- */
+/* ---------- The unit: a studio render of every part, stacked so scrolling lifts the box apart ----------
+   Each file in img/unit/ is one part on a transparent background, all framed the same way (268 x 226 units).
+   Drawn back to front; up and across are how far a part travels when the unit is fully open. */
 const UNIT = (function () {
   const scene = $("#scene"); if (!scene) return null;
-  let ly = [], lastSep = 0; const RAISE = [0, 26, 58, 96, 150], HMM = 218;
-  const api = { mob: false, set(sep) { lastSep = sep; ly.forEach(l => { const i = +l.dataset.i; l.style.transform = "translate3d(0," + (-RAISE[i] * sep / HMM * 100).toFixed(2) + "%,0)"; }); } };
+  const VW = 268, VH = 226, PARTS = [
+    { id: "base", part: "base", up: 0, across: 0 },
+    { id: "ssd", part: "ssd", up: 36, across: 38, tag: ["E", 76, 48] },
+    { id: "ata", part: "ata", up: 52, across: -10, tag: ["F", 10, 51] },
+    { id: "cpu", part: "cpu", up: 100, across: 0, tag: ["D", 88, 47] },
+    { id: "cool", part: "cool", up: 140, across: 12, tag: ["C", 86, 38] },
+    { id: "ring", part: "ring", up: 176, across: -52, tag: ["B", 35, 51] },
+    { id: "front", part: "base", up: 0, across: 0, tag: ["G", 93, 85] },
+    { id: "lid", part: "lid", up: 228, across: 0, tag: ["A", 77, 17] },
+    { id: "screws", part: "lid", up: 242, across: 0 }
+  ];
+  let ly = [], lastSep = 0;
+  const api = { mob: false, set(sep) { lastSep = sep; scene.style.setProperty("--tag", clamp((sep - .55) / .3, 0, 1).toFixed(2)); ly.forEach((el, i) => { const p = PARTS[i]; el.style.transform = "translate3d(" + (p.across * sep / VW * 100).toFixed(2) + "%," + (-p.up * sep / VH * 100).toFixed(2) + "%,0)"; }); } };
+  function focus(part) { scene.classList.toggle("focus", !!part); ly.forEach((el, i) => el.classList.toggle("hl", PARTS[i].part === part)); }
   function build() {
-    const C = .866, S = .5, f2 = n => (+n).toFixed(2);
-    const P = (x, y, z) => f2((x - y) * C) + "," + f2((x + y) * S - z);
-    const poly = (pts, fill, st) => '<polygon points="' + pts.map(p => P(p[0], p[1], p[2])).join(" ") + '" fill="' + fill + '"' + (st ? ' stroke="' + st + '" stroke-width=".35" stroke-linejoin="round"' : "") + "/>";
-    const box = (x, y, z, w, d, h, c, st) => poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], c[1], st) + poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], c[2], st) + poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], c[0], st);
-    const topM = (x, y, z) => "matrix(" + C + "," + S + "," + (-C) + "," + S + "," + f2((x - y) * C) + "," + f2((x + y) * S - z) + ")";
-    const yM = (x, Y, z) => "matrix(" + C + "," + S + ",0,-1," + f2((x - Y) * C) + "," + f2((x + Y) * S - z) + ")";
-    const xM = (X, y, z) => "matrix(" + (-C) + "," + S + ",0,-1," + f2((X - y) * C) + "," + f2((X + y) * S - z) + ")";
-    const GR = ["#C9D0D4", "#7E888E", "#5F686E"], LID = ["#DDE2E5", "#8E979C", "#6E777C"], PCB = ["#145A51", "#0A322D", "#0E4139"], BLK = ["#1F2126", "#0E0F12", "#16181C"], MET = ["#DCE0E5", "#9AA0A7", "#BCC1C8"], PLA = ["#EEEAE2", "#B9B4AA", "#D2CDC3"], HS = ["#363A42", "#1A1C21", "#25282E"], CAP = ["#2B2F36", "#121418", "#1C1F24"], BR = ["#D9B45A", "#8E7230", "#B3913F"];
-    const VB = "-134 -60 268 218", svg = (inner, i) => '<svg class="ly" data-i="' + i + '" viewBox="' + VB + '" aria-hidden="true" focusable="false">' + inner + "</svg>";
-    let base = poly([[0, 0, 0], [150, 0, 0], [150, 150, 0], [0, 150, 0]], "#0B0C0E") + poly([[3, 3, 3], [147, 3, 3], [147, 147, 3], [3, 147, 3]], "#1A1C21") + poly([[3, 3, 3], [3, 147, 3], [3, 147, 42], [3, 3, 42]], "#2C3037") + poly([[3, 3, 3], [147, 3, 3], [147, 3, 42], [3, 3, 42]], "#262930");
-    [[12, 12], [138, 12], [12, 138], [138, 138], [30, 18], [122, 18], [30, 92], [122, 92]].forEach(([x, y]) => { base += box(x - 2.5, y - 2.5, 3, 5, 5, 6, BR); });
-    base += '<g transform="' + topM(0, 0, 42) + '"><path fill-rule="evenodd" d="M0 0H150V150H0Z M3 3V147H147V3Z" fill="' + GR[0] + '"/></g>';
-    let front = poly([[150, 0, 0], [150, 150, 0], [150, 150, 42], [150, 0, 42]], GR[1]) + poly([[0, 150, 0], [150, 150, 0], [150, 150, 42], [0, 150, 42]], GR[2]);
-    front += '<g transform="' + yM(0, 150, 0) + '"><rect x="18" y="9" width="10" height="4" rx="2" fill="#07080A"/><rect x="38" y="7" width="17" height="14" fill="#07080A"/><rect x="40" y="9" width="13" height="9" fill="#2A2D34"/><rect x="62" y="8" width="12" height="10" fill="#07080A"/><rect x="78" y="8" width="12" height="10" fill="#07080A"/><circle cx="104" cy="12" r="1.1" fill="#07080A"/><circle cx="138" cy="34" r="1.3" fill="#7FD8E3"/></g>';
-    front += '<g transform="' + xM(150, 0, 0) + '">' + Array.from({ length: 10 }, (_, i) => '<rect x="' + (20 + i * 11) + '" y="26" width="6" height="2" rx="1" fill="#101114"/>').join("") + "</g>";
-    let ata = "", z4 = 9; const zt = z4 + 1.6;
-    ata += box(18, 88, z4, 112, 58, 1.6, PCB, "#05201c") + box(40, 104, zt, 13, 13, 1.4, BLK) + box(58, 104, zt, 9, 7, 1.2, BLK) + box(88, 98, zt, 12, 10, 7, BLK) + box(104, 98, zt, 12, 10, 7, BLK) + box(74, 118, zt, 8, 6, 3, CAP);
-    [[28, 100], [32, 100], [28, 106], [96, 114], [100, 114], [110, 114], [114, 120]].forEach(([x, y]) => { ata += box(x, y, zt, 2.4, 2.4, 3.4, CAP); });
-    ata += box(18, 138, zt, 10, 8, 3.5, MET) + box(38, 126, zt, 17, 20, 13, MET) + box(62, 130, zt, 12, 16, 10, PLA) + box(78, 130, zt, 12, 16, 10, PLA);
-    ata += '<g transform="' + yM(38, 146, zt) + '"><rect x="3" y="2" width="11" height="8" fill="#1a1c21"/></g><g transform="' + yM(62, 146, zt) + '"><rect x="2.5" y="2" width="7" height="6" fill="#2a2d34"/></g><g transform="' + yM(78, 146, zt) + '"><rect x="2.5" y="2" width="7" height="6" fill="#2a2d34"/></g>';
-    let ssd = "", z3 = 7;
-    ssd += box(40, 44, z3, 80, 22, .8, ["#10201E", "#060d0c", "#0b1715"]) + box(40, 44, z3 + .8, 4, 22, .2, BR) + box(48, 48, z3 + .8, 9, 9, 1.1, BLK) + box(62, 47, z3 + .8, 14, 13, 1.2, BLK) + box(80, 47, z3 + .8, 14, 13, 1.2, BLK) + box(98, 49, z3 + .8, 9, 9, 1.1, BLK) + box(60, 45.5, z3 + 2.1, 52, 19, .05, ["#F2F3F5", "#C9CDD3", "#DFE4E6"]);
-    let cpu = "", z2 = 12; const zc = z2 + 1.6;
-    cpu += box(22, 8, z2, 100, 79, 1.6, PCB, "#05201c") + box(26, 74, zc, 52, 6, 8.5, BLK);
-    cpu += box(108, 12, zc, 14, 15, 15, MET) + box(108, 32, zc, 14, 16, 13, MET) + box(108, 52, zc, 14, 15, 15, MET) + box(112, 70, zc, 10, 9, 6, BLK);
-    cpu += '<g transform="' + xM(122, 12, zc) + '"><rect x="2" y="3" width="11" height="3" fill="#005E6B"/><rect x="2" y="9" width="11" height="3" fill="#005E6B"/></g><g transform="' + xM(122, 52, zc) + '"><rect x="2" y="3" width="11" height="3" fill="#005E6B"/><rect x="2" y="9" width="11" height="3" fill="#005E6B"/></g>';
-    cpu += box(34, 18, zc, 70, 45, 1.2, ["#0E3A34", "#062320", "#0A2E29"]);
-    const zh = zc + 1.2; cpu += box(38, 20, zh, 62, 41, 3, HS); for (let i = 0; i < 10; i++) cpu += box(39 + i * 6.4, 20, zh + 3, 1.3, 41, 15, HS);
-    const zf = zh + 18; cpu += box(49, 20.5, zf, 40, 40, 7, ["#16181C", "#0B0C0E", "#111316"]);
-    let blades = ""; for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; blades += '<path d="M0 0 C' + f2(Math.cos(a) * 8) + " " + f2(Math.sin(a) * 8) + " " + f2(Math.cos(a + .6) * 16) + " " + f2(Math.sin(a + .6) * 16) + " " + f2(Math.cos(a + .9) * 17) + " " + f2(Math.sin(a + .9) * 17) + '" stroke="#2E3138" stroke-width="3" fill="none" stroke-linecap="round"/>'; }
-    cpu += '<g transform="' + topM(49, 20.5, zf + 7) + '"><circle cx="20" cy="20" r="18" fill="#07080A"/><g transform="translate(20 20)">' + blades + '<circle r="6" fill="#1D2025"/></g></g>';
-    let lid = "", z1 = 42;
-    lid += box(0, 0, z1, 150, 150, 4, LID);
-    let vents = ""; for (let r = 0; r < 7; r++) for (let c = 0; c < 3; c++) vents += '<rect x="' + (46 + c * 20) + '" y="' + (22 + r * 6) + '" width="16" height="2.4" rx="1.2" fill="#15171B"/>';
-    let screws = ""; [[8, 8], [142, 8], [8, 142], [142, 142]].forEach(([x, y]) => { screws += '<circle cx="' + x + '" cy="' + y + '" r="2.8" fill="#2A2D34"/><circle cx="' + x + '" cy="' + y + '" r="1.4" fill="#16181C"/>'; });
-    lid += '<g transform="' + topM(0, 0, z1 + 4) + '">' + vents + screws + '<circle cx="112" cy="112" r="14" fill="none" stroke="#01A3B8" stroke-width="3.4"/><circle cx="112" cy="112" r="10" fill="#2E3239"/></g>';
-    scene.innerHTML = svg(base, 0) + svg(ssd, 1) + svg(ata, 2) + svg(cpu, 3) + svg(front, 0) + svg(lid, 4);
-    ly = $$("svg.ly", scene);
-    $$("#parts li").forEach(li => { const i = li.dataset.l, hit = $$('svg.ly[data-i="' + i + '"]', scene); li.addEventListener("pointerenter", () => hit.forEach(h => h.classList.add("hl"))); li.addEventListener("pointerleave", () => hit.forEach(h => h.classList.remove("hl"))); });
+    scene.innerHTML = PARTS.map(p => '<div class="ly"><img src="img/unit/' + p.id + '.webp" alt="" width="1072" height="904" decoding="async" draggable="false">' + (p.tag ? '<i style="left:' + p.tag[1] + "%;top:" + p.tag[2] + '%">' + p.tag[0] + "</i>" : "") + "</div>").join("");
+    ly = $$(".ly", scene);
+    $$("#parts li").forEach(li => { li.addEventListener("pointerenter", () => focus(li.dataset.l)); li.addEventListener("pointerleave", () => focus("")); });
     api.set(lastSep);
   }
   lazy(scene, build, "1500px 0px");
@@ -638,10 +616,7 @@ $$(".dw-list a").forEach(a => { const i = +a.dataset.pv; a.addEventListener("poi
 dwShow(0);
 
 /* ---------- Live readouts: Regina time, scroll position, current section ---------- */
-const clockA = $("#clock"), clockB = $("#heroClock"), clockC = $("#dwClock"), secName = $("#secName"), scrollPct = $("#scrollPct"), rulerMark = $("#rulerMark"), stack = $(".stack");
-const CLOCK = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Regina", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }); } catch (e) { return null; } })();
-function tickClock() { if (document.hidden || !CLOCK) return; const t = CLOCK.format(new Date()); clockA.textContent = "Regina " + t; clockB.textContent = "Regina " + t; clockC.textContent = t.slice(0, 5); }
-tickClock(); setInterval(tickClock, 1000);
+const secName = $("#secName"), scrollPct = $("#scrollPct"), rulerMark = $("#rulerMark"), stack = $(".stack");
 let lastPct = "", lastName = "";
 
 
@@ -734,7 +709,7 @@ function onScroll() {
   renderCaptions(p0);
   fills.forEach(f => f.classList.toggle("on", p3 >= parseFloat(f.dataset.at)));
   if (UNIT) {
-    if (ur) { if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", ep > .08 + i * .13)); } }
+    if (ur) { if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", ep > .08 + i * .095)); } }
     else if (!UNIT.mob) { UNIT.set(.85); UNIT.mob = true; }
   }
 }
