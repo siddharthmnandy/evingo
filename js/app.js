@@ -80,6 +80,17 @@ let EVA_TALK = false;
 let introResolve; const INTRO = new Promise(r => { introResolve = r; });
 (function () {
   const intro = $("#intro"); let done = false;
+  /* The page comes in gently. Pieces that never overlap the unit settle first; the headline, which sits over the unit,
+     rises in line by line (blur to sharp) only once the unit has landed, so nothing ever pops in front of it. */
+  const EASE_IN = "cubic-bezier(.2,.7,.2,1)";
+  const rise = (el, delay, dist, duration, blur) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + dist + "px)", filter: blur ? "blur(10px)" : "blur(0px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration, delay, easing: EASE_IN, fill: "backwards" }); };
+  const settleRest = d0 => [$("#nav"), $(".hx-peek"), $(".hx-facts"), $(".hx-cta")].forEach((el, i) => rise(el, d0 + i * 110, i ? 24 : 0, 800));
+  const revealHero = d0 => {
+    rise($(".hx-kicker"), d0, 14, 800);
+    $$("#h1 > span").forEach((s, i) => rise(s, d0 + 120 + i * 140, 34, 1100, true));
+    rise($(".hero .lede"), d0 + 600, 20, 900); rise($(".hero .ctas"), d0 + 720, 20, 900);
+  };
+  /* (without the intro, the same reveal runs from style.css on the very first frame: html.no-intro) */
   const finish = () => {
     if (done) return; done = true;
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
@@ -121,8 +132,8 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
       go(intro, [{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: "inset(" + Math.max(0, hr.top).toFixed(1) + "px " + (innerWidth - hr.right).toFixed(1) + "px " + Math.max(0, innerHeight - hr.bottom).toFixed(1) + "px " + hr.left.toFixed(1) + "px round " + rad + "px)" }], 1150, 0, GLIDE); }
     go(skipB, [{ opacity: 0 }], 250);
     const move = go(fly, seen ? [{ transform: "translate(" + (r.left - st.left).toFixed(2) + "px," + (r.top - st.top).toFixed(2) + "px) scale(" + (r.width / st.width).toFixed(5) + ")" }, { transform: endT && endT !== "none" ? endT : "none" }] : [{ transform: "none" }, { transform: "translateY(-24px) scale(.94)" }], 1150, 0, GLIDE);
-    /* the page settles in underneath, one piece after another */
-    [$("#nav"), $("#h1"), $(".hx-card"), $(".hx-media"), $(".hero .lede"), $(".hx-facts"), $(".hero .ctas"), $(".hx-cta")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 30 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 260 + i * 90, easing: OUT, fill: "backwards" }); });
+    /* the page settles in underneath: the pieces clear of the unit while it lands, the headline once it has landed */
+    settleRest(260); revealHero(seen ? 1080 : 420);
     if (seen) {
       /* the hero is painted underneath for two frames before the still goes, so nothing can flash */
       hu.style.opacity = ".001";
@@ -475,7 +486,8 @@ heroLayout();
 addEventListener("resize", () => { heroLayout(); onScroll(); });
 /* a little life: the unit leans toward the pointer */
 if (FINE && !REDUCED) addEventListener("pointermove", e => { if (scrollY > innerHeight) return; const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; huPar.style.transform = "translate3d(" + (x * 18).toFixed(1) + "px," + (y * 12).toFixed(1) + "px,0) rotate(" + (x * 2).toFixed(2) + "deg)"; }, { passive: true });
-INTRO.then(() => hero.classList.add("alive"));
+/* the float (and the notes) start once the page has arrived: after the intro, or after the first-frame reveal */
+INTRO.then(() => setTimeout(() => hero.classList.add("alive"), ROOT.classList.contains("no-intro") && !REDUCED ? 1150 : 0));
 function onScroll() {
   sPend = false;
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
