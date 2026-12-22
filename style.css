@@ -110,26 +110,17 @@ html:not(.js) .stamp,.reduced .stamp{opacity:1;transform:none}
 .hud .rr{right:var(--pad)}
 .menu-open .hud{opacity:0}
 
-/* intro: the logo builds itself out of pixels, rings, then dissolves into the page */
-.intro{position:fixed;inset:0;z-index:400;background:var(--navy);color:#fff;--eh:40vh}
-.intro.open{background:transparent}
-#introCv{position:absolute;inset:0;width:100%;height:100%}
-.intro::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(0,0,0,.22) 3px 4px)}
-.intro.open::after{opacity:0;transition:opacity .2s}
-.intro-top{position:absolute;left:var(--pad);right:var(--pad);top:26px;display:flex;justify-content:space-between;border-top:1px solid rgba(242,243,245,.85);padding-top:12px;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.08em;font-variant-numeric:tabular-nums}
-.intro-top::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px 24px);opacity:.5}
-#introState{color:var(--pink)}
-.intro-name{position:absolute;left:0;right:0;top:calc(44% + var(--eh) / 2 + clamp(18px,3vh,34px));text-align:center;opacity:0;transition:opacity .4s}
-.intro-name.on{opacity:1}
-.intro-name b{display:block;font-size:clamp(20px,2.4vw,34px);font-weight:300;letter-spacing:.55em;padding-left:.55em;font-variant-numeric:tabular-nums}
-.intro-name span{display:block;margin-top:10px;font-size:12px;font-weight:600;letter-spacing:.34em;padding-left:.34em;text-transform:uppercase;color:#8D929B}
-.intro-bot{position:absolute;left:var(--pad);bottom:28px;display:flex;align-items:center;gap:14px;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.08em;font-variant-numeric:tabular-nums}
-.intro-bot .bar{width:clamp(90px,12vw,160px);height:8px;background:repeating-linear-gradient(90deg,#24272E 0 8px,transparent 8px 11px)}
-.intro-bot .bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--pink) 0 8px,transparent 8px 11px);transform:scaleX(0);transform-origin:0 50%}
-.intro button{position:absolute;right:var(--pad);bottom:24px;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:4px}
-.intro.open .intro-top,.intro.open .intro-name,.intro.open .intro-bot,.intro.open button{opacity:0;transition:opacity .2s}
+/* intro: the unit sits in the dark, its ring lights up as a call comes in, then it glides into the page */
+.intro{position:fixed;inset:0;z-index:400;color:#fff;overflow:hidden}
+.in-bg{position:absolute;inset:0;background:var(--navy)}
+.in-fly{position:absolute;left:50%;top:46%;width:min(74vw,calc(62svh*1200/780),860px);aspect-ratio:1200/780;translate:-50% -50%;will-change:transform,opacity}
+.in-dolly{position:absolute;inset:0;transform-origin:53.5% 41.1%;will-change:transform}
+.in-dolly img{position:absolute;inset:0;width:100%;height:100%;opacity:0;will-change:opacity}
+.in-halo{position:absolute;left:53.5%;top:41.1%;width:120%;aspect-ratio:1.7;translate:-50% -50%;background:radial-gradient(closest-side,rgba(1,163,184,.34),rgba(1,163,184,.1) 45%,transparent);opacity:0}
+.in-say{position:absolute;left:0;right:0;top:calc(46% + min(74vw*.65,62svh,559px)/2 + 26px);margin:0;text-align:center;font-size:clamp(22px,2.2vw,32px);font-weight:500;letter-spacing:-.01em;color:var(--white);opacity:0}
+.intro button{position:absolute;right:var(--pad);bottom:24px;padding:10px 0;font-size:14px;font-weight:600;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
 html:not(.js) .intro{display:none}
-.reduced .intro{display:none}
+.reduced .intro,.no-intro .intro{display:none}
 
 /* nav */
 .nav{position:fixed;top:0;left:0;right:0;z-index:120;display:flex;align-items:center;justify-content:space-between;padding:14px var(--pad);pointer-events:none;color:var(--navy);transition:color .3s,background-color .3s;--chev:#01A3B8}

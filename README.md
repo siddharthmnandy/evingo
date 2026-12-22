@@ -18,7 +18,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
-| `img/unit/` | Studio renders of each part of the unit, stacked and separated on scroll by `UNIT` in `js/app.js` |
+| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, and `on-*.webp` for the intro |
 | `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
 | `favicon.svg`, `og.png` | Tab icon and link preview image |
 | `robots.txt`, `sitemap.xml` | Search engine files |

@@ -82,119 +82,58 @@ let EVA_TALK = false;
   }, TIER >= 2 ? 125 : 250);
 })();
 
-/* ---------- Intro: the logo assembles from pixels, rings, then dissolves into the page ---------- */
+/* ---------- Intro: lights on ----------
+   The unit sits in the dark, its ring swells twice like a phone ringing, Eva answers and the lights come up.
+   One slow camera move runs through all of it, then the unit glides into the hero frame and becomes the particle drawing. */
 let introResolve; const INTRO = new Promise(r => { introResolve = r; });
+let handoffResolve; const HANDOFF = new Promise(r => { handoffResolve = r; });
 const FONTS_READY = (document.fonts && document.fonts.ready) ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
+const UNIT_FIG = .84; /* width of the unit in the particle frame, as a share of the frame's drawing size */
 (function () {
-  const intro = $("#intro"); if (!intro) { introResolve(); return; }
-  let seen = false; try { seen = sessionStorage.getItem("evingo-intro") === "1"; } catch (e) { /* private mode */ }
-  let done = false, raf = 0;
-  document.body.classList.add("locked");
+  const intro = $("#intro"); let done = false;
   const finish = () => {
-    if (done) return; done = true; cancelAnimationFrame(raf);
+    if (done) return; done = true;
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
-    document.body.classList.remove("locked"); intro.remove(); gArmed = true; introResolve();
+    document.body.classList.remove("locked"); if (intro) intro.remove(); gArmed = true; handoffResolve(false); introResolve();
   };
-  if (REDUCED) { FONTS_READY.then(finish); return; }
-  const cv = $("#introCv"), ctx = cv.getContext("2d"), tEl = $("#introT"), pctEl = $("#introPct"), bar = $("#introBar"), state = $("#introState"), nameBox = $(".intro-name"), nameEl = $("#introName"), tagEl = $("#introTag");
-  const SP = seen ? 1.9 : 1, T_PULSE = 1.0, T_OPEN = 1.95, T_END = 2.8;
-  const INK = "#0E0F12", WHITE = "#F2F3F5", TEAL = "#01A3B8", AQUA = "#47C9D9";
-  let W, H, D, cell, cells = [], tiles = [], cx, cy, tileS, maxD, EX0 = 0, EX1 = 0;
-  function layout() {
-    D = Math.min(window.devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
-    cv.width = W * D | 0; cv.height = H * D | 0; ctx.setTransform(D, 0, 0, D, 0, 0);
-    const eh = Math.min(H * .4, W * .52), rows = W < 640 ? 24 : TIER === 0 ? 26 : 32, sc = eh / 480, ew = 456 * sc, cols = Math.round(rows * 456 / 480);
-    cell = eh / rows; intro.style.setProperty("--eh", eh.toFixed(0) + "px");
-    const ox = (W - ew) / 2, oy = H * .44 - eh / 2;
-    const off = document.createElement("canvas"); off.width = cols; off.height = rows;
-    const o = off.getContext("2d", { willReadFrequently: true });
-    o.setTransform(cols / 456, 0, 0, rows / 480, -912 * cols / 456, -693 * rows / 480);
-    o.fillStyle = "#f00"; o.fill(new Path2D(LOGO.g[0][0])); o.fillStyle = "#00f"; o.fill(new Path2D(LOGO.g[1][0]));
-    const d = o.getImageData(0, 0, cols, rows).data; cells = [];
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const k = (y * cols + x) * 4; if (d[k + 3] < 100) continue;
-      const teal = d[k + 2] > d[k], tx = ox + x * cell, ty = oy + y * cell, a = Math.random() * Math.PI * 2, r = Math.max(W, H) * (.55 + Math.random() * .4);
-      const col = teal ? null : "#F2F3F5";
-      cells.push({ col, tx, ty, teal, sx: W / 2 + Math.cos(a) * r, sy: H / 2 + Math.sin(a) * r, dl: (y / rows) * .25 + Math.random() * .3 + (teal ? .2 : 0), bx: 0, by: 0 });
-    }
-    cx = ox + (1300 - 912) * sc; cy = oy + (933 - 693) * sc; EX0 = ox; EX1 = ox + ew;
-    cells.forEach(c => { const dx = c.tx - cx, dy = c.ty - cy, l = Math.hypot(dx, dy) || 1, f = (.6 + Math.random()) * Math.max(W, H) * .9; c.bx = dx / l * f; c.by = dy / l * f; });
-    tileS = W < 640 ? 34 : 52; tiles = []; maxD = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
-    for (let y = 0; y < H; y += tileS) for (let x = 0; x < W; x += tileS) tiles.push({ x, y, t: Math.hypot(x + tileS / 2 - cx, y + tileS / 2 - cy) / maxD * .78 + Math.random() * .2 });
+  if (!intro || REDUCED || ROOT.classList.contains("no-intro") || !intro.animate) { finish(); return; }
+  document.body.classList.add("locked");
+  const fly = $("#inFly"), dolly = $("#inDolly"), bg = $("#inBg"), say = $("#inSay"), skipB = $("#introSkip"), halo = $("#inHalo"), [dark, ring, lit] = $$("img", dolly);
+  const SOFT = "cubic-bezier(.45,.05,.35,1)", GLIDE = "cubic-bezier(.6,0,.15,1)", OUT = "cubic-bezier(.2,.7,.2,1)";
+  const go = (el, kf, duration, delay, easing) => el.animate(kf, { duration, delay: delay || 0, easing: easing || SOFT, fill: "both" });
+  let opening = [], leaving = false, timer = 0;
+  function play() {
+    /* light: a ring, a breath, a ring that stays on */
+    const swell = [{ opacity: 0, easing: SOFT }, { opacity: 1, offset: .36, easing: SOFT }, { opacity: .3, offset: .62, easing: SOFT }, { opacity: 1 }];
+    opening = [
+      go(dark, [{ opacity: 0 }, { opacity: 1 }], 420),
+      go(ring, swell, 950, 150, "linear"), go(halo, swell, 950, 150, "linear"),
+      go(say, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], 450, 1000, OUT),
+      go(lit, [{ opacity: 0 }, { opacity: 1 }], 750, 950),
+      go(dolly, [{ transform: "scale(1.55)" }, { transform: "scale(1)" }], 2300, 0, "cubic-bezier(.35,0,.2,1)")
+    ];
+    timer = setTimeout(leave, 1900);
   }
-  layout(); addEventListener("resize", () => { if (!done) layout(); });
-  const easeOut = x => 1 - Math.pow(1 - x, 3), easeIn = x => x * x * x;
-  let t0 = 0, skipAt = -1, named = false, answered = false, lastPct = -1;
-  function ringAt(r, alpha) {
-    if (r <= 0 || alpha <= 0) return;
-    ctx.globalAlpha = alpha; ctx.fillStyle = TEAL;
-    const n = Math.max(12, Math.round(2 * Math.PI * r / cell)), seen2 = new Set();
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2, gx = Math.round((cx + Math.cos(a) * r) / cell), gy = Math.round((cy + Math.sin(a) * r) / cell), key = gx + "," + gy;
-      if (seen2.has(key)) continue; seen2.add(key); ctx.fillRect(gx * cell - cell / 2 + 1, gy * cell - cell / 2 + 1, cell - 2, cell - 2);
-    }
-    ctx.globalAlpha = 1;
+  function leave() {
+    if (leaving || done) return; leaving = true; clearTimeout(timer); $("#figName").textContent = "The Evingo unit";
+    const st = $("#morph").parentElement.getBoundingClientRect(), r = fly.getBoundingClientRect();
+    const seen = st.width && st.top < innerHeight * .92, k = Math.min(st.width, st.height) * .86 * UNIT_FIG / r.width;
+    const dx = st.left + st.width / 2 - (r.left + r.width / 2), dy = st.top + st.height / 2 - (r.top + r.height / 2);
+    go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
+    go(halo, [{ opacity: 0 }], 500); go(say, [{ opacity: 0 }], 350); go(skipB, [{ opacity: 0 }], 250);
+    const move = go(fly, [{ transform: "none" }, { transform: seen ? "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + k.toFixed(4) + ")" : "translateY(-24px) scale(.94)" }], 1050, 0, GLIDE);
+    /* the page settles in underneath, one piece after another */
+    [$("#nav"), $(".hero .spec"), $("#h1"), $(".hero .lede"), $(".hero .ctas")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 26 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: 200 + i * 80, easing: OUT, fill: "backwards" }); });
+    setTimeout(() => handoffResolve(true), seen ? 720 : 300);
+    go(fly, [{ opacity: 1 }, { opacity: 0 }], 520, seen ? 960 : 250).finished.then(finish, finish);
   }
-  function frame(now) {
-    if (!t0) t0 = now;
-    let t = (now - t0) / 1000 * SP; if (skipAt >= 0) t = Math.max(t, T_OPEN + (now - skipAt) / 1000 * 1.4);
-    ctx.clearRect(0, 0, W, H);
-    const pct = Math.min(100, Math.round(t / T_OPEN * 100));
-    if (pct !== lastPct) { lastPct = pct; pctEl.textContent = String(pct).padStart(3, "0") + "%"; bar.style.transform = "scaleX(" + (pct / 100) + ")"; }
-    tEl.textContent = "00:0" + Math.min(9, Math.floor(t)) + "." + Math.floor((t % 1) * 10);
-    if (!named && t > .7) { named = true; nameBox.classList.add("on"); scramble(nameEl, "EVINGO", 650); scramble(tagEl, "AI clinic reception", 800); }
-    if (!answered && t > T_PULSE + .65) { answered = true; state.textContent = "Answered"; }
-    const q = t < T_OPEN ? 0 : clamp((t - T_OPEN) / (T_END - T_OPEN), 0, 1);
-    if (q > 0) {
-      intro.classList.add("open");
-      /* the page underneath is uncovered tile by tile, outward from the chevron */
-      ctx.fillStyle = INK;
-      for (const tl of tiles) { if (q < tl.t) ctx.fillRect(tl.x, tl.y, tileS, tileS); }
-      ctx.fillStyle = TEAL;
-      for (const tl of tiles) { if (q >= tl.t && q < tl.t + .07) ctx.fillRect(tl.x + 3, tl.y + 3, tileS - 6, tileS - 6); }
-    } else { ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); }
-    /* logo pixels */
-    const blink = t > T_PULSE && t < T_OPEN && Math.floor((t - T_PULSE) / .16) % 2 === 0;
-    const blast = q > 0 ? easeIn(clamp(q / .55, 0, 1)) : 0, fade = 1 - clamp(q / .5, 0, 1);
-    if (fade > 0) {
-      const s = cell * .84;
-      ctx.globalAlpha = fade;
-      /* heartbeat trace sweeping across at the chevron's height */
-      if (t > .45) {
-        const sw = clamp((t - .45) / 1.1, 0, 1) * W, per = Math.max(260, W * .26), gy0 = Math.round(cy / cell);
-        ctx.fillStyle = TEAL;
-        let prev = 0;
-        for (let gx = 0; gx * cell < sw; gx++) {
-          const x = gx * cell; if (x > EX0 - cell && x < EX1 + cell) { prev = 0; continue; }
-          const u = ((x + per * .4) % per) / per;
-          const h = u > .18 && u < .24 ? 1 : u > .42 && u < .46 ? 6 : u > .46 && u < .5 ? -3 : u > .66 && u < .74 ? 2 : 0;
-          const lo = Math.min(prev, h), hi = Math.max(prev, h);
-          for (let k = lo; k <= hi; k++) ctx.fillRect(x + 1, (gy0 - k) * cell + 1, cell - 2, cell - 2);
-          prev = h;
-        }
-        if (sw < W) { ctx.fillStyle = WHITE; ctx.fillRect(sw - cell + 1, gy0 * cell + 1, cell - 2, cell - 2); }
-      }
-      for (const c of cells) {
-        const k = easeOut(clamp((t - c.dl) / .6, 0, 1)); if (k <= 0) continue;
-        const x = c.sx + (c.tx - c.sx) * k + c.bx * blast, y = c.sy + (c.ty - c.sy) * k + c.by * blast;
-        ctx.fillStyle = c.teal ? (blink ? AQUA : TEAL) : (k < 1 ? WHITE : c.col);
-        ctx.fillRect(x, y, s, s);
-      }
-      /* medical crosses in the corners */
-      ctx.fillStyle = TEAL;
-      const cs = Math.max(6, cell * .7), m = Math.min(W, H) * .07;
-      [[m, H * .22], [W - m, H * .22], [m, H * .78], [W - m, H * .78]].forEach(([x, y]) => { ctx.fillRect(x - cs * 1.5, y - cs / 2, cs * 3, cs); ctx.fillRect(x - cs / 2, y - cs * 1.5, cs, cs * 3); });
-      ctx.globalAlpha = 1;
-      /* ringing: pixel rings ripple out of the chevron */
-      for (const st of [T_PULSE + .2, T_PULSE + .62]) { const u = t - st; if (u > 0 && u < .9) ringAt(cell * 3 + u * Math.max(W, H) * .42, (1 - u / .9) * .9 * fade); }
-    }
-    if (q >= 1) { finish(); return; }
-    raf = requestAnimationFrame(frame);
-  }
-  FONTS_READY.then(() => { if (!done) raf = requestAnimationFrame(frame); });
-  const skip = () => { if (skipAt < 0) skipAt = performance.now(); };
+  /* skipping never cuts: the rest of the opening just runs faster */
+  const skip = () => { if (leaving || done) return; clearTimeout(timer); opening.forEach(a => { a.playbackRate = 5; }); timer = setTimeout(leave, 180); };
   $("#introSkip").addEventListener("click", skip); intro.addEventListener("click", skip);
-  setTimeout(() => { if (!done) finish(); }, 9000);
+  ["wheel", "touchmove", "keydown"].forEach(n => addEventListener(n, skip, { passive: true, once: true }));
+  const ready = Promise.all([dark, ring, lit].map(i => i.decode()));
+  Promise.race([ready.then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 2500))]).then(ok => { if (done) return; if (ok) { play(); return; } leaving = true; go(bg, [{ opacity: 1 }, { opacity: 0 }], 500).finished.then(finish, finish); });
+  setTimeout(finish, 9000);
 })();
 
 /* ---------- Smooth scroll on capable devices ---------- */
@@ -300,11 +239,15 @@ HEADS.forEach(H => headIO.observe(H.el));
     x => { const n = 23; for (let i = 0; i < n; i++) { const u = i / (n - 1), env = Math.sin(Math.PI * u), h = (30 + Math.abs(Math.sin(i * 1.7) + Math.sin(i * .6)) * 90) * env + 14; x.fillStyle = Math.abs(i - 11) < 3 ? TEAL : INK; x.fillRect(24 + i * 16, 210 - h / 2, 9, h); } },
     x => { x.lineJoin = "miter"; x.strokeStyle = INK; x.lineWidth = 14; x.beginPath(); x.moveTo(20, 230); [[110, 230], [110, 205], [140, 205], [140, 230], [175, 230], [175, 90], [205, 90], [205, 300], [235, 300], [235, 230], [290, 230], [290, 190], [330, 190], [330, 230], [400, 230]].forEach(([X, Y]) => x.lineTo(X, Y)); x.stroke();
       x.fillStyle = TEAL; x.fillRect(168, 72, 44, 26); },
-    x => { x.fillStyle = INK; x.beginPath(); x.moveTo(210, 110); x.lineTo(350, 180); x.lineTo(210, 250); x.lineTo(70, 180); x.closePath(); x.fill();
-      x.globalCompositeOperation = "destination-out"; x.beginPath(); x.moveTo(210, 124); x.lineTo(322, 180); x.lineTo(210, 236); x.lineTo(98, 180); x.closePath(); x.fill(); x.globalCompositeOperation = "source-over";
-      x.fillStyle = TEAL; x.beginPath(); x.ellipse(210, 180, 34, 17, 0, 0, 7); x.fill(); x.fillStyle = INK;
-      x.beginPath(); x.moveTo(70, 196); x.lineTo(210, 266); x.lineTo(210, 320); x.lineTo(70, 250); x.closePath(); x.fill();
-      x.beginPath(); x.moveTo(350, 196); x.lineTo(214, 266); x.lineTo(214, 320); x.lineTo(350, 250); x.closePath(); x.fill(); },
+    x => { /* the same view of the unit as the intro render, traced from the 3D model */
+      const U = {lid: [[632,408],[609,416],[581,422],[552,421],[524,415],[19,222],[7,214],[2,202],[8,193],[22,183],[418,9],[436,4],[456,1],[478,2],[498,5],[966,135],[984,144],[995,153],[998,163],[990,172]],low: [[626,635],[605,644],[579,650],[549,649],[524,642],[39,428],[25,419],[21,407],[26,395],[40,384],[422,188],[437,183],[458,181],[479,181],[498,186],[949,333],[967,341],[979,351],[980,362],[973,373]],ring: [[608,291],[594,298],[576,303],[558,306],[537,307],[517,306],[498,303],[479,299],[465,292],[456,285],[449,277],[446,267],[449,258],[456,250],[465,243],[479,237],[496,233],[514,229],[534,229],[553,229],[572,232],[588,237],[602,243],[614,250],[622,257],[623,267],[623,275],[618,284]],slots: [[[401,63],[388,68]],[[428,64],[400,77]],[[442,72],[423,81]],[[474,71],[430,93]],[[510,70],[432,107]],[[519,81],[464,107]],[[562,75],[460,126]],[[598,74],[461,141]],[[595,91],[506,135]],[[629,89],[512,149]],[[664,88],[517,165]],[[665,103],[560,160]],[[668,120],[602,155]],[[703,119],[609,170]],[[738,119],[616,186]],[[738,137],[661,179]],[[744,152],[702,176]],[[774,153],[716,188]],[[783,169],[752,187]],[[800,179],[781,190]],[[826,184],[801,200]],[[843,195],[832,202]]]}, w = S * UNIT_FIG, X0 = (S - w) / 2, Y0 = (S - w * .65) / 2;
+      const path = (p, close) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? "lineTo" : "moveTo"](X0 + a / 1000 * w, Y0 + b / 1000 * w)); if (close) x.closePath(); };
+      const cut = f => { x.globalCompositeOperation = "destination-out"; f(); x.globalCompositeOperation = "source-over"; };
+      x.fillStyle = x.strokeStyle = INK; x.lineCap = "round"; x.lineJoin = "round";
+      U.lid.forEach((p, i) => { const j = (i + 1) % U.lid.length; path([p, U.lid[j], U.low[j], U.low[i]], true); x.fill(); x.lineWidth = 1; x.stroke(); });
+      cut(() => { path(U.lid, true); x.lineWidth = 9; x.stroke(); x.fill(); }); path(U.lid, true); x.fill();
+      cut(() => { x.lineWidth = 5; U.slots.forEach(s => { path(s); x.stroke(); }); path(U.ring, true); x.lineWidth = 17; x.stroke(); });
+      x.strokeStyle = TEAL; path(U.ring, true); x.lineWidth = 9; x.stroke(); },
     x => { x.translate(105, 95); x.scale(.48, .48); x.translate(-912, -693); LOGO.g.forEach(([d, teal]) => { x.fillStyle = teal ? TEAL : INK; x.fill(new Path2D(d)); }); }
   ];
   const RAW = [raw(RAWF[0])];
@@ -317,6 +260,12 @@ HEADS.forEach(H => headIO.observe(H.el));
   for (let k = 1; k < RAWF.length; k++) idle(() => { RAW[k] = raw(RAWF[k]); if (N) SH[k] = toSH(RAW[k]); });
   addEventListener("resize", debounce(size, 150)); TIER_CBS.push(() => { size(); build(); });
   cv.addEventListener("pointerdown", e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; for (let i = 0; i < N; i++) { const dx = X[i] - mx, dy = Y[i] - my, d = Math.sqrt(dx * dx + dy * dy) + 1, f = Math.min(60, 2600 / d) * (.5 + Math.random()); VX[i] += dx / d * f; VY[i] += dy / d * f; } swirl = .6; });
+  /* the intro hands its unit over: particles start in the unit's shape, on the spot */
+  cv.style.opacity = "0";
+  HANDOFF.then(fromIntro => {
+    if (fromIntro) { if (!RAW[3]) RAW[3] = raw(RAWF[3]); if (!SH[3]) SH[3] = toSH(RAW[3]); cur = 3; t0 = 0; swirl = 0; ry = rx = 0; if (figName) figName.textContent = FIGS[3]; const s = Math.min(W, H) * .86; for (let i = 0; i < N; i++) { X[i] = W / 2 + SH[3][i * 4] * s; Y[i] = H / 2 + SH[3][i * 4 + 1] * s; VX[i] = VY[i] = 0; } }
+    cv.style.opacity = ""; if (cv.animate && !REDUCED) cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "ease-in-out" });
+  });
   const pass = (col, test, sz) => { ctx.fillStyle = col; ctx.beginPath(); const h = sz / 2; for (let i = 0; i < N; i++) if (test(i)) ctx.rect(X[i] - h * PR[i], Y[i] - h * PR[i], sz * PR[i], sz * PR[i]); ctx.fill(); };
   const FAR = i => PR[i] < .975, NEAR = i => PR[i] > 1.025, MIDA = i => PR[i] >= .975 && PR[i] <= 1.025 && C[i] <= .5, MIDT = i => PR[i] >= .975 && PR[i] <= 1.025 && C[i] > .5;
   function frame(t) {

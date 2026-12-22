@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5f04af38">
-<script src="js/boot.js?v=8086ca9c"></script>
+<link rel="stylesheet" href="style.css?v=2a015e80">
+<script src="js/boot.js?v=94d122ac"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Evingo","url":"https://siddharthmnandy.github.io/evingo/","logo":"https://siddharthmnandy.github.io/evingo/favicon.svg","description":"AI receptionist for clinics. Patient details stay on a unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]}</script>
 </head>
 <body>
@@ -28,10 +28,14 @@
 </svg>
 
 <div class="intro" id="intro" aria-hidden="true">
-  <canvas id="introCv"></canvas>
-  <div class="intro-top"><span>Evingo</span><span id="introState">Incoming call</span><span id="introT">00:00.0</span></div>
-  <div class="intro-name"><b id="introName">EVINGO</b><span id="introTag">AI clinic reception</span></div>
-  <div class="intro-bot"><span>Connecting</span><span class="bar"><i id="introBar"></i></span><span id="introPct">000%</span></div>
+  <div class="in-bg" id="inBg"></div>
+  <div class="in-fly" id="inFly"><div class="in-dolly" id="inDolly">
+    <div class="in-halo" id="inHalo"></div>
+    <img src="img/unit/on-dark.webp" alt="" width="1200" height="780">
+    <img src="img/unit/on-ring.webp" alt="" width="1200" height="780">
+    <img src="img/unit/on-lit.webp" alt="" width="1200" height="780">
+  </div></div>
+  <p class="in-say" id="inSay">Hi, this is Eva.</p>
   <button id="introSkip" tabindex="-1">Skip</button>
 </div>
 
@@ -324,6 +328,6 @@
   </div>
 </footer>
 <script src="js/lenis.min.js?v=44dcd10f" defer></script>
-<script src="js/app.js?v=9547eb0f" defer></script>
+<script src="js/app.js?v=fdd92408" defer></script>
 </body>
 </html>
