@@ -946,14 +946,18 @@ const TEAMART = (function () {
    while the section sits in the window the shake plays on its own, looping (forwards then backwards, so it has no
    seam); scrolling on, they let go and leave. Scrolling back runs it in reverse. The scrubbed film eases toward its
    frame instead of jumping, the loop and the scrub crossfade, and every frame is drawn on a canvas filled with the
-   section's own paper colour (the films' ground is white, multiplied in). Reduced motion: the still of the clasp. ---------- */
+   section's own paper colour. Each film frame holds the ink drawing on top (white ground, multiplied in) and a
+   highlight matte below it: the light it catches on the cuffs, knuckles and top edges is lifted out of the hatching
+   in white, with a faint wash of the site's teal. Reduced motion: the still of the clasp. ---------- */
 const SHAKE = (function () {
   const host = $("#shake");
   if (!host) return null;
   const canvas = $("canvas", host), ctx = canvas && canvas.getContext("2d");
   const scrub = $(".shake-film", host), loop = $(".shake-loop", host);
   const MID = 63 / 24, END = 112 / 24; /* the scrub film: the hands coming in to the clasp, then letting go and leaving */
-  let ready = false, running = false, paper = "#F2F4F4", buf, bctx;
+  let ready = false, running = false, paper = "#F2F4F4", buf, bctx, tint, tctx;
+  /* teal #19B9CE, as the share of each channel the highlight tint takes away (at 22%) */
+  const TINT = "rgb(" + [25, 185, 206].map((c) => Math.round((255 - c) * 0.22)).join(",") + ")";
   let ts = 0, seeking = false, w = 0, last = 0;
   const ramp = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function build() {
@@ -962,8 +966,12 @@ const SHAKE = (function () {
     if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") paper = bg;
     buf = document.createElement("canvas");
     buf.width = canvas.width;
-    buf.height = canvas.height;
+    buf.height = canvas.height * 2; /* the drawing over its highlight matte, as in the films */
     bctx = buf.getContext("2d");
+    tint = document.createElement("canvas");
+    tint.width = canvas.width;
+    tint.height = canvas.height;
+    tctx = tint.getContext("2d");
     /* both films are fetched once and played from memory, so every seek lands at once, on any server */
     const take = (v) => fetch(v.dataset.src)
       .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("film " + res.status))))
@@ -999,11 +1007,28 @@ const SHAKE = (function () {
       bctx.globalAlpha = w;
       bctx.drawImage(loop, 0, 0, buf.width, buf.height);
     }
+    const W = canvas.width, H = canvas.height;
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(buf, 0, 0);
+    ctx.drawImage(buf, 0, 0, W, H, 0, 0, W, H);
+    /* the light: white lifted through the ink, then a faint teal over the same places */
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(buf, 0, H, W, H, 0, 0, W, H);
+    tctx.globalCompositeOperation = "source-over";
+    tctx.drawImage(buf, 0, H, W, H, 0, 0, W, H);
+    tctx.globalCompositeOperation = "multiply";
+    tctx.fillStyle = TINT;
+    tctx.fillRect(0, 0, W, H);
+    tctx.globalCompositeOperation = "difference";
+    tctx.fillStyle = "#fff";
+    tctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(tint, 0, 0);
   }
   function tick(now) {
     const r = host.getBoundingClientRect(), vh = innerHeight;
