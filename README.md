@@ -2,7 +2,7 @@
 
 The website for Evingo, an AI receptionist for clinics, built in Regina, Saskatchewan.
 
-Eva answers every call, books, cancels and reschedules appointments, and writes up the intake. Patient details stay on a unit inside the clinic.
+Eva answers the calls a clinic's team can't get to and books them in. Patient details stay on a unit inside the clinic.
 
 Live at https://siddharthmnandy.github.io/evingo/
 
@@ -18,7 +18,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
-| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `turn*.mp4` and `turn-0` to `turn-4` for the unit that moves beside the list of what Eva does (five stops, plus the same film backwards), `screw-top` for the section changes, and `shot-*` for the phone and the workbench. Files ending in `-s` are the smaller versions phones load |
+| `img/unit/` | Concept renders of the unit: one file per part for the exploded view and the "What's inside" tile, `open.*` for the intro film, `on-*` for the unit (fully lit, lights down, ring lit), `turn-0` to `turn-2` for the menu previews, and `shot-*` for the phone and the workbench. Files ending in `-s` are the smaller versions phones load |
 | `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
 | `favicon.svg`, `apple-touch-icon.png`, `og.png` | Tab icon, home screen icon and link preview image |
 | `robots.txt`, `sitemap.xml` | Search engine files |
@@ -32,7 +32,9 @@ Every sign-up is sent two ways when the visitor presses send:
 
 ## Look
 
-Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and each one behaves like a layer of the unit: its corner screws turn out, the plate lifts away and the next section is lit underneath (`.lift`, drawn by `drawLifts` in `js/app.js`). The phone in the call test has three renders (ringing, quiet, missed calls) that fade from one to the next as the log runs. Colours are the variables at the top of `style.css`.
+Ink and paper with one accent. Teal is the unit's ring and little else; amber is a phone that is ringing. Every section is a rounded tile on a light grey frame, alternating ink and paper (`.paper`), and a voice waveform runs along each seam between tiles (`.seam`, built in `js/app.js`). The product carries the detail, so the page around it stays plain: no gradients, glows, glass, pulsing dots or fade-ins.
+
+Two pieces of motion are the page's own. The unit floats in the hero and, on wide screens, scrolling carries it into its landing spot in "Meet the box", where its studio lights go down to the ring (`heroLayout` and `renderHero`). The phone test rings ten clinics in turn as you scroll, and "Pull the plug" plays out what happens to calls during an outage. With reduced motion all of it stays still.
 
 ## Screen sizes
 
