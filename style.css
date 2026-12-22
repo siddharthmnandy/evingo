@@ -3401,16 +3401,40 @@ html.travel .meet-slot img {
   }
 }
 
-/* ---------- Investors: the handshake sketch (drawn by js/app.js) ---------- */
+/* ---------- Investors: the handshake, an ink sketch that js/app.js scrubs with the scroll. Each frame is drawn on a
+   canvas filled with the section's own paper colour, so the ground matches it exactly; a long soft fade lets the
+   sleeves grow out of the paper with no edge anywhere. Without script, or with reduced motion: the still. ---------- */
 .shake {
+  position: relative;
   width: 100%;
-  aspect-ratio: 1280 / 600;
+  aspect-ratio: 16 / 9;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, rgba(0, 0, 0, 0.72) 75%, rgba(0, 0, 0, 0.32) 88%, transparent 98%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, rgba(0, 0, 0, 0.72) 75%, rgba(0, 0, 0, 0.32) 88%, transparent 98%);
 }
-.shake svg {
-  display: block;
+.shake-still,
+.shake-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  object-fit: cover;
+}
+.shake-canvas {
+  visibility: hidden;
+}
+.shake.live .shake-canvas {
+  visibility: visible;
+}
+.shake.live .shake-still {
+  visibility: hidden;
+}
+/* the film only feeds the canvas */
+.shake-film {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
 }
 #investors.sec {
   padding-top: clamp(64px, 7vw, 120px);
