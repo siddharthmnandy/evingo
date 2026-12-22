@@ -1079,3 +1079,16 @@ html.js.no-intro:not(.reduced) .hx-journey{animation:heroRise .8s cubic-bezier(.
 .hx-spec dt,.hs-h span,.hx-journey .t{color:#5C646A}
 .vp.pre .vp-path li{opacity:1;transform:none;transition:none}
 @media (max-width:980px){.hx-copy{order:2}.hx-stage{order:3}.hx-peek{order:4;max-width:440px}.hx-spec{order:5}.hx-journey{order:6}}
+/* the unit section is one even dark tile (the middle slab was left over from the old layered design) */
+.unit .pin::before{display:none}
+/* Buttons: they lean a few pixels toward the pointer, and a teal fill starts exactly where the pointer comes in,
+   follows it while it is over the button, and drains out where it leaves (the position comes from js/app.js) */
+.btn,.menu-btn,.plug2{position:relative;overflow:hidden;isolation:isolate;transition:translate .5s cubic-bezier(.2,.8,.2,1),color .35s,border-color .35s}
+.btn::after,.menu-btn::after,.plug2::after{content:"";position:absolute;z-index:-1;left:var(--mx,50%);top:var(--my,50%);width:0;aspect-ratio:1;border-radius:50%;background:var(--on);translate:-50% -50%;transition:width .55s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.btn:hover::after,.menu-btn:hover::after,.plug2:hover::after{width:250%}
+.btn:hover{background:var(--navy);border-color:var(--on);color:#071012}
+.btn.primary:hover,.chat .btn:hover{background:var(--white);border-color:var(--on);color:#071012}
+.menu-btn:hover{background:var(--white);border-color:var(--on);color:#071012}
+.plug2:hover{transform:none;color:#071012}
+.plug2:disabled::after{display:none}
+@media (prefers-reduced-motion:reduce){.btn,.menu-btn,.plug2{transition:color .2s}.btn::after,.menu-btn::after,.plug2::after{transition:none}}

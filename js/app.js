@@ -682,4 +682,13 @@ show(0, false); setTicket();
   INTRO.then(() => setInterval(() => { i = (i + 1) % shots.length; show(); }, 2600));
 })();
 
+/* ---------- Buttons: a few pixels of pull toward the pointer, and the teal fill starts where the pointer comes in,
+   follows it across the button, and drains out where it leaves (style.css draws the fill) ---------- */
+if (FINE && !REDUCED) $$(".btn, .menu-btn, .plug2").forEach(b => {
+  const at = e => { const r = b.getBoundingClientRect(); b.style.setProperty("--mx", (e.clientX - r.left).toFixed(1) + "px"); b.style.setProperty("--my", (e.clientY - r.top).toFixed(1) + "px"); return r; };
+  b.addEventListener("pointerenter", at);
+  b.addEventListener("pointermove", e => { const r = at(e), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; b.style.translate = (x * 10).toFixed(1) + "px " + (y * 7).toFixed(1) + "px"; });
+  b.addEventListener("pointerleave", e => { at(e); b.style.translate = ""; });
+});
+
 
