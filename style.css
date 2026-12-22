@@ -1074,3 +1074,8 @@ html.js.no-intro:not(.reduced) .hx-journey{animation:heroRise .8s cubic-bezier(.
 .ogs-wires{position:absolute;z-index:2;left:-80%;top:0;width:180%;aspect-ratio:180/140;overflow:visible;pointer-events:none}
 .ogs-wires,.ogs-plug{max-width:none}
 @media (max-width:640px){.ogs-unit{width:58%;margin:20px 0 0 34%}.ogs-top{flex-direction:column;align-items:flex-start;gap:6px}.ogs-word{font-size:30px}.ogs-port{font-size:13px}}
+/* Review fixes: on phones and tablets say what this is and offer the action before the pictures; readable small labels;
+   the last fade-in removed; the parts tile kept to a sensible size */
+.hx-spec dt,.hs-h span,.hx-journey .t{color:#5C646A}
+.vp.pre .vp-path li{opacity:1;transform:none;transition:none}
+@media (max-width:980px){.hx-copy{order:2}.hx-stage{order:3}.hx-peek{order:4;max-width:440px}.hx-spec{order:5}.hx-journey{order:6}}
