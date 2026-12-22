@@ -942,69 +942,103 @@ const TEAMART = (function () {
   return { render, get ready() { return ready; } };
 })();
 
-/* ---------- Investors: a firm handshake, drawn as an ink sketch, that plays with the scroll. As the section moves
-   through the window the clip is scrubbed from its empty first frame (the sleeves swing in, the hands lock and pump)
-   to its empty last frame (they let go and leave), forwards going down and backwards going up; it never plays on its
-   own. Reduced motion, or a clip that can't load: the still of the clasp. ---------- */
+/* ---------- Investors: a firm handshake, drawn as an ink sketch. Scrolling brings the hands in until they clasp;
+   while the section sits in the window the shake plays on its own, looping (forwards then backwards, so it has no
+   seam); scrolling on, they let go and leave. Scrolling back runs it in reverse. The scrubbed film eases toward its
+   frame instead of jumping, the loop and the scrub crossfade, and every frame is drawn on a canvas filled with the
+   section's own paper colour (the films' ground is white, multiplied in). Reduced motion: the still of the clasp. ---------- */
 const SHAKE = (function () {
   const host = $("#shake");
   if (!host) return null;
-  const film = $("video", host), canvas = $("canvas", host);
-  const ctx = canvas && canvas.getContext("2d");
-  let ready = false, want = -1, seeking = false, paper = "#F2F4F4";
-  /* the film's ground is white: multiplied onto the paper it becomes exactly the paper */
+  const canvas = $("canvas", host), ctx = canvas && canvas.getContext("2d");
+  const scrub = $(".shake-film", host), loop = $(".shake-loop", host);
+  const MID = 63 / 24, END = 112 / 24; /* the scrub film: the hands coming in to the clasp, then letting go and leaving */
+  let ready = false, running = false, paper = "#F2F4F4", buf, bctx;
+  let ts = 0, seeking = false, w = 0, last = 0;
+  const ramp = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  function build() {
+    if (REDUCED || !ctx || !scrub || !loop) return;
+    const bg = getComputedStyle(host.closest(".paper") || document.body).backgroundColor;
+    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") paper = bg;
+    buf = document.createElement("canvas");
+    buf.width = canvas.width;
+    buf.height = canvas.height;
+    bctx = buf.getContext("2d");
+    /* both films are fetched once and played from memory, so every seek lands at once, on any server */
+    const take = (v) => fetch(v.dataset.src)
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("film " + res.status))))
+      .then((blob) => new Promise((done) => {
+        v.muted = true;
+        v.addEventListener("loadeddata", done, { once: true });
+        v.src = URL.createObjectURL(blob);
+        /* some phones load no frames until a video plays: start it muted and stop it at once */
+        const primed = v.play();
+        if (primed) primed.then(() => v.pause()).catch(() => {});
+      }));
+    Promise.all([take(scrub), take(loop)])
+      .then(() => {
+        scrub.addEventListener("seeked", () => { seeking = false; });
+        ready = true;
+        host.classList.add("live");
+        wake();
+      })
+      .catch(() => {}); /* the still of the clasp stays */
+  }
+  /* where the clip's middle sits in the window (1 at the bottom, 0 at the top) decides the phase */
+  function targets(c) {
+    let tt;
+    if (c > 0.5) tt = ramp((0.95 - c) / 0.27) * (MID - 1 / 24);
+    else tt = MID + ramp((0.3 - c) / 0.26) * (END - MID - 0.05);
+    return { tt, wt: ramp((0.7 - c) / 0.07) * ramp((c - 0.27) / 0.07) };
+  }
   function paint() {
+    bctx.globalCompositeOperation = "source-over";
+    bctx.globalAlpha = 1;
+    bctx.drawImage(scrub, 0, 0, buf.width, buf.height);
+    if (w > 0.004) {
+      bctx.globalAlpha = w;
+      bctx.drawImage(loop, 0, 0, buf.width, buf.height);
+    }
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(film, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(buf, 0, 0);
   }
-  function build() {
-    if (REDUCED || !film || !ctx) return;
-    const bg = getComputedStyle(host.closest(".paper") || document.body).backgroundColor;
-    if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") paper = bg;
-    film.muted = true;
-    /* the whole clip is fetched once and played from memory, so every scroll seek lands at once, on any server */
-    fetch(film.dataset.src)
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("film " + res.status))))
-      .then((blob) => {
-        film.addEventListener("loadeddata", () => {
-          ready = true;
-          paint();
-          host.classList.add("live");
-          render(host.getBoundingClientRect(), innerHeight);
-        }, { once: true });
-        /* one seek at a time: the newest wanted frame is applied when the last seek lands */
-        film.addEventListener("seeked", () => {
-          seeking = false;
-          paint();
-          if (want >= 0 && Math.abs(film.currentTime - want) > 0.02) seek(want);
-        });
-        film.src = URL.createObjectURL(blob);
-        /* some phones load no frames until a video plays: start it muted and stop it at once */
-        const primed = film.play();
-        if (primed) primed.then(() => film.pause()).catch(() => {});
-      })
-      .catch(() => {}); /* the still of the clasp stays */
+  function tick(now) {
+    const r = host.getBoundingClientRect(), vh = innerHeight;
+    if (REDUCED || r.bottom < -vh * 0.2 || r.top > vh * 1.2) {
+      running = false;
+      if (!loop.paused) loop.pause();
+      return;
+    }
+    const dt = last ? Math.min(now - last, 100) : 16.7;
+    last = now;
+    const { tt, wt } = targets((r.top + r.height / 2) / vh);
+    const k = 1 - Math.pow(0.8, dt / 16.7); /* ease, the same at any frame rate */
+    ts += (tt - ts) * k;
+    w += (wt - w) * k;
+    if (Math.abs(wt - w) < 0.002) w = wt;
+    if (!seeking && Math.abs(ts - scrub.currentTime) > 1 / 60) {
+      seeking = true;
+      scrub.currentTime = ts;
+    }
+    if (w > 0.004 && loop.paused) {
+      loop.currentTime = 0; /* the loop starts on the clasp, where the scrub film arrives */
+      const going = loop.play();
+      if (going) going.catch(() => {});
+    } else if (w <= 0.004 && !loop.paused) loop.pause();
+    paint();
+    requestAnimationFrame(tick);
   }
-  function seek(t) {
-    want = t;
-    if (seeking) return;
-    seeking = true;
-    film.currentTime = t;
-  }
-  function render(r, vh) {
-    if (!ready || REDUCED) return;
-    if (r.bottom < -vh * 0.3 || r.top > vh * 1.3) return;
-    /* timed on where the clip's middle sits in the window: empty as it rises into view near the bottom, the hands
-       swing in and lock by the lower third, shake through the middle, and let go and leave near the top */
-    const p = clamp((0.92 - (r.top + r.height / 2) / vh) / 0.8, 0, 1);
-    const t = +(p * (film.duration - 0.05)).toFixed(3);
-    if (Math.abs(t - want) > 0.01) seek(t);
+  function wake() {
+    if (!ready || running || REDUCED) return;
+    running = true;
+    last = 0;
+    requestAnimationFrame(tick);
   }
   lazy(host, build, "900px 0px");
-  return { render, get ready() { return ready; } };
+  return { render: wake, get ready() { return ready; } };
 })();
 
 /* ---------- Menu previews ---------- */

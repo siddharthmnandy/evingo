@@ -3406,8 +3406,9 @@ html.travel .meet-slot img {
    sleeves grow out of the paper with no edge anywhere. Without script, or with reduced motion: the still. ---------- */
 .shake {
   position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
+  width: 128%;
+  margin-inline: -14%;
+  aspect-ratio: 16 / 10;
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, rgba(0, 0, 0, 0.72) 75%, rgba(0, 0, 0, 0.32) 88%, transparent 98%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, rgba(0, 0, 0, 0.72) 75%, rgba(0, 0, 0, 0.32) 88%, transparent 98%);
 }
@@ -3428,8 +3429,9 @@ html.travel .meet-slot img {
 .shake.live .shake-still {
   visibility: hidden;
 }
-/* the film only feeds the canvas */
-.shake-film {
+/* the films only feed the canvas */
+.shake-film,
+.shake-loop {
   position: absolute;
   width: 2px;
   height: 2px;
@@ -3437,12 +3439,23 @@ html.travel .meet-slot img {
   pointer-events: none;
 }
 #investors.sec {
+  overflow-x: clip;
   padding-top: clamp(64px, 7vw, 120px);
   padding-bottom: clamp(64px, 7vw, 120px);
 }
 #investors .why-grid {
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+@media (min-width: 981px) {
+  #investors .why-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+@media (max-width: 980px) {
+  .shake {
+    width: 118%;
+    margin: clamp(8px, 3vw, 24px) -9% 0;
+  }
 }
 #investors .backed {
   gap: 22px;
