@@ -19,7 +19,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=07e1b217">
+<link rel="stylesheet" href="style.css?v=d6548348">
 <script src="js/boot.js?v=94d122ac"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Evingo","url":"https://siddharthmnandy.github.io/evingo/","logo":"https://siddharthmnandy.github.io/evingo/favicon.svg","description":"AI receptionist for clinics. Patient details stay on a unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]}</script>
 </head>
@@ -66,38 +66,54 @@
   <div class="hx wrap">
     <p class="hx-ghost" aria-hidden="true">EVA</p>
     <div class="hx-title">
+      <p class="hx-kicker">AI receptionist <i></i> Built in Regina, Saskatchewan</p>
       <h1 id="h1"><span>The front desk</span> <span>that never</span> <span>misses a <em class="glow">call</em></span></h1>
-      <p class="hx-tag" aria-hidden="true">Evingo<br>AI receptionist</p>
     </div>
-    <div class="hx-img">
-      <div class="hx-float">
-        <div class="hx-land" id="heroUnit" role="img" aria-label="Concept design of the Evingo unit: a close-up of its aluminium lid, with vents cut in the shape of a voice waveform and a glowing ring around the logo">
-          <img id="heroLit" fetchpriority="high" src="img/unit/on-lit-s.webp" srcset="img/unit/on-lit-s.webp 960w, img/unit/on-lit.webp 1712w" sizes="(max-width:980px) 170vw, 90vw" width="1712" height="1112" alt="">
-        </div>
+    <div class="hx-stage" id="heroStage">
+      <div class="hx-halo" aria-hidden="true"></div>
+      <span class="hx-floor" aria-hidden="true"></span>
+      <div class="hx-unit" id="heroUnit" role="img" aria-label="Concept design of the Evingo unit, a small brushed aluminium box with a voice waveform cut into its lid and a glowing ring around the logo">
+        <div class="hu-par"><div class="hu-bob"><img class="hu-lt" id="heroLit" fetchpriority="high" src="img/unit/on-lit-s.webp" srcset="img/unit/on-lit-s.webp 960w, img/unit/on-lit.webp 1712w" sizes="(max-width:980px) 96vw, 56vw" width="1712" height="1112" alt=""><img class="hu-dk" src="img/unit/on-dark-s.webp" srcset="img/unit/on-dark-s.webp 960w, img/unit/on-dark.webp 1712w" sizes="(max-width:980px) 96vw, 56vw" width="1712" height="1112" alt=""><img class="hu-rg" src="img/unit/on-ring-s.webp" srcset="img/unit/on-ring-s.webp 960w, img/unit/on-ring.webp 1712w" sizes="(max-width:980px) 96vw, 56vw" width="1712" height="1112" alt=""></div></div>
       </div>
+      <ul class="hx-notes">
+        <li class="n1"><b>About 1 s</b><span>for Eva to reply</span></li>
+        <li class="n2"><b>Inside your clinic</b><span>where patient details stay</span></li>
+        <li class="n3"><b>Any hour</b><span>evenings, weekends, lunch</span></li>
+      </ul>
       <span class="hu-tag" aria-hidden="true">Concept design</span>
     </div>
-    <button class="hx-media" id="hearEva" type="button" aria-pressed="false" aria-describedby="hearTime">
-      <span class="hm-play" aria-hidden="true"><i></i></span>
-      <span class="hm-body"><b>Hear Eva</b><small id="hearTime">0:30 · a fictional call in her real voice</small><span class="hm-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-    </button>
-    <audio id="hearAudio" preload="none" src="audio/hear-eva.mp3"></audio>
+    <a class="hx-peek" href="#unit" aria-label="What's inside the Evingo unit: see every part">
+      <span class="pk-top"><span>What's inside</span><span class="pk-n" aria-hidden="true">04 parts</span></span>
+      <span class="pk-shots" aria-hidden="true"><img src="img/unit/cpu-s.webp" alt="" loading="lazy" decoding="async"><img src="img/unit/ssd-s.webp" alt="" loading="lazy" decoding="async"><img src="img/unit/ring-s.webp" alt="" loading="lazy" decoding="async"><img src="img/unit/lid-s.webp" alt="" loading="lazy" decoding="async"></span>
+      <ol class="pk-names" aria-hidden="true"><li><b>AI computer</b><span>Runs speech recognition, Eva and her voice</span></li><li><b>Storage</b><span>Call notes and appointments, with patient details encrypted</span></li><li><b>Light ring</b><span>Glows while Eva is on a call</span></li><li><b>Aluminium lid</b><span>Vents cut in the shape of a voice waveform</span></li></ol>
+      <span class="pk-plus" aria-hidden="true">+</span>
+    </a>
     <div class="hx-copy">
       <p class="lede">Evingo is an AI receptionist for clinics. Eva answers the calls your team can't get to, books the appointment and writes up the intake, and patient details stay on a small unit inside your clinic.</p>
       <div class="ctas"><a href="#join" class="btn primary" data-mode="pilot">Book a pilot</a><a href="#join" class="link" data-mode="wait">Join the waitlist instead</a></div>
     </div>
-    <aside class="hx-card" aria-label="Transcript of a fictional call with Eva">
-      <div class="hc-top"><span class="hc-live"><i></i>On a call</span><span id="hcTime">0:00</span></div>
-      <ol class="hc-lines" id="hcLines"><li class="eva" data-s="0.35"><b>Eva</b>Hi, thanks for calling the clinic. I&#x27;m Eva, an AI assistant. How can I help you today?</li><li class="caller" data-s="6.27"><b>Caller</b>Hi, I&#x27;d like to book a check-up. Mornings are best.</li><li class="eva" data-s="8.47"><b>Eva</b>Of course. I have Wednesday at ten thirty, or Friday at nine. Which works better for you?</li><li class="caller" data-s="14.38"><b>Caller</b>Wednesday, please.</li><li class="eva" data-s="15.78"><b>Eva</b>You&#x27;re booked for Wednesday at ten thirty. Let me read your number back: three oh six, five five five, oh one four two. Is that right?</li><li class="caller" data-s="24.45"><b>Caller</b>Yes, that&#x27;s right.</li><li class="eva" data-s="25.85"><b>Eva</b>Perfect. I&#x27;ve saved your details for the front desk. See you Wednesday!</li></ol>
-      <a class="hc-plus" href="#call" aria-label="See how a call works"><span aria-hidden="true">+</span></a>
-    </aside>
     <div class="hx-facts">
       <p class="k">Backed by</p>
       <p>Elevate XP · Enactus Regina</p>
       <p class="muted">Built with guidance from provincial public health, for clinics in Saskatchewan.</p>
     </div>
-    <a class="hx-cta" href="#join" data-mode="pilot"><span>Book a pilot</span><i aria-hidden="true">&#8595;</i></a>
-    <p class="hx-clock" aria-hidden="true">5:01<small>PM</small></p>
+    <a class="hx-cta" href="#meet"><span>Scroll</span><i aria-hidden="true">&#8595;</i></a>
+  </div>
+</section>
+
+<section class="meet" id="meet">
+  <div class="meet-in wrap">
+    <div class="meet-l">
+      <p class="eyebrow">The Evingo unit</p>
+      <h2 class="d2 kin">Meet the box behind the voice</h2>
+    </div>
+    <div class="meet-slot" id="meetSlot" role="img" aria-label="The Evingo unit in the dark, with the ring around its logo glowing teal">
+      <img src="img/unit/on-dark-s.webp" srcset="img/unit/on-dark-s.webp 960w, img/unit/on-dark.webp 1712w" sizes="(max-width:980px) 90vw, 46vw" width="1712" height="1112" alt="" loading="lazy" decoding="async"><img src="img/unit/on-ring-s.webp" srcset="img/unit/on-ring-s.webp 960w, img/unit/on-ring.webp 1712w" sizes="(max-width:980px) 90vw, 46vw" width="1712" height="1112" alt="" loading="lazy" decoding="async">
+    </div>
+    <div class="meet-r">
+      <p>Eva lives here. The listening, the thinking and the speaking all happen inside this unit, right beside your phone.</p>
+      <a class="link" href="#unit">See every part</a>
+    </div>
   </div>
 </section>
 
@@ -266,25 +282,35 @@
 </section>
 
 <section class="sec wrap paper" id="outage">
-  <div class="og-grid">
+  <div class="og2">
     <div class="og-copy">
       <p class="eyebrow">What if it breaks?</p>
       <h2 class="d2 kin">Pull the plug. The phone still gets answered.</h2>
-      <p class="lede">Every system fails sometimes. Here's what happens to your calls when the Evingo unit loses power, loses internet or simply stops.</p>
-      <button class="btn primary plug" id="plugBtn" type="button" aria-pressed="false" aria-controls="ogSteps">Pull the plug</button>
+      <p class="lede">A power cut, the internet going down, or the unit simply stopping. Your patients never hear a dead line.</p>
+      <button class="plug2" id="plugBtn" type="button" aria-pressed="false" aria-controls="ogStage"><span class="pl-ico" aria-hidden="true"><i></i><i></i></span><span class="pl-txt">Pull the plug</span></button>
       <p class="og-note muted">Your clinic chooses which steps it wants. The backup at our office starts with our first pilots.</p>
     </div>
-    <div class="og-panel">
-      <div class="og-head"><span>Evingo unit</span><span class="og-state" id="ogState"><i></i><em>Online</em></span></div>
-      <ol class="og-steps" id="ogSteps">
-        <li><span class="n">1</span><div><b>The unit goes quiet.</b><p>It normally checks in with us every minute.</p></div></li>
-        <li><span class="n">2</span><div><b>Calls take the backup route.</b><p>A backup Eva at our office answers. She can't change your schedule, but she takes a full message.</p></div></li>
-        <li><span class="n">3</span><div><b>If the backup can't answer either,</b><p>your front desk rings for 20 seconds.</p></div></li>
-        <li><span class="n">4</span><div><b>Still no answer?</b><p>The caller reaches your clinic's own voicemail, so messages stay where your staff already look.</p></div></li>
-        <li><span class="n">5</span><div><b>We already know.</b><p>After 3 minutes without a check-in, the Evingo team gets an email and a text, with no patient details in them.</p></div></li>
-        <li class="back"><span class="n">&#10003;</span><div><b>The unit is back.</b><p>Messages the backup took are sent to your unit, encrypted, and deleted from the backup. We get one more text saying all is well.</p></div></li>
-      </ol>
-      <p class="sr" id="ogLive" aria-live="polite"></p>
+    <div class="og-stage" id="ogStage">
+      <div class="ogs-top"><span>Live status</span><span class="ogs-state" id="ogState"><i></i><em>Online</em></span></div>
+      <div class="ogs-unit">
+        <img class="ogs-dk" loading="lazy" decoding="async" src="img/unit/on-dark-s.webp" srcset="img/unit/on-dark-s.webp 960w, img/unit/on-dark.webp 1712w" sizes="(max-width:980px) 70vw, 30vw" width="1712" height="1112" alt=""><img class="ogs-rg" loading="lazy" decoding="async" src="img/unit/on-ring-s.webp" srcset="img/unit/on-ring-s.webp 960w, img/unit/on-ring.webp 1712w" sizes="(max-width:980px) 70vw, 30vw" width="1712" height="1112" alt="">
+        <span class="ogs-cord" aria-hidden="true"><i></i></span>
+      </div>
+      <div class="ogs-track">
+        <ol class="ogs-route" id="ogRoute">
+          <li class="now"><i></i><b>Evingo unit</b><span>Answers on site</span></li>
+          <li><i></i><b>Backup Eva</b><span>At our office, takes a full message</span></li>
+          <li><i></i><b>Front desk</b><span>Rings for 20 seconds</span></li>
+          <li><i></i><b>Clinic voicemail</b><span>Where staff already look</span></li>
+        </ol>
+        <span class="ogs-call" id="ogCall" aria-hidden="true"></span>
+      </div>
+      <div class="ogs-toasts" aria-hidden="true">
+        <div class="toast" id="toastA"><b>Text from Evingo</b><span>The clinic's unit has been quiet for 3 minutes. Calls are on the backup route.</span></div>
+        <div class="toast" id="toastB"><b>Email from Evingo</b><span>The same alert. No patient details, ever.</span></div>
+        <div class="toast ok" id="toastC"><b>Text from Evingo</b><span>Unit back online. Messages synced to it, encrypted, and cleared from the backup.</span></div>
+      </div>
+      <p class="ogs-cap" id="ogLive" aria-live="polite">Everything's normal. Eva answers on the unit inside the clinic.</p>
     </div>
   </div>
 </section>
@@ -409,6 +435,6 @@
   </div>
 </footer>
 <script src="js/lenis.min.js?v=44dcd10f" defer></script>
-<script src="js/app.js?v=3afface2" defer></script>
+<script src="js/app.js?v=721b4538" defer></script>
 </body>
 </html>

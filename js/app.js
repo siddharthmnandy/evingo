@@ -117,7 +117,7 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
     if (seen) { intro.appendChild(fly); fly.classList.add("landing"); fly.style.left = st.left + "px"; fly.style.top = st.top + "px"; fly.style.width = st.width + "px"; }
     go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
     /* the film's black frame closes in to the hero's tile, so the unit is cropped exactly where the page will crop it */
-    if (seen) { const top = $(".hx-img") || $("#top"), hr = top.getBoundingClientRect(), rad = parseFloat(getComputedStyle(top).borderTopLeftRadius) || 0;
+    if (seen) { const top = $("#top"), hr = top.getBoundingClientRect(), rad = parseFloat(getComputedStyle(top).borderTopLeftRadius) || 0;
       go(intro, [{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: "inset(" + Math.max(0, hr.top).toFixed(1) + "px " + (innerWidth - hr.right).toFixed(1) + "px " + Math.max(0, innerHeight - hr.bottom).toFixed(1) + "px " + hr.left.toFixed(1) + "px round " + rad + "px)" }], 1150, 0, GLIDE); }
     go(skipB, [{ opacity: 0 }], 250);
     const move = go(fly, seen ? [{ transform: "translate(" + (r.left - st.left).toFixed(2) + "px," + (r.top - st.top).toFixed(2) + "px) scale(" + (r.width / st.width).toFixed(5) + ")" }, { transform: endT && endT !== "none" ? endT : "none" }] : [{ transform: "none" }, { transform: "translateY(-24px) scale(.94)" }], 1150, 0, GLIDE);
@@ -427,7 +427,7 @@ const TILES = [];
     const seam = document.createElement("div"); seam.className = "seam"; seam.setAttribute("aria-hidden", "true");
     let h = ""; for (let b = 0; b < 72; b++) { const d = Math.abs(b - 35.5) / 36, a = (1 - d * .8) * (.3 + .7 * Math.abs(Math.sin(b * 1.7 + i * 2.3))); h += '<i style="--h:' + Math.max(.12, a).toFixed(2) + ';--d:' + Math.round(d * 36) + '"></i>'; }
     seam.innerHTML = h; s.before(seam); if (seamIO) seamIO.observe(seam);
-    if (!REDUCED) TILES.push({ s, last: -1 });
+    if (!REDUCED && s.id !== "meet") TILES.push({ s, last: -1 }); /* the unit lands in #meet: its tile must not move */
   });
 })();
 function drawTiles(vh, tops) {
@@ -442,15 +442,40 @@ function drawTiles(vh, tops) {
 /* ---------- Scroll-driven bits: read everything first, then write ---------- */
 const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#heroUnit"), heroLit = $("#heroLit");
 let sPend = false, lastHero = -1;
-/* leaving the hero, the camera pushes in and the studio lights go down until only the ring is left */
-const heroFloat = $(".hx-float"), heroTitle = $(".hx-title");
-/* leaving the hero, the close-up drifts down and the headline drifts up, a little */
-function renderHero(r, vh) {
-  const p = clamp(-r.top / (vh * .9), 0, 1), k = Math.round(p * 250); if (k === lastHero) return; lastHero = k;
-  if (REDUCED || !heroFloat) return;
-  heroFloat.style.transform = p ? "translate3d(0," + (p * vh * .12).toFixed(1) + "px,0)" : "";
-  heroTitle.style.transform = p && PIN.matches ? "translate3d(0," + (-p * vh * .06).toFixed(1) + "px,0)" : "";
+/* The hero unit floats free, and it has somewhere to go. On a big screen it is lifted out of the page (fixed) at exactly
+   the spot the layout gives it. Scrolling carries it, in one eased arc, into the landing spot in the black "Meet the box"
+   section below: it straightens, grows or shrinks to fit the spot, and its studio lights go down until only the ring
+   glows. Once there it simply travels with that section, like part of the page. */
+const huLit = $(".hu-lt"), huRing = $(".hu-rg"), huPar = $(".hu-par"), meetSlot = $("#meetSlot");
+const HU = { travel: false, cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, sx: 0, sy: 0, sw: 0, end: 1 };
+function heroLayout() {
+  heroUnit.classList.remove("fixed");
+  heroUnit.style.left = heroUnit.style.top = heroUnit.style.width = heroUnit.style.transform = heroUnit.style.visibility = "";
+  huLit.style.opacity = huRing.style.opacity = ""; /* back to the studio-lit unit until scrolling says otherwise */
+  HU.travel = !REDUCED && PIN.matches && !!meetSlot; ROOT.classList.toggle("travel", HU.travel); lastHero = -1; if (!HU.travel) return;
+  heroUnit.style.transform = "none"; const r = heroUnit.getBoundingClientRect(); heroUnit.style.transform = "";
+  const sY = scrollY, sl = meetSlot.getBoundingClientRect(), slTop = topOf(meetSlot);
+  Object.assign(HU, { left: r.left, top: r.top + sY, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + sY + r.height / 2,
+    sx: sl.left + sl.width / 2, sy: slTop + meetSlot.offsetHeight / 2, sw: sl.width });
+  HU.end = Math.max(1, HU.sy - innerHeight / 2); /* the scroll at which the landing spot sits in the middle of the window */
+  heroUnit.classList.add("fixed"); heroUnit.style.left = HU.left + "px"; heroUnit.style.top = HU.top + "px"; heroUnit.style.width = HU.w + "px";
 }
+function renderHero(r, vh) {
+  const sy = scrollY, p = clamp(sy / (hero.offsetHeight || vh), 0, 1), t = clamp(sy / (HU.travel ? HU.end : vh), 0, 1);
+  const k = Math.round(sy); if (k === lastHero) return; lastHero = k;
+  hero.style.setProperty("--hp", p.toFixed(3));
+  if (!HU.travel) return;
+  const e = t * t * t * (t * (t * 6 - 15) + 10); /* smootherstep: leaves gently, arrives gently */
+  const dx = (HU.sx - HU.cx) * e, dy = (HU.sy - HU.cy) * e - sy, sc = 1 + (HU.sw / HU.w - 1) * e, rot = -7 * (1 - e), light = clamp((t - .3) / .5, 0, 1);
+  heroUnit.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) translate(50%,50%) rotate(" + rot.toFixed(2) + "deg) scale(" + sc.toFixed(4) + ") translate(-50%,-50%)";
+  heroUnit.style.visibility = HU.sy - sy < -vh * .7 ? "hidden" : ""; /* well past the landing spot: nothing to draw */
+  huLit.style.opacity = (1 - light).toFixed(3); huRing.style.opacity = light.toFixed(3);
+}
+heroLayout();
+addEventListener("resize", () => { heroLayout(); onScroll(); });
+/* a little life: the unit leans toward the pointer */
+if (FINE && !REDUCED) addEventListener("pointermove", e => { if (scrollY > innerHeight) return; const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; huPar.style.transform = "translate3d(" + (x * 18).toFixed(1) + "px," + (y * 12).toFixed(1) + "px,0) rotate(" + (x * 2).toFixed(2) + "deg)"; }, { passive: true });
+INTRO.then(() => hero.classList.add("alive"));
 function onScroll() {
   sPend = false;
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
@@ -458,7 +483,7 @@ function onScroll() {
   computeStages(vh);
   const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
   nav.classList.toggle("solid", sy > 40);
-  if (heroR.bottom > 0) renderHero(heroR, vh);
+  renderHero(heroR, vh); /* keeps running past the hero, so the travelling unit always finishes fading out */
   FEAT.render(vh);
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
@@ -594,44 +619,38 @@ show(0, false); setTicket();
 /* ---------- Where your voice goes: the stops light up one after another ---------- */
 (function () { const vp = $("#vp"); if (!vp || REDUCED) return; vp.classList.add("pre"); once(vp, () => vp.classList.add("go"), .25); })();
 
-/* ---------- Pull the plug: walk through what happens to calls while the unit is down, then bring it back ---------- */
+/* ---------- Pull the plug: the unit goes dark, the call takes the backup route stop by stop, the alerts arrive, and
+   plugging it back in brings the ring back and syncs the messages ---------- */
 (function () {
-  const btn = $("#plugBtn"), panel = $(".og-panel"), rows = $$("#ogSteps li"), live = $("#ogLive"), state = $("#ogState em");
-  if (!btn || !panel || !rows.length) return;
-  panel.classList.add("ready");
-  const last = rows.length - 2, back = rows.length - 1; let timer = 0, off = false;
-  const say = r => { live.textContent = $$("b, p", r).map(e => e.textContent.trim()).join(" "); };
-  const show = i => { rows.forEach((r, k) => { r.classList.toggle("now", k === i); r.classList.toggle("done", i !== back && k < i); }); say(rows[i]); };
+  const btn = $("#plugBtn"), stage = $("#ogStage"), stops = $$("#ogRoute li"), call = $("#ogCall"), live = $("#ogLive"), state = $("#ogState em"), txt = $(".pl-txt");
+  const tA = $("#toastA"), tB = $("#toastB"), tC = $("#toastC");
+  if (!btn || !stage) return;
+  let timers = [], off = false;
+  const later = (ms, f) => timers.push(setTimeout(f, REDUCED ? 0 : ms));
+  const at = (n, kind) => { stops.forEach((s, k) => { s.classList.toggle("now", k === n); s.classList.toggle("down", off && k === 0); }); call.style.setProperty("--n", n); call.className = "ogs-call" + (kind ? " " + kind : ""); };
+  const say = t => { live.textContent = t; };
   btn.addEventListener("click", () => {
-    clearTimeout(timer); off = !off;
-    btn.setAttribute("aria-pressed", String(off)); btn.textContent = off ? "Plug it back in" : "Pull the plug";
-    panel.classList.toggle("off", off); state.textContent = off ? "Offline" : "Online";
-    if (!off) { show(back); return; }
-    if (REDUCED) { rows.forEach((r, k) => { r.classList.toggle("done", k < last); r.classList.toggle("now", k === last); }); live.textContent = "The unit is offline. Calls go to the backup Eva, then your front desk, then your clinic's voicemail, and the Evingo team is alerted."; return; }
-    let i = 0; const step = () => { show(i); if (i < last) { i++; timer = setTimeout(step, 1800); } }; step();
+    timers.forEach(clearTimeout); timers = []; off = !off;
+    btn.setAttribute("aria-pressed", String(off)); txt.textContent = off ? "Plug it back in" : "Pull the plug";
+    stage.classList.toggle("off", off); state.textContent = off ? "Offline" : "Online";
+    if (off) {
+      tC.classList.remove("in"); at(0, "dead"); say("The unit goes quiet. It normally checks in with us every minute.");
+      later(1500, () => { at(1, "ring"); say("Calls take the backup route. A backup Eva at our office answers and takes a full message."); });
+      later(3300, () => { tA.classList.add("in"); say("We already know. After 3 minutes without a check-in, the Evingo team gets a text and an email, with no patient details."); });
+      later(3800, () => tB.classList.add("in"));
+      later(5600, () => { at(2, "ring"); say("If the backup can't answer either, your front desk rings for 20 seconds."); });
+      later(7200, () => { at(3, "ring"); say("Still no answer? The caller reaches your clinic's own voicemail, where your staff already look."); });
+    } else {
+      tA.classList.remove("in"); tB.classList.remove("in"); at(0, ""); say("The unit is back. Messages from the backup are synced to it, encrypted, and deleted from the backup.");
+      later(250, () => tC.classList.add("in")); later(5200, () => tC.classList.remove("in"));
+    }
   });
 })();
 
-/* ---------- Hear Eva: a fictional call in her real voice. Without sound, the card plays the call by itself. ---------- */
+/* ---------- What's inside: the parts of the unit take turns in the hero's small tile ---------- */
 (function () {
-  const btn = $("#hearEva"), au = $("#hearAudio"), lines = $$("#hcLines li"), bars = $$(".hm-wave i"), note = $("#hearTime"), clock = $("#hcTime");
-  if (!btn || !au || !lines.length) return;
-  const DUR = 30.62, at = l => parseFloat(l.dataset.s), fmt = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-  let tease = 0, teaser = 0, playing = false;
-  const mark = i => lines.forEach((l, k) => { l.classList.toggle("now", k === i); l.classList.toggle("seen", k < i && k >= i - 2); });
-  const step = () => { if (playing) return; const i = tease++ % lines.length; mark(i); clock.textContent = fmt(at(lines[i])); };
-  const startTease = () => { clearInterval(teaser); if (REDUCED) { mark(lines.length - 1); return; } teaser = setInterval(step, 2800); };
-  INTRO.then(() => { step(); startTease(); });
-  au.addEventListener("timeupdate", () => {
-    const t = au.currentTime; let i = 0; lines.forEach((l, k) => { if (t >= at(l)) i = k; }); mark(i); clock.textContent = fmt(t);
-    const n = Math.round(t / DUR * bars.length); bars.forEach((b, k) => b.classList.toggle("p", k < n));
-  });
-  const stop = () => { playing = false; btn.setAttribute("aria-pressed", "false"); btn.classList.remove("playing"); };
-  au.addEventListener("pause", () => { stop(); startTease(); });
-  au.addEventListener("ended", () => { bars.forEach(b => b.classList.remove("p")); note.textContent = "0:30 · play it again"; });
-  btn.addEventListener("click", () => {
-    if (!au.paused) { au.pause(); return; }
-    playing = true; clearInterval(teaser); btn.setAttribute("aria-pressed", "true"); btn.classList.add("playing");
-    const p = au.play(); if (p) p.catch(() => { stop(); note.textContent = "Couldn't play the sound here"; });
-  });
+  const shots = $$(".pk-shots img"), names = $$(".pk-names li"); if (!shots.length) return;
+  let i = 0; const show = () => { shots.forEach((m, k) => m.classList.toggle("on", k === i)); names.forEach((n, k) => n.classList.toggle("on", k === i)); };
+  show(); if (REDUCED) return;
+  INTRO.then(() => setInterval(() => { i = (i + 1) % shots.length; show(); }, 2600));
 })();
