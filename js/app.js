@@ -837,6 +837,104 @@ const FEAT = (function () {
   };
 })();
 
+/* ---------- The founders: a field of board-formed concrete monoliths, seen front-on with depth stepping back. Their
+   heights trace the envelope of a spoken phrase, so the skyline is a voice. As the section scrolls into view the
+   pillars rise out of the ground, rippling out from the one that answers (the tallest in the front row); then teal
+   races out from that pillar across the field; and as the section leaves, the pillars grow and wash to paper, so the
+   dark tile hands over to the light sign-up tile below. Drawn once as SVG (no image file). Reduced motion: the
+   finished skyline, still. ---------- */
+const TEAMART = (function () {
+  const host = $("#teamArt");
+  if (!host) return null;
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (name, attrs, parent) => {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const COLS = 28, ROWS = 7, S = 40, A = 0.8, DX = 0.55, DY = 0.32;
+  const P = (x, y, z) => (x * S + y * S * DX).toFixed(1) + "," + (-y * S * DY - z).toFixed(1);
+  const cols = [];
+  let ready = false, lastKey = -1;
+  function build() {
+    /* a small fixed hash, so the field looks the same on every visit */
+    const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    /* a phrase: bursts of speech with short pauses, loudest in the middle */
+    const env = (i, j) => {
+      const t = i / (COLS - 1);
+      const words = Math.pow(Math.abs(Math.sin(t * Math.PI * 3.6 + 0.35 + j * 0.22)), 0.85);
+      return (0.22 + 0.78 * Math.sin(t * Math.PI)) * words;
+    };
+    for (let j = 0; j < ROWS; j++)
+      for (let i = 0; i < COLS; i++) {
+        const fade = 1 - j / (ROWS + 0.5);
+        cols.push({ i, j, H: S * (0.3 + 9.5 * env(i, j) * fade * (0.78 + 0.22 * hash(i, j))), h: -1, st: "" });
+      }
+    const lit = cols.filter((c) => c.j === 0).reduce((m, c) => (c.H > m.H ? c : m));
+    /* distance from the answering pillar, 0 to 1: the order things happen in */
+    const far = Math.max(...cols.map((c) => Math.hypot(c.i - lit.i, (c.j - lit.j) * 1.6)));
+    cols.forEach((c) => { c.d = Math.hypot(c.i - lit.i, (c.j - lit.j) * 1.6) / far; c.lit = c === lit; });
+    const maxH = Math.max(...cols.map((c) => c.H * 1.35 + c.j * S * DY));
+    const W = COLS * S + ROWS * S * DX;
+    const svg = el("svg", { viewBox: [-S, -maxH - S, W + 2 * S, maxH + 1.5 * S].join(" "), preserveAspectRatio: "xMidYMax slice", focusable: "false" });
+    const defs = el("defs", {}, svg);
+    /* the marks shuttering boards leave in poured concrete: level on the front faces, receding on the sides */
+    [["boardF", "", "#22282C", "#2C3338"], ["boardS", "skewY(-30)", "#15191C", "#1D2226"], ["boardFT", "", "#0E3A40", "#13474E"],
+     ["boardST", "skewY(-30)", "#0A2A2F", "#0E3238"], ["boardFW", "", "#DCE1E2", "#CDD3D5"], ["boardSW", "skewY(-30)", "#B8C0C3", "#AEB6B9"]].forEach(([id, tf, base, line]) => {
+      const p = el("pattern", { id, width: 40, height: 8, patternUnits: "userSpaceOnUse" }, defs);
+      if (tf) p.setAttribute("patternTransform", tf);
+      el("rect", { width: 40, height: 8, fill: base }, p);
+      el("rect", { y: 7.2, width: 40, height: 0.8, fill: line }, p);
+    });
+    const g = el("g", {}, svg);
+    cols
+      .slice()
+      .sort((p, q) => q.j - p.j || p.i - q.i)
+      .forEach((c) => {
+        c.g = el("g", { class: "mono" }, g);
+        c.side = el("polygon", { class: "ms" }, c.g);
+        c.top = el("polygon", { class: "mt" + (c.lit ? " lit" : "") }, c.g);
+        c.front = el("polygon", { class: "mf" }, c.g);
+      });
+    host.appendChild(svg);
+    ready = true;
+    render(REDUCED ? null : teamSecBox(), innerHeight);
+  }
+  const teamSecBox = () => host.getBoundingClientRect();
+  const backOut = (t) => { const k = 1.70158; return 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2); };
+  function shape(c, h) {
+    if (Math.abs(h - c.h) < 0.5) return;
+    c.h = h;
+    const { i: x, j: y } = c, a = A;
+    c.side.setAttribute("points", [P(x + a, y, 0), P(x + a, y + a, 0), P(x + a, y + a, h), P(x + a, y, h)].join(" "));
+    c.top.setAttribute("points", [P(x, y, h), P(x + a, y, h), P(x + a, y + a, h), P(x, y + a, h)].join(" "));
+    c.front.setAttribute("points", [P(x, y, 0), P(x + a, y, 0), P(x + a, y, h), P(x, y, h)].join(" "));
+  }
+  /* r: the skyline's box (read by onScroll before anything writes), or null for the finished, still state */
+  function render(r, vh) {
+    if (!ready) return;
+    let p = 0.62; /* the finished skyline: risen, teal spread */
+    if (r && !REDUCED) {
+      if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) return;
+      /* 0 as the skyline's top enters the window, about 0.5 when all of it is in view, 1 as it nears the top */
+      p = clamp((vh - r.top) / (r.height + vh * 0.7), 0, 1);
+    }
+    const key = (p * 400) | 0;
+    if (key === lastKey) return;
+    lastKey = key;
+    const rise = clamp((p - 0.02) / 0.38, 0, 1), spread = clamp((p - 0.42) / 0.13, 0, 1), wash = clamp((p - 0.62) / 0.3, 0, 1);
+    cols.forEach((c) => {
+      const t = clamp(rise * 1.7 - c.d * 0.7, 0, 1);
+      shape(c, c.H * (t <= 0 ? 0.02 : backOut(t)) * (1 + 0.35 * wash * wash));
+      const st = wash * 1.25 > c.d + (c.j / ROWS) * 0.15 ? "w" : spread * 1.15 > c.d ? "t" : "";
+      if (st !== c.st) { c.st = st; c.g.setAttribute("class", "mono" + (st ? " " + st : "")); }
+    });
+  }
+  lazy(host, build, "900px 0px");
+  return { render, get ready() { return ready; } };
+})();
+
 /* ---------- Menu previews ---------- */
 const dwPanes = $$("#dwPv .pane");
 function dwShow(i) {
@@ -881,7 +979,8 @@ const nav = $("#nav"),
   unitSec = $("#unit"),
   hero = $("#top"),
   heroUnit = $("#heroUnit"),
-  joinSec = $("#join");
+  joinSec = $("#join"),
+  teamArt = $("#teamArt");
 /* the phones-only "Book a pilot" bar: shown once the hero has gone, hidden again near the sign-up form */
 const MBAR_MQ = matchMedia("(max-width:640px)"),
   MBAR = $("#mbar") ? { el: $("#mbar"), on: false } : null;
@@ -1037,6 +1136,7 @@ function onScroll() {
     probR = probSec.getBoundingClientRect(),
     ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
   const joinR = MBAR ? joinSec.getBoundingClientRect() : null;
+  const teamR = TEAMART && TEAMART.ready ? teamArt.getBoundingClientRect() : null;
   FEAT.render(vh); /* measures before anything below writes to the page, so no layout is forced mid-frame */
   nav.classList.toggle("solid", sy > 40);
   if (MBAR) {
@@ -1050,6 +1150,7 @@ function onScroll() {
   renderHero(heroR, vh); /* keeps running past the hero, so the travelling unit always finishes fading out */
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
+  if (teamR) TEAMART.render(teamR, vh);
   if (UNIT) {
     if (ur) {
       UNIT.mob = false;

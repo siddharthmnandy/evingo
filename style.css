@@ -3407,12 +3407,6 @@ html.travel .meet-slot img {
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
-.team .img-note {
-  position: absolute;
-  right: var(--pad);
-  bottom: 18px;
-  margin: 0;
-}
 .scene {
   margin: 0;
 }
@@ -3424,24 +3418,57 @@ html.travel .meet-slot img {
   border-radius: var(--card);
 }
 
-/* ---------- The founders: the unit with every part of a second one laid out around it ---------- */
+/* ---------- The founders: a field of concrete monoliths whose heights trace a spoken phrase (drawn by js/app.js) ---------- */
 .team {
   display: flex;
-  min-height: min(128vh, 84vw);
-  min-height: min(128svh, 84vw);
+  min-height: min(112vh, 72vw);
+  min-height: min(112svh, 72vw);
   overflow: clip;
 }
-.team-shot {
+.team-art {
   position: absolute;
   z-index: -1;
   inset: auto 0 0;
   width: 100%;
-  height: min(108vh, 70vw);
-  height: min(108svh, 70vw);
-  object-fit: cover;
-  object-position: 50% 100%;
-  -webkit-mask: linear-gradient(transparent, #000 40%, #000 86%, transparent);
-  mask: linear-gradient(transparent, #000 40%, #000 86%, transparent);
+  height: min(66vh, 44vw);
+  height: min(66svh, 44vw);
+  -webkit-mask: linear-gradient(transparent, #000 22%, #000 90%, transparent);
+  mask: linear-gradient(transparent, #000 22%, #000 90%, transparent);
+}
+.team-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the monoliths' faces: concrete by default, teal once the colour reaches them, paper as the section hands over */
+.team-art .ms {
+  fill: url(#boardS);
+}
+.team-art .mf {
+  fill: url(#boardF);
+}
+.team-art .mt {
+  fill: #3a4247;
+  transition: fill 0.25s;
+}
+.team-art .mt.lit,
+.team-art .t .mt {
+  fill: var(--accent);
+}
+.team-art .t .mf {
+  fill: url(#boardFT);
+}
+.team-art .t .ms {
+  fill: url(#boardST);
+}
+.team-art .w .mt {
+  fill: var(--paper);
+}
+.team-art .w .mf {
+  fill: url(#boardFW);
+}
+.team-art .w .ms {
+  fill: url(#boardSW);
 }
 .team-copy {
   display: grid;
@@ -3464,13 +3491,12 @@ html.travel .meet-slot img {
     min-height: 0;
     flex-direction: column;
   }
-  .team-shot {
-    position: static;
+  .team-art {
+    position: relative;
     order: 2;
     height: auto;
-    aspect-ratio: 1.25;
-    object-position: 42% 100%;
-    margin-top: -6vw;
+    aspect-ratio: 1.6;
+    margin-top: 4vw;
   }
   .team-copy {
     grid-template-columns: 1fr;

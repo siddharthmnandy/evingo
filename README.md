@@ -20,7 +20,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
 | `img/unit/` | Concept renders of the Evingo unit: one file per part for the exploded view and the "What's inside" tile, `open.*` for the intro film, `on-*` for the unit (fully lit, lights down, ring lit), `turn-2` for the menu's "The unit" preview, and `shot-phone*` for the phone test. Files ending in `-s` are the smaller versions phones load |
-| `img/scene/` | Generated studio renders for the menu previews (desk phone, padlock, stopwatch, front desk, headset, appointment diary) and illustrations for the founders (workshop bench) and investors (prairie) sections, which carry a visible "Illustration" label. Keep the Eva unit itself to the hero, "Meet the box", "Pull the plug" and the menu's "The unit" |
+| `img/scene/` | Generated studio renders for the menu previews (desk phone, padlock, stopwatch, front desk, headset, appointment diary) and an illustration for the investors section (prairie), which carries a visible "Illustration" label. The founders section has no image: `js/app.js` draws a field of concrete monoliths in SVG whose heights trace a spoken phrase; it rises, turns teal and washes to paper as you scroll. Keep the Eva unit itself to the hero, "Meet the box", "Pull the plug" and the menu's "The unit" |
 | `img/app/` | Screenshots of the real Evingo staff dashboard, taken from a throwaway database filled with fictional patients (Prairie Family Clinic, Dr. Avery Morgan, 555-01xx numbers). Retake them the same way if the dashboard changes; never use real patient data |
 | `fonts/archivo-latin.woff2` | Archivo (SIL Open Font License), cut down to Latin characters, weights 400 to 720 and widths 100% to 125% |
 | `favicon.svg`, `apple-touch-icon.png`, `og.png` | Tab icon, home screen icon and link preview card (1200 × 630) |
@@ -50,7 +50,7 @@ The last question has two boxes: a required one that lets the founders contact t
 
 ## Team photo
 
-The founders section shows an illustrated workshop bench until there's a photo. To use a photo, replace `img/scene/workbench*.webp` in the team section of `index.html`, update its alt text and remove the "Illustration" label.
+The founders section shows the drawn monolith field (`#teamArt`, built by `TEAMART` in `js/app.js`) until there's a photo. To use a photo, put an `<img>` in its place in `index.html`.
 
 ## Security
 
