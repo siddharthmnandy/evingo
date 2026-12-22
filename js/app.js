@@ -875,7 +875,7 @@ const TEAMART = (function () {
     /* distance from the answering pillar, 0 to 1: the order things happen in */
     const far = Math.max(...cols.map((c) => Math.hypot(c.i - lit.i, (c.j - lit.j) * 1.6)));
     cols.forEach((c) => { c.d = Math.hypot(c.i - lit.i, (c.j - lit.j) * 1.6) / far; c.lit = c === lit; });
-    const maxH = Math.max(...cols.map((c) => c.H * 1.35 + c.j * S * DY));
+    const maxH = Math.max(...cols.map((c) => c.H * 1.12 + c.j * S * DY));
     const W = COLS * S + ROWS * S * DX;
     const svg = el("svg", { viewBox: [-S, -maxH - S, W + 2 * S, maxH + 1.5 * S].join(" "), preserveAspectRatio: "xMidYMax slice", focusable: "false" });
     const defs = el("defs", {}, svg);
@@ -911,27 +911,205 @@ const TEAMART = (function () {
     c.top.setAttribute("points", [P(x, y, h), P(x + a, y, h), P(x + a, y + a, h), P(x, y + a, h)].join(" "));
     c.front.setAttribute("points", [P(x, y, 0), P(x + a, y, 0), P(x + a, y, h), P(x, y, h)].join(" "));
   }
-  /* r: the skyline's box (read by onScroll before anything writes), or null for the finished, still state */
+  /* r: the skyline's box (read by onScroll before anything writes), or null for the finished, still state.
+     Two stretches of scroll: coming in (its top enters the window, until its bottom reaches the window's bottom) the
+     pillars rise and the teal spreads, peaking exactly as the section's end arrives; going on, they wash to paper and
+     sink, the whole field sliding down with the reader. */
+  let lastShift = "";
   function render(r, vh) {
     if (!ready) return;
-    let p = 0.62; /* the finished skyline: risen, teal spread */
+    let inP = 1, outP = 0; /* the finished skyline: risen, teal spread */
     if (r && !REDUCED) {
       if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) return;
-      /* 0 as the skyline's top enters the window, about 0.5 when all of it is in view, 1 as it nears the top */
-      p = clamp((vh - r.top) / (r.height + vh * 0.7), 0, 1);
+      inP = clamp((vh - r.top) / r.height, 0, 1);
+      outP = clamp((vh - r.bottom) / (vh * 0.75), 0, 1);
     }
-    const key = (p * 400) | 0;
+    const key = ((inP * 300) | 0) + ":" + ((outP * 300) | 0);
     if (key === lastKey) return;
     lastKey = key;
-    const rise = clamp((p - 0.02) / 0.38, 0, 1), spread = clamp((p - 0.42) / 0.13, 0, 1), wash = clamp((p - 0.62) / 0.3, 0, 1);
+    const rise = clamp(inP / 0.8, 0, 1), spread = clamp((inP - 0.55) / 0.4, 0, 1), sink = outP * outP * (3 - 2 * outP);
     cols.forEach((c) => {
       const t = clamp(rise * 1.7 - c.d * 0.7, 0, 1);
-      shape(c, c.H * (t <= 0 ? 0.02 : backOut(t)) * (1 + 0.35 * wash * wash));
-      const st = wash * 1.25 > c.d + (c.j / ROWS) * 0.15 ? "w" : spread * 1.15 > c.d ? "t" : "";
+      shape(c, c.H * (t <= 0 ? 0.02 : backOut(t)) * (1 - 0.88 * sink));
+      const st = outP * 1.3 - 0.04 > c.d + (c.j / ROWS) * 0.15 ? "w" : spread * 1.15 > c.d ? "t" : "";
       if (st !== c.st) { c.st = st; c.g.setAttribute("class", "mono" + (st ? " " + st : "")); }
     });
+    /* moving down with the reader while it sinks */
+    const shift = r && !REDUCED ? (Math.max(0, vh - r.bottom) * 0.85 * sink).toFixed(1) : "0";
+    if (shift !== lastShift) { lastShift = shift; host.style.transform = shift === "0" ? "" : "translateY(" + shift + "px)"; }
   }
   lazy(host, build, "900px 0px");
+  return { render, get ready() { return ready; } };
+})();
+
+/* ---------- Investors: a firm handshake, drawn as a 3D technical sketch in the site's ink and paper. Two dark suit
+   sleeves with white cuffs (one teal cufflink) slide in from the sides as the section scrolls into view, the fingers
+   close into a firm grip, it shakes, then lets go and the hands slide back out. A tiny 3D renderer: boxes and
+   cylinders, painter's sort, hatching for shade. Reduced motion: the clasp, still. ---------- */
+const SHAKE = (function () {
+  const host = $("#shake");
+  if (!host) return null;
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (name, attrs, parent) => {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  /* --- 3x4 matrices: [r00,r01,r02,tx, r10,r11,r12,ty, r20,r21,r22,tz] --- */
+  const mul = (a, b) => {
+    const o = new Array(12);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) o[r * 4 + c] = a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c];
+      o[r * 4 + 3] = a[r * 4] * b[3] + a[r * 4 + 1] * b[7] + a[r * 4 + 2] * b[11] + a[r * 4 + 3];
+    }
+    return o;
+  };
+  const T = (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
+  const RX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]; };
+  const RY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]; };
+  const RZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]; };
+  const ap = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[3], m[4] * v[0] + m[5] * v[1] + m[6] * v[2] + m[7], m[8] * v[0] + m[9] * v[1] + m[10] * v[2] + m[11]];
+  /* --- meshes in local space --- */
+  const box = (x0, x1, y0, y1, z0, z1) => ({
+    v: [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+    f: [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]],
+  });
+  /* a cylinder along x, from x0 to x1, around (cy, cz) */
+  const cyl = (x0, x1, r, n, cy, cz) => {
+    const v = [], f = [];
+    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2; v.push([x0, cy + r * Math.cos(a), cz + r * Math.sin(a)], [x1, cy + r * Math.cos(a), cz + r * Math.sin(a)]); }
+    for (let k = 0; k < n; k++) { const a = 2 * k, b = 2 * ((k + 1) % n); f.push([a, b, b + 1, a + 1]); }
+    f.push(Array.from({ length: n }, (_, k) => 2 * (n - 1 - k)), Array.from({ length: n }, (_, k) => 2 * k + 1));
+    return { v, f };
+  };
+  /* a prism along x with a rounded-rectangle section (h tall, d deep, corner r), tapering by k toward x1 */
+  const slab = (x0, x1, y0, y1, d, r, k) => {
+    const cy = (y0 + y1) / 2, hy = (y1 - y0) / 2 - r, hz = d / 2 - r;
+    const pts = [];
+    for (let q = 0; q < 4; q++) for (let s = 0; s <= 3; s++) {
+      const a = (q * Math.PI) / 2 + (s / 3) * (Math.PI / 2);
+      pts.push([cy + (Math.sin(a) >= 0 ? hy : -hy) + r * Math.sin(a), (Math.cos(a) >= 0 ? hz : -hz) + r * Math.cos(a)]);
+    }
+    const v = [], f = [], n = pts.length;
+    pts.forEach(([y, z]) => { v.push([x0, y, z], [x1, cy + (y - cy) * k, z * k]); });
+    for (let i = 0; i < n; i++) { const a = 2 * i, b = 2 * ((i + 1) % n); f.push([a, a + 1, b + 1, b]); }
+    f.push(Array.from({ length: n }, (_, i) => 2 * i), Array.from({ length: n }, (_, i) => 2 * (n - 1 - i) + 1));
+    return { v, f };
+  };
+  /* --- one right hand with its sleeve: wrist at the origin, fingers along +x, thumb up, back of the hand toward +z --- */
+  const FINGERS = [[0.53, 0.6, 0.58], [0.15, 0.64, 0.62], [-0.23, 0.6, 0.58], [-0.6, 0.5, 0.48]]; /* y, first and second segment */
+  function hand(world, grip, out) {
+    const push = (mesh, m, mat) => out.push({ mesh, m, mat });
+    push(cyl(-9, -0.74, 0.76, 18, -0.08, 0), world, "sleeve");
+    push(cyl(-0.98, -0.22, 0.6, 18, -0.08, 0), world, "cuff");
+    push(cyl(-0.32, 0.25, 0.44, 12, -0.06, 0), world, "skin");
+    push(slab(0, 1.62, -0.84, 0.74, 0.62, 0.22, 0.94), world, "skin");
+    FINGERS.forEach(([y, l1, l2], k) => {
+      const c1 = grip * (1.25 + k * 0.05), c2 = grip * 1.15;
+      const j1 = mul(world, mul(T(1.62, y, 0), RY(c1)));
+      push(cyl(0, l1, 0.185, 9, 0, 0), j1, "skin");
+      push(cyl(0, l2, 0.17, 9, 0, 0), mul(j1, mul(T(l1, 0, 0), RY(c2))), "skin");
+    });
+    const t1 = mul(world, mul(T(0.45, 0.7, -0.02), mul(RZ(0.55 - grip * 0.25), RY(grip * 0.35))));
+    push(cyl(0, 0.8, 0.21, 9, 0, 0), t1, "skin");
+    push(cyl(0, 0.62, 0.19, 9, 0, 0), mul(t1, mul(T(0.8, 0, 0), mul(RZ(-0.35 - grip * 0.45), RY(grip * 0.5)))), "skin");
+    out.push({ link: ap(world, [-0.6, -0.08, 0.61]) });
+  }
+  const smooth = (t) => t * t * (3 - 2 * t);
+  /* p: 0 as the section enters, 0.5 in the middle, 1 as it leaves */
+  function scene(p) {
+    const enter = smooth(clamp(p / 0.34, 0, 1)), leave = smooth(clamp((p - 0.7) / 0.3, 0, 1));
+    const grip = 0.92 * smooth(clamp((p - 0.27) / 0.13, 0, 1)) * (1 - smooth(clamp((p - 0.62) / 0.08, 0, 1)));
+    const sp = clamp((p - 0.42) / 0.2, 0, 1), shake = 0.3 * Math.sin(sp * Math.PI * 6) * Math.sin(sp * Math.PI);
+    /* like a handshake in a film: both forearms come down from the shoulders, out of frame, and meet low in the middle;
+       the hands arrive and leave along their own forearms */
+    const gap = 6.5 * (1 - enter) + 6.5 * leave, tilt = -0.52, ca = Math.cos(tilt), sa = Math.sin(tilt);
+    const parts = [];
+    hand(mul(T(-0.78 * ca - gap * ca, -1.1 - 0.78 * sa * -1 - gap * sa + shake, 0.33), RZ(tilt + shake * 0.06)), grip, parts);
+    hand(mul(T(0.78 * ca + gap * ca, -1.1 - 0.78 * sa * -1 - gap * sa + shake, -0.33), mul(RY(Math.PI), RZ(tilt - shake * 0.06))), grip, parts);
+    return { parts, yaw: 0.14 - 0.2 * p, pitch: -0.12 };
+  }
+  /* --- rendering --- */
+  const D = 15, F = 2300, L = (() => { const v = [-0.45, 0.72, 0.55], n = Math.hypot(...v); return v.map((x) => x / n); })();
+  let svg, layer, pool = [], links = [], ready = false, lastKey = -1;
+  function build() {
+    svg = el("svg", { viewBox: "-640 -300 1280 600", focusable: "false" });
+    const defs = el("defs", {}, svg);
+    /* hatching: single for half-shade, cross for shadow; a fine twill for the suit cloth */
+    const hatch = (id, bg, line, w, cross, angle) => {
+      const p = el("pattern", { id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(" + angle + ")" }, defs);
+      el("rect", { width: 6, height: 6, fill: bg }, p);
+      el("rect", { width: 6, height: w, fill: line }, p);
+      if (cross) el("rect", { width: w, height: 6, fill: line }, p);
+    };
+    hatch("hk1", "#F4F6F6", "#3A4247", 0.7, false, 45);
+    hatch("hk2", "#E6EAEB", "#1A1F23", 0.8, true, 45);
+    hatch("hs", "#1A1F23", "#2E353A", 0.7, false, -50);
+    layer = el("g", { "stroke-linejoin": "round" }, svg);
+    host.appendChild(svg);
+    ready = true;
+    render(REDUCED ? null : host.getBoundingClientRect(), innerHeight);
+  }
+  function draw(p) {
+    const { parts, yaw, pitch } = scene(p);
+    const cam = mul(RX(-pitch), RY(yaw));
+    const faces = [];
+    links = [];
+    parts.forEach((part) => {
+      if (part.link) { links.push(ap(cam, part.link)); return; }
+      const m = mul(cam, part.m), vs = part.mesh.v.map((v) => ap(m, v));
+      part.mesh.f.forEach((idx) => {
+        const a = vs[idx[0]], b = vs[idx[1]], c = vs[idx[2]];
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const nl = Math.hypot(...n) || 1;
+        n = n.map((x) => x / nl);
+        if (n[0] * -a[0] + n[1] * -a[1] + n[2] * (D - a[2]) <= 0) return; /* facing away */
+        let z = 0;
+        const pts = idx.map((i) => { const v = vs[i], k = F / (D - v[2]); z += v[2]; return (v[0] * k).toFixed(1) + "," + (-v[1] * k).toFixed(1); });
+        faces.push({ pts: pts.join(" "), z: z / idx.length, b: n[0] * L[0] + n[1] * L[1] + n[2] * L[2], mat: part.mat });
+      });
+    });
+    faces.sort((p1, p2) => p1.z - p2.z);
+    faces.forEach((fc, k) => {
+      let poly = pool[k];
+      if (!poly) poly = pool[k] = el("polygon", { "vector-effect": "non-scaling-stroke" }, layer);
+      let fill, stroke = "#0D1012", sw = "1.1";
+      if (fc.mat === "skin") fill = fc.b > 0.5 ? "#FAFBFB" : fc.b > 0.12 ? "url(#hk1)" : "url(#hk2)";
+      else if (fc.mat === "cuff") { fill = fc.b > 0.25 ? "#FFFFFF" : "url(#hk1)"; stroke = "#9AA2A7"; sw = "0.6"; }
+      else { fill = fc.b > 0.45 ? "#2A3136" : fc.b > 0.05 ? "url(#hs)" : "#0D1012"; stroke = "#0D1012"; sw = "0.6"; }
+      poly.setAttribute("points", fc.pts);
+      poly.setAttribute("fill", fill);
+      poly.setAttribute("stroke", stroke);
+      poly.setAttribute("stroke-width", sw);
+      poly.removeAttribute("display");
+    });
+    for (let k = faces.length; k < pool.length; k++) pool[k].setAttribute("display", "none");
+    /* the teal cufflink, only on a cuff that faces us */
+    links.forEach((v, k) => {
+      let c = layer.querySelectorAll(".link")[k];
+      if (!c) c = el("circle", { class: "link", r: 7, fill: "#19B9CE", stroke: "#0D1012", "stroke-width": 1 }, layer);
+      layer.appendChild(c);
+      const s = F / (D - v[2]);
+      c.setAttribute("cx", (v[0] * s).toFixed(1));
+      c.setAttribute("cy", (-v[1] * s).toFixed(1));
+      c.setAttribute("display", v[2] > 0.3 ? "" : "none");
+    });
+  }
+  function render(r, vh) {
+    if (!ready) return;
+    let p = 0.5;
+    if (r && !REDUCED) {
+      if (r.bottom < -vh * 0.3 || r.top > vh * 1.3) return;
+      p = clamp((vh - r.top) / (r.height + vh), 0, 1);
+    } else p = 0.41; /* the firm grip, still */
+    const key = (p * 600) | 0;
+    if (key === lastKey) return;
+    lastKey = key;
+    draw(p);
+  }
+  lazy(host, build, "800px 0px");
   return { render, get ready() { return ready; } };
 })();
 
@@ -980,7 +1158,8 @@ const nav = $("#nav"),
   hero = $("#top"),
   heroUnit = $("#heroUnit"),
   joinSec = $("#join"),
-  teamArt = $("#teamArt");
+  teamArt = $("#teamArt"),
+  shakeEl = $("#shake");
 /* the phones-only "Book a pilot" bar: shown once the hero has gone, hidden again near the sign-up form */
 const MBAR_MQ = matchMedia("(max-width:640px)"),
   MBAR = $("#mbar") ? { el: $("#mbar"), on: false } : null;
@@ -1137,6 +1316,7 @@ function onScroll() {
     ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
   const joinR = MBAR ? joinSec.getBoundingClientRect() : null;
   const teamR = TEAMART && TEAMART.ready ? teamArt.getBoundingClientRect() : null;
+  const shakeR = SHAKE && SHAKE.ready ? shakeEl.getBoundingClientRect() : null;
   FEAT.render(vh); /* measures before anything below writes to the page, so no layout is forced mid-frame */
   nav.classList.toggle("solid", sy > 40);
   if (MBAR) {
@@ -1151,6 +1331,7 @@ function onScroll() {
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
   if (teamR) TEAMART.render(teamR, vh);
+  if (shakeR) SHAKE.render(shakeR, vh);
   if (UNIT) {
     if (ur) {
       UNIT.mob = false;
