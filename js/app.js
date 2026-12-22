@@ -181,7 +181,6 @@ const INTRO = new Promise((r) => {
       rise(el, d0 + i * 110, i ? 24 : 0, 800),
     );
   const revealHero = (d0) => {
-    rise($(".hx-kicker"), d0, 14, 800);
     $$("#h1 > span").forEach((s, i) => rise(s, d0 + 120 + i * 140, 34, 1100, true));
     rise($(".hero .lede"), d0 + 600, 20, 900);
     rise($(".hero .ctas"), d0 + 720, 20, 900);
@@ -951,7 +950,7 @@ function heroLayout() {
 }
 function renderHero(r, vh) {
   const sy = scrollY,
-    p = clamp(sy / (hero.offsetHeight || vh), 0, 1),
+    p = clamp(sy / (r.height || vh), 0, 1),
     t = clamp(sy / (HU.travel ? HU.end : vh), 0, 1);
   const k = Math.round(sy);
   if (k === lastHero) return;
@@ -1035,7 +1034,7 @@ function onScroll() {
     if (on !== MBAR.on) {
       MBAR.on = on;
       MBAR.el.classList.toggle("show", on);
-      MBAR.el.inert = !on;
+      MBAR.el.inert = !on || document.body.classList.contains("menu-open");
     }
   }
   renderHero(heroR, vh); /* keeps running past the hero, so the travelling unit always finishes fading out */
@@ -1557,6 +1556,8 @@ setTicket();
     });
   };
   addEventListener("resize", wire);
+  /* a tab hidden mid-animation stops the cable loop; redraw it once the tab is back */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wire(); });
   requestAnimationFrame(wire);
   const move = (el, frames, ms) =>
     REDUCED || !el.animate ? null : el.animate(frames, { duration: ms, easing: "linear", fill: "none" });
@@ -1650,7 +1651,7 @@ setTicket();
         });
       });
     },
-    { threshold: 0.35 },
+    { threshold: 0.2 },
   ).observe(stage);
   btn.addEventListener("click", () => {
     if (busy) return;

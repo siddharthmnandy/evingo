@@ -56,7 +56,6 @@ The founders section shows the unit on a workbench with its parts laid out until
 - If another website loads this one inside a frame, the sign-up form hides itself, so it can't be used to trick visitors into clicking.
 - No secrets live in the code. The Google Form ID is public by design.
 - Form answers are cleaned before sending: invisible and direction-changing Unicode characters are stripped, lengths are capped, emails and phone numbers are checked without regular expressions that could hang, and anything that looks like a spreadsheet formula (email included) is neutralised.
-- These checks run in the browser only. Anyone can post to the Google Form or FormSubmit directly, so switch to the FormSubmit alias, add response validation to the Google Form, and later route sign-ups through a small endpoint with a captcha.
 - Bots are filtered with a hidden field and a minimum completion time. A repeat send within two minutes is not sent again, and the visitor is told so.
 - The site sets no cookies and has no analytics or trackers.
 

@@ -979,18 +979,10 @@ html:not(.js) .intro,
 .pk-names li {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 0.22s,
-    transform 0.3s;
+  visibility: hidden;
 }
 .pk-names li.on {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.45s 0.25s,
-    transform 0.6s var(--ease) 0.25s;
+  visibility: visible;
 }
 .pk-names b {
   display: block;
@@ -4209,7 +4201,6 @@ body::after {
     transition: none;
   }
   .hu-par,
-  .pk-names li,
   .toast,
   .ogs-call {
     transition: none;
