@@ -1075,12 +1075,10 @@ html.js.no-intro:not(.reduced) .hx-unit .hu-bob{--rd:40px;animation:heroRise 1.2
 html.js.no-intro:not(.reduced) .hero.alive .hu-bob{animation:float 7s ease-in-out infinite}
 
 /* ============================================================
-   Luxury pass. Quieter and more precise: a fine italic serif for one word in each heading, warmer stone paper,
-   ink buttons (teal is kept for the rare glint), section numbers on hairlines, a whisper of film grain,
-   slower motion. Instrument Serif: SIL Open Font License, fonts/instrument-serif-OFL.txt.
+   Luxury pass. Quieter and more precise: one typeface throughout, with the key word of each heading picked out by a
+   thin teal line that draws in as it arrives; warmer stone paper; ink buttons (teal is kept for the rare glint);
+   section numbers on hairlines; a whisper of film grain; slower motion.
    ============================================================ */
-@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url("fonts/instrument-serif-italic.ttf") format("truetype")}
-@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/instrument-serif.ttf") format("truetype")}
 :root{--frame:#D9D5CE;--stone:#F4F2ED}
 html,body{background:var(--frame)}
 .paper{--navy:#F4F2ED}
@@ -1088,12 +1086,10 @@ html,body{background:var(--frame)}
 main>section,.foot{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 30px 60px -40px rgba(13,16,18,.18)}
 .seam i{background:#2A2622}
 
-/* the serif word */
-em.s,.hx h1 .glow{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;font-stretch:normal;letter-spacing:-.012em;word-spacing:normal}
-em.s{font-size:1.1em;line-height:.9}
-.hx h1 .glow{display:inline-block;font-size:1.22em;line-height:.8;text-transform:lowercase;color:#00798A;padding-right:.04em}
-main>section:not(.paper) em.s{color:#EEF1F2}
-.meet em.s,.og2 em.s{color:inherit}
+/* the key word: same letters as the rest of the heading, with a thin teal line drawn in underneath */
+em.s{font-style:normal;color:inherit;padding-bottom:.04em;background:linear-gradient(var(--on),var(--on)) 0 96% / 0% max(2px,.055em) no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size 1.4s cubic-bezier(.65,0,.2,1) .25s}
+em.s.drawn{background-size:100% max(2px,.055em)}
+.hx h1 .glow{font-style:normal;color:#00798A}
 
 /* section numbers on a hairline */
 .sec-no{display:flex;align-items:center;gap:16px;margin:0 0 clamp(16px,2vw,26px);font-family:"Archivo",system-ui,sans-serif;font-size:12px;font-weight:600;font-stretch:112%;font-style:normal;line-height:1;letter-spacing:.2em;text-transform:uppercase;word-spacing:normal;color:var(--grey-dk)}

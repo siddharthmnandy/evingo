@@ -672,3 +672,11 @@ if (FINE && !REDUCED) $$(".btn, .plug2, .pk-plus, .link").forEach(b => {
   b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; b.style.translate = (x * 8).toFixed(1) + "px " + (y * 6).toFixed(1) + "px"; });
   b.addEventListener("pointerleave", () => { b.style.translate = ""; });
 });
+
+/* ---------- The key word of each heading: its teal line draws in once, as the heading comes into view ---------- */
+(function () {
+  const words = $$("em.s"); if (!words.length) return;
+  if (REDUCED || !("IntersectionObserver" in window)) { words.forEach(w => w.classList.add("drawn")); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("drawn"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -18% 0px" });
+  INTRO.then(() => words.forEach(w => io.observe(w)));
+})();
