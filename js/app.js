@@ -574,3 +574,24 @@ function done() {
 /* The contact address is assembled at runtime so it isn't sitting in the page for scrapers. */
 (function () { const a = $("#mailLink"); if (!a) return; const addr = CONFIG.EMAIL_TARGET.indexOf("@") > 0 ? CONFIG.EMAIL_TARGET : ""; if (addr) { a.href = "mailto:" + addr + "?subject=" + encodeURIComponent("Evingo"); a.textContent = addr; } })();
 show(0, false); setTicket();
+
+/* ---------- Where your voice goes: the stops light up one after another ---------- */
+(function () { const vp = $("#vp"); if (!vp || REDUCED) return; vp.classList.add("pre"); once(vp, () => vp.classList.add("go"), .25); })();
+
+/* ---------- Pull the plug: walk through what happens to calls while the unit is down, then bring it back ---------- */
+(function () {
+  const btn = $("#plugBtn"), panel = $(".og-panel"), rows = $$("#ogSteps li"), live = $("#ogLive"), state = $("#ogState em");
+  if (!btn || !panel || !rows.length) return;
+  panel.classList.add("ready");
+  const last = rows.length - 2, back = rows.length - 1; let timer = 0, off = false;
+  const say = r => { live.textContent = $$("b, p", r).map(e => e.textContent.trim()).join(" "); };
+  const show = i => { rows.forEach((r, k) => { r.classList.toggle("now", k === i); r.classList.toggle("done", i !== back && k < i); }); say(rows[i]); };
+  btn.addEventListener("click", () => {
+    clearTimeout(timer); off = !off;
+    btn.setAttribute("aria-pressed", String(off)); btn.textContent = off ? "Plug it back in" : "Pull the plug";
+    panel.classList.toggle("off", off); state.textContent = off ? "Offline" : "Online";
+    if (!off) { show(back); return; }
+    if (REDUCED) { rows.forEach((r, k) => { r.classList.toggle("done", k < last); r.classList.toggle("now", k === last); }); live.textContent = "The unit is offline. Calls go to the backup Eva, then your front desk, then your clinic's voicemail, and the Evingo team is alerted."; return; }
+    let i = 0; const step = () => { show(i); if (i < last) { i++; timer = setTimeout(step, 1800); } }; step();
+  });
+})();
