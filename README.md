@@ -20,7 +20,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `404.html` | The page shown for broken links |
 | `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `turn*.mp4` and `turn-0` to `turn-4` for the unit that moves beside the list of what Eva does (five stops, plus the same film backwards), `screw-top` for the section changes, and `shot-*` for the phone and the workbench. Files ending in `-s` are the smaller versions phones load |
 | `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
-| `favicon.svg`, `og.png` | Tab icon and link preview image |
+| `favicon.svg`, `apple-touch-icon.png`, `og.png` | Tab icon, home screen icon and link preview image |
 | `robots.txt`, `sitemap.xml` | Search engine files |
 
 ## Sign-ups
