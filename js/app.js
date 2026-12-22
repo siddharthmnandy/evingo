@@ -5,8 +5,6 @@
 
 /* ---------- Settings ---------- */
 const CONFIG = Object.freeze({
-  /* Team photo: add the file to the repo (e.g. team.jpg) and put its name here. */
-  TEAM_PHOTO: "",
   /* Signups are emailed through FormSubmit. After confirming the first email, replace
      EMAIL_TARGET with the random alias FormSubmit sends, to keep the address out of the code. */
   EMAIL_TARGET: ["siddharthmnandy", "gmail.com"].join("@"),
@@ -20,24 +18,21 @@ const CONFIG = Object.freeze({
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const ROOT = document.documentElement;
-const REDUCED = ROOT.classList.contains("reduced");
+/* reduced motion is read at load and followed live (the listener is near the end of this file) */
+let REDUCED = ROOT.classList.contains("reduced");
 /* sections only pin on windows wide and tall enough to show all of their content (matches style.css) */
 const PIN = matchMedia("(min-width:980.02px) and (min-height:639.02px)");
 /* empty stretch under each pinned section, in window heights (padding-bottom in style.css) */
 const REST = .08;
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const debounce = (f, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 2500 }) : f => setTimeout(f, 200);
-/* heavy pieces are built once: either when they come near the screen, or earlier in idle time after the intro */
-const LAZY = [];
+/* heavy pieces are built once, when they come near the screen */
+/* bars in each waveform seam between sections */
+const SEAM_BARS = 44;
 function lazy(el, fn, margin) {
-  if (!el) return; let done = false;
-  const run = () => { if (done) return; done = true; o.disconnect(); fn(); };
-  const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) run(); }, { rootMargin: margin || "1200px 0px" }); o.observe(el);
-  LAZY.push(run);
+  if (!el) return;
+  const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fn(); } }, { rootMargin: margin || "1000px 0px" }); o.observe(el);
 }
 
 /* ---------- Quality tiers: 2 full, 1 lighter, 0 minimal. Lowered live if frames get slow. ---------- */
@@ -46,7 +41,6 @@ let TIER = (REDUCED || SAVE || MEM <= 2 || CORES <= 2) ? 0 : ((MEM <= 4 || CORES
 try { const q = new URLSearchParams(location.search).get("quality"); if (q === "low" || q === "mid" || q === "high") TIER = { low: 0, mid: 1, high: 2 }[q]; } catch (e) { /* ignore */ }
 const Q = {}, TIER_CBS = [];
 function applyTier() {
-  Q.dpr = [1, 1.5, 1.75][TIER];
   Q.smooth = TIER === 2 && !REDUCED;
   ROOT.dataset.tier = TIER;
 }
@@ -60,7 +54,6 @@ function addLoop(f) { LOOPS.add(f); if (!running) { running = true; gLast = 0; r
 function delLoop(f) { LOOPS.delete(f); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && LOOPS.size && !running) { running = true; gLast = 0; requestAnimationFrame(tick); } });
 function govern(t) { if (!gArmed || !gLast) { gLast = t; return; } const dt = t - gLast; gLast = t; if (dt < 200) { gS.push(dt); if (gS.length >= 120) { gS.sort((a, b) => a - b); const med = gS[60]; gS = []; if (med > 22) downgrade(); } } }
-function whenVisible(el, f, margin) { if (!el) return; new IntersectionObserver(es => es.forEach(e => (e.isIntersecting ? addLoop(f) : delLoop(f))), { rootMargin: margin || "120px" }).observe(el); }
 $("#yr").textContent = new Date().getFullYear();
 if (!location.hash) scrollTo(0, 0);
 
@@ -71,7 +64,6 @@ function evaSVG() {
 }
 const evaIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)));
 $$("[data-eva]").forEach(el => { el.innerHTML = evaSVG(el.dataset.eva); evaIO.observe(el); });
-let EVA_TALK = false;
 
 /* ---------- Intro: the unit opens ----------
    A short film (img/unit/open.*, rendered from the same 3D model): the ring lights up in the dark, Eva answers, the box
@@ -94,7 +86,10 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
   const finish = () => {
     if (done) return; done = true;
     try { sessionStorage.setItem("evingo-intro", "1"); } catch (e) { /* ignore */ }
-    document.body.classList.remove("locked"); if (intro) intro.remove(); const u = $("#heroUnit"); if (u) u.style.opacity = ""; gArmed = true; introResolve();
+    document.body.classList.remove("locked");
+    /* the film is unloaded, not just paused, so its buffers are freed */
+    const f = $("#inFilm"); if (f) { f.pause(); f.removeAttribute("src"); f.load(); }
+    if (intro) intro.remove(); const u = $("#heroUnit"); if (u) u.style.opacity = ""; gArmed = true; introResolve();
   };
   if (!intro || REDUCED || ROOT.classList.contains("no-intro") || !intro.animate) { finish(); return; }
   document.body.classList.add("locked");
@@ -151,7 +146,8 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
   addEventListener("resize", () => { if (leaving) finish(); });
   const onKey = e => { if (done) { removeEventListener("keydown", onKey); return; } if ([" ", "PageDown", "PageUp", "End", "Home", "ArrowDown", "ArrowUp"].includes(e.key)) e.preventDefault(); skip(); };
   addEventListener("keydown", onKey);
-  const gaveUp = new Promise(r => setTimeout(() => r(false), 3200));
+  /* if the film can't play through within 1.5 s, the intro uses the still instead, so the headline is never held up */
+  const gaveUp = new Promise(r => setTimeout(() => r(false), 1500));
   /* the sharp film for big or dense screens, a lighter one for phones; H.264 first because nearly every device decodes it in hardware */
   const NET = NAVI.connection || {}, slow = SAVE || /2g|3g/.test(NET.effectiveType || ""), need = $(".in-set").offsetWidth * Math.min(window.devicePixelRatio || 1, 2);
   const big = need > 900 && Math.min(screen.width, screen.height) > 500 && MEM > 2 && CORES > 2 && (NET.downlink || 10) >= 5, type = film.canPlayType('video/mp4; codecs="avc1.64002A"') ? "mp4" : "webm";
@@ -166,7 +162,13 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
 /* ---------- Smooth scroll on capable devices ---------- */
 let lenis = null;
 function lenisRaf(t) { if (lenis) lenis.raf(t); }
-addEventListener("load", () => INTRO.then(() => { if (Q.smooth && window.Lenis) { lenis = new window.Lenis({ lerp: .09 }); addLoop(lenisRaf); } }));
+/* the smooth-scroll script is only downloaded on the top quality tier */
+addEventListener("load", () => INTRO.then(() => {
+  if (!Q.smooth) return;
+  const sc = document.createElement("script"); sc.src = "js/lenis.min.js?v=44dcd10f";
+  sc.onload = () => { if (Q.smooth && window.Lenis && !lenis) { lenis = new window.Lenis({ lerp: .09 }); addLoop(lenisRaf); } };
+  document.head.appendChild(sc);
+}));
 TIER_CBS.push(() => { if (!Q.smooth && lenis) { delLoop(lenisRaf); lenis.destroy(); lenis = null; } });
 function goTo(sel) { const el = $(sel); if (!el) return; const h = $("h1,h2", el) || el; h.tabIndex = -1; h.focus({ preventScroll: true }); toY(topOf(el) - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)); }
 /* where something sits in the page, ignoring any transform it has at the moment */
@@ -244,7 +246,6 @@ function computeStages(vh) {
   STAGE = R.map(r => { const row = R.filter(o => Math.abs(o.top - r.top) < 4); return clamp((vh * .85 - r.top) / (r.height * .9) * row.length - row.indexOf(r), 0, 1); });
   MONP = (STAGE[0] + STAGE[1] + STAGE[2]) / 3;
 }
-const stageP = i => STAGE[i];
 function renderMonitor() {
   const key = STAGE.map(v => (v >= 1 ? 2 : v > 0 ? 1 : 0)).join("") + (MONP * 200 | 0);
   if (key === lastMon) return; lastMon = key;
@@ -257,55 +258,6 @@ function renderMonitor() {
   monState.parentElement.classList.toggle("live", li >= 0);
   monState.textContent = li >= 0 ? ["Answering", "Booking", "Writing the note"][li] : STAGE[2] >= 1 ? "Call complete" : "Standby";
 }
-
-/* Live captions */
-const SCRIPT = [["Eva", "Good morning, thanks for calling the clinic. This is Eva, how can I help?"], ["Caller", "Hi, I'd like to book an appointment. I'm a new patient."], ["Eva", "Welcome! What's the visit for?"], ["Caller", "My lower back has been sore for about two weeks."], ["Eva", "Sorry to hear that. Do mornings or afternoons suit you better?"], ["Caller", "Mornings, if possible."], ["Eva", "Wednesday at 10:30 is open. Should I book it?"], ["Caller", "Perfect, yes please."], ["Eva", "You're booked. I've saved your details for the front desk. See you Wednesday!"]];
-const TOTAL = SCRIPT.reduce((s, l) => s + l[1].length, 0);
-const ccLines = $("#ccLines"), ccTime = $("#ccTime"), callcard = $("#callcard");
-let ccLast = -1;
-function renderCaptions(p) {
-  const n = Math.floor(clamp(p * 1.12, 0, 1) * TOTAL); if (n === ccLast) return; ccLast = n;
-  let left = n; const shown = []; let talking = false;
-  for (const [who, txt] of SCRIPT) { if (left <= 0) break; const k = Math.min(left, txt.length); left -= k; shown.push([who, txt.slice(0, k)]); if (k < txt.length) talking = who === "Eva"; }
-  const last3 = shown.slice(-3);
-  ccLines.innerHTML = last3.map((l, i) => '<div class="cc-line' + (i === last3.length - 1 ? " now" : "") + '"><small>' + esc(l[0]) + '</small><p>' + esc(l[1]) + '</p></div>').join("");
-  EVA_TALK = talking; callcard.classList.toggle("talking", talking && TIER > 0);
-  const sec = Math.round(p * 46); ccTime.textContent = "On a call, 0:" + String(sec).padStart(2, "0");
-}
-(function () { const w = $(".cc-wave"); if (!w) return; for (let i = 0; i < 28; i++) { const b = document.createElement("i"); b.style.animationDelay = (-Math.random()).toFixed(2) + "s"; b.style.animationDuration = (.5 + Math.random() * .6).toFixed(2) + "s"; w.appendChild(b); } })();
-
-/* Calendar: Eva scans the week and books a slot (redraws only when scroll changes it) */
-(function () {
-  const cv = $("#grid"); if (!cv) return;
-  const ctx = cv.getContext("2d"), found = $("#found");
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"], times = ["8:00", "8:30", "9:00", "9:30", "10:00", "10:30", "11:00", "11:30", "1:00", "1:30"];
-  const taken = new Set(["0-0", "0-1", "0-4", "0-5", "1-2", "1-3", "1-5", "1-6", "1-8", "2-0", "2-1", "2-3", "2-6", "2-7", "2-9", "3-0", "3-2", "3-3", "3-4", "3-5", "3-8", "4-1", "4-2", "4-5", "4-6", "4-7", "4-9", "0-7", "0-8", "1-9"]);
-  const PICK = [2, 5]; let W = 0, H = 0, last = "";
-  function size() { const d = Q.dpr, r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); last = ""; }
-  addEventListener("resize", debounce(size, 150)); TIER_CBS.push(size);
-  function frame() {
-    if (!W) size();
-    const p = stageP(1), key = ((p * 200) | 0) + "," + W + "," + H; if (key === last) return; last = key;
-    const L = 52, T = 34, R = W - 4, B = H - 70, cw = (R - L) / 5, rh = (B - T) / times.length, gap = 4;
-    ctx.clearRect(0, 0, W, H);
-    ctx.font = '500 13px "Archivo", system-ui, sans-serif'; ctx.fillStyle = "#A3A8B1"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    days.forEach((d, i) => ctx.fillText(d, L + cw * (i + .5), T - 16));
-    ctx.textAlign = "right"; times.forEach((t, j) => ctx.fillText(t, L - 10, T + rh * (j + .5)));
-    const scan = Math.floor(clamp(p / .62, 0, 1) * 50), picked = p > .62;
-    for (let i = 0; i < 5; i++) for (let j = 0; j < times.length; j++) {
-      const x = L + cw * i + gap / 2, y = T + rh * j + gap / 2, w = cw - gap, h = rh - gap, idx = i * times.length + j, isPick = i === PICK[0] && j === PICK[1];
-      if (isPick && picked) ctx.fillStyle = "#19B9CE";
-      else if (taken.has(i + "-" + j)) ctx.fillStyle = "#3A4048";
-      else if (!picked && idx === scan % 50) ctx.fillStyle = "#7FD8E3";
-      else ctx.fillStyle = "#1C2025";
-      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.fill();
-    }
-    if (picked) { ctx.save(); ctx.strokeStyle = "#EEF1F2"; ctx.lineWidth = 3; ctx.beginPath(); const q = [L + cw * PICK[0] + gap / 2 - 3, T + rh * PICK[1] + gap / 2 - 3, cw - gap + 6, rh - gap + 6]; ctx.rect(q[0], q[1], q[2], q[3]); ctx.stroke(); ctx.restore(); ctx.fillStyle = "#071012"; ctx.font = '700 13px "Archivo", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.fillText("10:30", L + cw * (PICK[0] + .5), T + rh * (PICK[1] + .5)); }
-    found.classList.toggle("on", picked);
-  }
-  whenVisible(cv, frame);
-})();
-const fills = $$(".intake .fill");
 
 /* ---------- The unit: a studio render of every part, stacked so scrolling lifts the box apart ----------
    Each file in img/unit/ is one part on a transparent background, all framed the same way (268 x 226 units).
@@ -329,15 +281,17 @@ const UNIT = (function () {
   const api = { mob: false, set(sep) { lastSep = sep; scene.style.setProperty("--tag", clamp((sep - .55) / .3, 0, 1).toFixed(2)); ly.forEach((el, i) => { const p = PARTS[i], u = clamp((sep - (LAG[p.part] || 0)) / .55, 0, 1), k = 1 - Math.pow(1 - u, 3); el.style.transform = "translate3d(" + (p.across * k / VW * 100).toFixed(2) + "%," + (-p.up * k / VH * 100).toFixed(2) + "%,0)"; }); } };
   function focus(part) { scene.classList.toggle("focus", !!part); ly.forEach((el, i) => el.classList.toggle("hl", PARTS[i].part === part)); }
   function build() {
-    scene.innerHTML = PARTS.map(p => '<div class="ly"><img src="img/unit/' + p.id + '-s.webp" srcset="img/unit/' + p.id + '-s.webp 900w, img/unit/' + p.id + '.webp 1800w" sizes="(max-width:640px) 60vw, (max-width:980px) 72vw, min(48vw,60vh)" alt="" width="1800" height="1518" decoding="async" draggable="false">' + (p.tag ? '<i style="left:' + p.tag[1] + "%;top:" + p.tag[2] + '%">' + p.tag[0] + "</i>" : "") + "</div>").join("");
+    scene.innerHTML = PARTS.map(p => '<div class="ly"><img src="img/unit/' + p.id + '-s.webp" srcset="img/unit/' + p.id + '-s.webp 900w, img/unit/' + p.id + '.webp 1800w" sizes="(max-width:640px) 60vw, (max-width:980px) 72vw, min(48vw,60vh)" alt="" width="1800" height="1518" decoding="async" draggable="false">' + (p.tag ? "<i>" + p.tag[0] + "</i>" : "") + "</div>").join("");
     ly = $$(".ly", scene);
+    /* the letter tags are placed through the CSSOM (the Content Security Policy allows no inline style attributes) */
+    ly.forEach((el, i) => { const t = PARTS[i].tag, tag = $("i", el); if (t && tag) { tag.style.left = t[1] + "%"; tag.style.top = t[2] + "%"; } });
     /* every part appears together, never a half-loaded unit */
     const shown = () => { ly.forEach(el => { el.style.opacity = ""; }); }; ly.forEach(el => { el.style.opacity = "0"; });
     Promise.race([Promise.all($$("img", scene).map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 6000))]).then(shown);
     $$("#parts li").forEach(li => { li.addEventListener("pointerenter", () => focus(li.dataset.l)); li.addEventListener("pointerleave", () => focus("")); });
     api.set(lastSep);
   }
-  lazy(scene, build, "1500px 0px");
+  lazy(scene, build, "1000px 0px");
   return api;
 })();
 const partsLi = $$("#parts li");
@@ -368,19 +322,7 @@ const FEAT = (function () {
   };
 })();
 
-/* ---------- Pilot steps (play once when visible) ---------- */
-function once(el, fn, th) { if (!el) return; const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: th || .4 }); o.observe(el); }
-once($("#steps"), () => { $("#steps").style.setProperty("--s", "1"); });
 
-/* A real team photo replaces the workbench render once CONFIG.TEAM_PHOTO is set */
-if (CONFIG.TEAM_PHOTO) { const t = $("#teamShot"), was = t.src; t.onerror = () => { t.onerror = null; t.src = was; }; t.src = CONFIG.TEAM_PHOTO; t.alt = "Siddharth Nandy and Gurangad Singh, the founders of Evingo"; }
-
-/* ---------- Reveal: things are uncovered in one hard wipe as they arrive ---------- */
-const FOCUS = $$(".kin, .pl p, .sheet, .mon-state, .unit .copy p, .caps, .pt, .track h3, .track li, .why li, .backed > div, .steps li, .faq details, .team-copy p, .join .lede, .ticket, .chat, .foot .big, .foot .mark");
-if (!REDUCED) FOCUS.forEach(el => { const sibs = Array.from(el.parentElement.children).filter(c => c.tagName === el.tagName); el.style.setProperty("--d", Math.min(sibs.indexOf(el), 6) * 90 + "ms"); el.classList.add("focus-in"); });
-const focusIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; focusIO.unobserve(e.target); e.target.classList.add("sharp"); setTimeout(() => e.target.classList.remove("focus-in", "sharp"), 2200); }), { threshold: .12, rootMargin: "0px 0px -6% 0px" });
-INTRO.then(() => { FOCUS.forEach(el => focusIO.observe(el)); });
-INTRO.then(() => { let i = 0; const next = () => { if (i < LAZY.length) { LAZY[i++](); idle(next); } }; setTimeout(() => idle(next), 600); });
 
 /* ---------- Menu previews ---------- */
 const dwPanes = $$("#dwPv .pane");
@@ -388,28 +330,21 @@ function dwShow(i) { dwPanes.forEach((p, k) => p.classList.toggle("on", k === i)
 $$(".dw-list a").forEach(a => { const i = +a.dataset.pv; a.addEventListener("pointerenter", () => dwShow(i)); a.addEventListener("focus", () => dwShow(i)); });
 dwShow(0);
 
-/* ---------- From one section to the next: the plate you're on is unscrewed and lifts away, and the layer below is lit ---------- */
-/* ---------- Between sections: every section is a tile on the frame. A voice waveform runs along each seam,
-   and on a mouse or trackpad the next tile rises into place as it arrives. ---------- */
-const TILES = [];
+/* ---------- Between sections: every section is a tile on the frame, and a voice waveform runs along each seam ---------- */
 (function () {
   const all = $$("main > section, .foot");
   const seamIO = REDUCED ? null : new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)), { rootMargin: "-18% 0px -18% 0px" });
   all.forEach((s, i) => {
     if (!i) return;
     const seam = document.createElement("div"); seam.className = "seam"; seam.setAttribute("aria-hidden", "true");
-    let h = ""; for (let b = 0; b < 72; b++) { const d = Math.abs(b - 35.5) / 36, a = (1 - d * .8) * (.3 + .7 * Math.abs(Math.sin(b * 1.7 + i * 2.3))); h += '<i style="--h:' + Math.max(.12, a).toFixed(2) + ';--d:' + Math.round(d * 36) + '"></i>'; }
-    seam.innerHTML = h; s.before(seam); if (seamIO) seamIO.observe(seam);
+    /* bars are styled through the CSSOM (the Content Security Policy allows no inline style attributes) */
+    for (let b = 0; b < SEAM_BARS; b++) {
+      const d = Math.abs(b - (SEAM_BARS - 1) / 2) / (SEAM_BARS / 2), a = (1 - d * .8) * (.3 + .7 * Math.abs(Math.sin(b * 1.7 + i * 2.3))), bar = document.createElement("i");
+      bar.style.setProperty("--h", Math.max(.12, a).toFixed(2)); bar.style.setProperty("--d", Math.round(d * 36)); seam.appendChild(bar);
+    }
+    s.before(seam); if (seamIO) seamIO.observe(seam);
   });
 })();
-function drawTiles(vh, tops) {
-  const on = FINE && PIN.matches;
-  tops.forEach((top, i) => {
-    const T = TILES[i], p = on ? clamp((vh - top) / (vh * .62), 0, 1) : 1, k = Math.round(p * 400); if (k === T.last) return; T.last = k;
-    const e = p * p * (3 - 2 * p);
-    T.s.style.transform = p >= 1 ? "" : "translate3d(0," + ((1 - e) * 90).toFixed(1) + "px,0) scale(" + (.94 + .06 * e).toFixed(4) + ")";
-  });
-}
 
 /* ---------- Scroll-driven bits: read everything first, then write ---------- */
 const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#heroUnit"), heroLit = $("#heroLit");
@@ -418,13 +353,22 @@ let sPend = false, lastHero = -1;
    the spot the layout gives it. Scrolling carries it, in one eased arc, into the landing spot in the black "Meet the box"
    section below: it straightens, grows or shrinks to fit the spot, and its studio lights go down until only the ring
    glows. Once there it simply travels with that section, like part of the page. */
-const huLit = $(".hu-lt"), huRing = $(".hu-rg"), huPar = $(".hu-par"), meetSlot = $("#meetSlot");
-const HU = { travel: false, cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, sx: 0, sy: 0, sw: 0, end: 1 };
+const huLit = $(".hu-lt"), huPar = $(".hu-par"), meetSlot = $("#meetSlot"), heroFloor = $(".hx-floor");
+/* the lights-down and ring layers are only needed when the unit travels (wide screens), so phones never download them */
+const HERO_SIZES = "(max-width:980px) 100vw, 52vw";
+let huRing = null;
+function travelLayers() {
+  if (huRing) return;
+  const bob = $(".hu-bob"), mk = (cls, base) => { const im = new Image(1712, 1112); im.className = cls; im.alt = ""; im.decoding = "async"; im.sizes = HERO_SIZES; im.srcset = "img/unit/" + base + "-s.webp 960w, img/unit/" + base + ".webp 1712w"; im.src = "img/unit/" + base + "-s.webp"; return im; };
+  huRing = mk("hu-rg", "on-ring"); bob.prepend(huRing); bob.prepend(mk("hu-dk", "on-dark"));
+}
+const HU = { travel: false, gone: false, cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, sx: 0, sy: 0, sw: 0, end: 1 };
 function heroLayout() {
   heroUnit.classList.remove("fixed");
   heroUnit.style.left = heroUnit.style.top = heroUnit.style.width = heroUnit.style.transform = heroUnit.style.visibility = "";
-  huLit.style.opacity = huRing.style.opacity = ""; /* back to the studio-lit unit until scrolling says otherwise */
-  HU.travel = !REDUCED && PIN.matches && !!meetSlot; ROOT.classList.toggle("travel", HU.travel); lastHero = -1; if (!HU.travel) return;
+  huLit.style.opacity = ""; if (huRing) huRing.style.opacity = ""; /* back to the studio-lit unit until scrolling says otherwise */
+  HU.travel = !REDUCED && PIN.matches && !!meetSlot; HU.gone = false; ROOT.classList.toggle("travel", HU.travel); lastHero = -1; if (!HU.travel) return;
+  travelLayers();
   heroUnit.style.transform = "none"; const r = heroUnit.getBoundingClientRect(); heroUnit.style.transform = "";
   const sY = scrollY, sl = meetSlot.getBoundingClientRect(), slTop = topOf(meetSlot);
   Object.assign(HU, { left: r.left, top: r.top + sY, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + sY + r.height / 2,
@@ -435,12 +379,15 @@ function heroLayout() {
 function renderHero(r, vh) {
   const sy = scrollY, p = clamp(sy / (hero.offsetHeight || vh), 0, 1), t = clamp(sy / (HU.travel ? HU.end : vh), 0, 1);
   const k = Math.round(sy); if (k === lastHero) return; lastHero = k;
-  hero.style.setProperty("--hp", p.toFixed(3));
+  if (heroFloor && p <= 1) heroFloor.style.setProperty("--hp", p.toFixed(3));
   if (!HU.travel) return;
+  /* well past the landing spot there is nothing to draw, so the unit is hidden once and left alone */
+  const gone = HU.sy - sy < -vh * .7;
+  if (gone) { if (!HU.gone) { HU.gone = true; heroUnit.style.visibility = "hidden"; } return; }
+  if (HU.gone) { HU.gone = false; heroUnit.style.visibility = ""; }
   const e = t * t * t * (t * (t * 6 - 15) + 10); /* smootherstep: leaves gently, arrives gently */
   const dx = (HU.sx - HU.cx) * e, dy = (HU.sy - HU.cy) * e - sy, sc = 1 + (HU.sw / HU.w - 1) * e, rot = -7 * (1 - e), light = clamp((t - .3) / .5, 0, 1);
   heroUnit.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) translate(50%,50%) rotate(" + rot.toFixed(2) + "deg) scale(" + sc.toFixed(4) + ") translate(-50%,-50%)";
-  heroUnit.style.visibility = HU.sy - sy < -vh * .7 ? "hidden" : ""; /* well past the landing spot: nothing to draw */
   huLit.style.opacity = (1 - light).toFixed(3); huRing.style.opacity = light.toFixed(3);
 }
 heroLayout();
@@ -452,16 +399,13 @@ INTRO.then(() => setTimeout(() => hero.classList.add("alive"), ROOT.classList.co
 function onScroll() {
   sPend = false;
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
-  drawTiles(vh, TILES.map(T => topOf(T.s) - sy));
   computeStages(vh);
-  const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
+  const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
+  FEAT.render(vh); /* measures before anything below writes to the page, so no layout is forced mid-frame */
   nav.classList.toggle("solid", sy > 40);
   renderHero(heroR, vh); /* keeps running past the hero, so the travelling unit always finishes fading out */
-  FEAT.render(vh);
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
-  renderCaptions(p0);
-  fills.forEach(f => f.classList.toggle("on", p3 >= parseFloat(f.dataset.at)));
   if (UNIT) {
     if (ur) { UNIT.mob = false; if (ur.bottom > 0 && ur.top < vh) { const ep = clamp(-ur.top / (ur.height - vh * (1 + REST)), 0, 1), sep = Math.sin(Math.min(ep * 1.3, 1) * Math.PI / 2); UNIT.set(sep); partsLi.forEach((c, i) => c.classList.toggle("on", sep > .1 + i * .085)); } }
     else if (!UNIT.mob) { UNIT.set(1); UNIT.mob = true; partsLi.forEach(c => c.classList.add("on")); }
@@ -477,6 +421,8 @@ addEventListener("resize", () => { lastHero = -1; onScroll(); }); onScroll();
    ============================================================ */
 const form = $("#form"), steps = $$(".step", form), logEl = $("#log"), nextB = $("#next"), backB = $("#back"), errLine = $("#stepErr"), errBox = $("#formError"), ticket = $("#ticket");
 const ORDER = Object.freeze({ pilot: ["mode", "name", "business", "type", "city", "contact", "consent"], wait: ["mode", "name", "business", "type", "city", "contact", "interest", "consent"], investor: ["mode", "name", "business", "contact", "consent"] });
+/* what the required consent box says for each kind of request; the optional updates box is separate and starts unticked */
+const CONTACT_TXT = Object.freeze({ pilot: "Yes, contact me about this pilot request.", wait: "Yes, email me waitlist updates and early-access news. I can unsubscribe at any time.", investor: "Yes, contact me about this request." });
 const LIMITS = Object.freeze({ name: 80, business: 120, city: 60, email: 120, phone: 24 });
 const MODES = Object.freeze(["pilot", "wait", "investor"]);
 const TYPES = Object.freeze(Array.from(form.querySelectorAll('input[name="type"]')).map(i => i.value));
@@ -500,7 +446,8 @@ function val(k) {
     case "mode": return pick("mode", MODES);
     case "type": return pick("type", TYPES);
     case "interest": return pick("interest", INTERESTS);
-    case "consent": return $("#f-consent").checked ? "yes" : "";
+    case "consent": return $("#f-contact").checked ? "yes" : "";
+    case "updates": return MODE === "wait" || $("#f-updates").checked ? "yes" : "";
     case "email": return clean($("#f-email").value, LIMITS.email).toLowerCase();
     case "website": return clean($("#f-website").value, 200);
     default: { const el = $("#f-" + k); return el ? clean(el.value, LIMITS[k] || 120) : ""; }
@@ -514,6 +461,8 @@ function setTicket() {
   $("#tkTitle").textContent = val("business") || (inv ? "New contact" : "New clinic");
   $("#tkBizL").textContent = inv ? "Organisation" : "Clinic";
   $("#bizQ").textContent = inv ? "Which organisation are you with?" : "Which clinic are you with?";
+  $("#contactTxt").textContent = CONTACT_TXT[MODE];
+  $("#updatesRow").hidden = MODE === "wait"; /* joining the waitlist is itself a request for updates */
 }
 function show(i, focus) {
   idx = clamp(i, 0, seq().length - 1); const k = seq()[idx], n = seq().length;
@@ -521,7 +470,6 @@ function show(i, focus) {
   $("#stepTxt").textContent = "Question " + (idx + 1) + " of " + n;
   $("#progBar").style.transform = "scaleX(" + (idx / (n - 1)).toFixed(3) + ")"; backB.disabled = idx === 0;
   nextB.textContent = idx === n - 1 ? { pilot: "Request my pilot", wait: "Join the waitlist", investor: "Send to the founders" }[MODE] : "Next";
-  EVA_TALK = true; clearTimeout(show.t); show.t = setTimeout(() => { EVA_TALK = false; }, 900);
   if (focus) { const s = stepEl(k), f = $("input:not([type=radio]),input[type=radio]:checked", s) || $("input", s); if (f) setTimeout(() => { f.focus({ preventScroll: true }); s.scrollIntoView({ block: "nearest" }); }, 60); }
 }
 function setMode(m) { if (MODES.indexOf(m) === -1) return; MODE = m; const r = form.querySelector('input[name="mode"][value="' + m + '"]'); if (r) r.checked = true; setTicket(); }
@@ -534,7 +482,7 @@ const CHECK = {
   city: () => (val("city").length >= 2 ? "" : "Which city is it in?"),
   contact: () => (!okEmail(val("email")) ? "That email doesn't look right." : (val("phone") && !okPhone(val("phone")) ? "That phone number doesn't look right." : "")),
   interest: () => (val("interest") ? "" : "Pick one to continue."),
-  consent: () => (val("consent") ? "" : "Please tick the box so we can email you.")
+  consent: () => (val("consent") ? "" : "Please tick the first box so we can reply to you.")
 };
 function answerText(k) { return k === "mode" ? { pilot: "I run a clinic", wait: "Keep me posted", investor: "I'm an investor or partner" }[MODE] : k === "contact" ? val("email") : k === "consent" ? "Yes" : val(k); }
 function logPair(k) { const q = $("legend", stepEl(k)).textContent; logEl.insertAdjacentHTML("beforeend", "<p>" + esc(q) + '</p><p class="a">' + esc(answerText(k)) + "</p>"); while (logEl.children.length > 4) logEl.removeChild(logEl.firstChild); }
@@ -554,30 +502,46 @@ backB.addEventListener("click", () => { show(idx - 1, true); for (let j = 0; j <
 form.addEventListener("pointerdown", () => { byPointer = true; }); form.addEventListener("keydown", () => { byPointer = false; });
 form.addEventListener("change", e => { if (e.target.type === "radio") { if (e.target.name === "mode") setMode(e.target.value); setTicket(); clearTimeout(advT); if (byPointer) advT = setTimeout(next, 260); } });
 form.addEventListener("input", () => { if (!firstTouch) firstTouch = performance.now(); setTicket(); if (errLine.textContent) errLine.textContent = ""; });
+/* anything that a spreadsheet would read as a formula is turned into plain text */
 const cell = s => (/^[=+\-@\t\r]/.test(s) ? "'" + s : s);
 function withTimeout(ms) { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, done: () => clearTimeout(t) }; }
+/* the founders' address, for messages that point people to email */
+const MAIL = CONFIG.EMAIL_TARGET.indexOf("@") > 0 ? CONFIG.EMAIL_TARGET : "";
+/* errors stay in one live region that is always rendered, so screen readers announce each new message */
+function formError(msg) {
+  errBox.textContent = msg;
+  if (MAIL) { const a = document.createElement("a"); a.className = "link"; a.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Evingo"); a.textContent = MAIL; errBox.append(" ", a, "."); }
+}
 async function submit() {
-  errBox.classList.remove("show");
+  errBox.textContent = "";
   const recent = (() => { try { return Date.now() - (Number(localStorage.getItem("evingo-sent")) || 0) < 120000; } catch (e) { return false; } })();
-  /* Bots: hidden field filled, or the whole conversation done in under 2.5 seconds. Repeat sends within two minutes are ignored. */
-  if (val("website") || recent || performance.now() - firstTouch < 2500) { done(); return; }
+  /* Bots: hidden field filled, or the whole conversation done in under 2.5 seconds. They get the thank-you screen and nothing is sent. */
+  if (val("website") || performance.now() - firstTouch < 2500) { done(); return; }
+  /* a real person sending again within two minutes is told plainly that nothing new was sent */
+  if (recent) { formError("You already sent this a moment ago, so we didn't send it again. To change anything, email us at"); return; }
   nextB.disabled = true;
-  const inv = MODE === "investor";
-  const d = { name: val("name"), business: val("business"), email: val("email"), phone: val("phone"), type: inv ? "Other appointment-based business" : val("type"), city: inv ? "n/a" : val("city"), interest: MODE === "pilot" ? "Wants to be a pilot business" : inv ? "Keep me updated" : val("interest") };
+  const inv = MODE === "investor", updates = val("updates") ? "Yes" : "No";
+  const d = { name: val("name"), business: val("business"), email: val("email"), phone: val("phone"), type: inv ? "n/a" : val("type"), city: inv ? "n/a" : val("city"), interest: MODE === "pilot" ? "Wants to be a pilot business" : inv ? "Investor or partner" : val("interest") };
   const label = { pilot: "Pilot request", wait: "Waitlist signup", investor: "Investor or partner" }[MODE];
   const F = CONFIG.GOOGLE_FORM, b = new URLSearchParams();
-  b.append(F.fields.name, cell(d.name)); b.append(F.fields.business, cell(d.business)); b.append(F.fields.email, d.email); b.append(F.fields.type, d.type);
-  b.append(F.fields.city, cell(d.city)); b.append(F.fields.phone, cell(d.phone)); b.append(F.fields.interest, d.interest); b.append(F.fields.consent, "Yes"); b.append(F.fields.source, (location.hostname || "evingo") + " " + MODE);
+  b.append(F.fields.name, cell(d.name)); b.append(F.fields.business, cell(d.business)); b.append(F.fields.email, cell(d.email)); b.append(F.fields.type, d.type);
+  b.append(F.fields.city, cell(d.city)); b.append(F.fields.phone, cell(d.phone)); b.append(F.fields.interest, d.interest); b.append(F.fields.consent, updates); b.append(F.fields.source, (location.hostname || "evingo") + " " + MODE);
   const g = withTimeout(15000), m = withTimeout(15000);
-  const toSheet = fetch("https://docs.google.com/forms/d/e/" + F.id + "/formResponse", { method: "POST", mode: "no-cors", body: b, signal: g.signal, referrerPolicy: "no-referrer", credentials: "omit" }).finally(g.done);
-  const toEmail = fetch("https://formsubmit.co/ajax/" + encodeURIComponent(CONFIG.EMAIL_TARGET), {
-    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, signal: m.signal, referrerPolicy: "no-referrer", credentials: "omit",
-    body: JSON.stringify({ _subject: "Evingo: " + label + " from " + d.name, _template: "table", _captcha: "false", _replyto: d.email, Type: label, Name: d.name, Organisation: d.business, Email: d.email, Phone: d.phone || "Not given", "Clinic type": inv ? "Not asked" : d.type, City: inv ? "Not asked" : d.city, Interest: d.interest, Sent: new Date().toISOString() })
-  }).finally(m.done);
-  const res = await Promise.allSettled([toSheet, toEmail]);
+  /* The sheet copy is sent "no-cors", so the page can never see whether it arrived: it is a backup only, never proof of sending. */
+  fetch("https://docs.google.com/forms/d/e/" + F.id + "/formResponse", { method: "POST", mode: "no-cors", body: b, signal: g.signal, referrerPolicy: "no-referrer", credentials: "omit" }).catch(() => {}).finally(g.done);
+  let sent = false;
+  try {
+    const r = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(CONFIG.EMAIL_TARGET), {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, signal: m.signal, referrerPolicy: "no-referrer", credentials: "omit",
+      body: JSON.stringify({ _subject: "Evingo: " + label + " from " + d.name, _template: "table", _captcha: "false", _replyto: d.email, Type: label, Name: d.name, Organisation: d.business, Email: d.email, Phone: d.phone || "Not given", "Clinic type": inv ? "Not asked" : d.type, City: inv ? "Not asked" : d.city, Interest: d.interest, "Contact about this request": "Yes", "Occasional updates": updates, Sent: new Date().toISOString() })
+    });
+    /* FormSubmit answers 200 with {"success":"false"} when it refuses a message, so both the status and the body must agree */
+    const j = await r.json().catch(() => null);
+    sent = r.ok && !!j && String(j.success) === "true";
+  } catch (e) { sent = false; } finally { m.done(); }
   nextB.disabled = false;
-  if (res.some(r => r.status === "fulfilled")) { try { localStorage.setItem("evingo-sent", String(Date.now())); } catch (e) { /* ignore */ } done(); }
-  else { errBox.textContent = "Something went wrong sending that. Check your connection and try again."; errBox.classList.add("show"); }
+  if (sent) { try { localStorage.setItem("evingo-sent", String(Date.now())); } catch (e) { /* ignore */ } done(); }
+  else formError("Your answers didn't reach us. Please try again in a moment, or email us at");
 }
 function done() {
   form.hidden = true; const s = $("#success"); s.hidden = false; ticket.classList.add("is-sent");
@@ -586,11 +550,8 @@ function done() {
   s.focus({ preventScroll: true }); s.scrollIntoView({ block: "nearest" });
 }
 /* The contact address is assembled at runtime so it isn't sitting in the page for scrapers. */
-(function () { const a = $("#mailLink"); if (!a) return; const addr = CONFIG.EMAIL_TARGET.indexOf("@") > 0 ? CONFIG.EMAIL_TARGET : ""; if (addr) { a.href = "mailto:" + addr + "?subject=" + encodeURIComponent("Evingo"); a.textContent = addr; } })();
+(function () { const a = $("#mailLink"); if (a && MAIL) { a.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Evingo"); a.textContent = MAIL; } })();
 show(0, false); setTicket();
-
-/* ---------- Where your voice goes: the stops light up one after another ---------- */
-(function () { const vp = $("#vp"); if (!vp || REDUCED) return; vp.classList.add("pre"); once(vp, () => vp.classList.add("go"), .25); })();
 
 /* ---------- Pull the plug. The unit starts unplugged; as the section comes into view the plug seats into DC IN and
    the unit powers on. Pulling it powers the unit off and the call takes the backup route stop by stop while the alerts
@@ -600,8 +561,11 @@ show(0, false); setTicket();
   const tA = $("#toastA"), tB = $("#toastB"), tC = $("#toastC");
   if (!btn || !stage) return;
   const plug = $(".ogs-plug"), unit = $(".ogs-unit"), port = $("#ogPort");
-  let timers = [], pulled = false, first = true;
-  const later = (ms, f) => timers.push(setTimeout(f, REDUCED ? 0 : ms));
+  let timers = [], pulled = false, first = true, busy = true;
+  /* with reduced motion the steps keep their timing (so each one can be read and heard); only the movement is dropped */
+  const later = (ms, f) => timers.push(setTimeout(f, ms));
+  /* The button stays focusable while an animation runs: it is marked aria-disabled and ignores presses until it's ready */
+  const setBusy = on => { busy = on; btn.setAttribute("aria-disabled", String(on)); };
   const at = (n, kind) => { stops.forEach((s, k) => { s.classList.toggle("now", k === n); s.classList.toggle("down", pulled && k === 0); }); call.style.setProperty("--n", n); call.className = "ogs-call" + (kind ? " " + kind : ""); };
   const say = t => { live.textContent = t; };
   const setState = on => { state.textContent = on ? "Online" : "Offline"; if (port) port.textContent = on ? "65 W adapter · battery backup" : "DC IN · unplugged"; };
@@ -619,7 +583,13 @@ show(0, false); setTicket();
     cable.setAttribute("d", d(0)); cableHi.setAttribute("d", d(-.35));
   };
   let tracking = 0;
-  const track = anims => { tracking++; const tick = () => { wire(); if (tracking) requestAnimationFrame(tick); }; requestAnimationFrame(tick); Promise.all(anims.filter(Boolean).map(a => a.finished.catch(() => {}))).then(() => { setTimeout(() => { tracking = Math.max(0, tracking - 1); wire(); }, 30); }); };
+  /* the cable follows the plug only while it moves, and never in a hidden tab */
+  const track = anims => {
+    tracking++;
+    const tick = () => { wire(); if (tracking && !document.hidden) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    Promise.all(anims.filter(Boolean).map(a => a.finished.catch(() => {}))).then(() => { setTimeout(() => { tracking = Math.max(0, tracking - 1); wire(); }, 30); });
+  };
   addEventListener("resize", wire); requestAnimationFrame(wire);
   const move = (el, frames, ms) => (REDUCED || !el.animate ? null : el.animate(frames, { duration: ms, easing: "linear", fill: "none" }));
   const pullOut = () => {
@@ -651,16 +621,17 @@ show(0, false); setTicket();
     stage.classList.add("plugged"); later(640, () => stage.classList.remove("freed")); /* the barrel disappears into the port on impact */
     later(660, () => { stage.classList.remove("off"); stage.classList.add("boot"); setState(true); later(1100, () => stage.classList.remove("boot")); if (done) done(); });
   };
-  stage.classList.add("off", "freed"); setState(false); btn.disabled = true; at(0, "dead");
+  stage.classList.add("off", "freed"); setState(false); setBusy(true); at(0, "dead");
   new IntersectionObserver((es, o) => {
     if (!es[0].isIntersecting || !first) return; o.disconnect(); first = false;
-    INTRO.then(() => { say("Plugging in."); powerOn(() => { btn.disabled = false; at(0, ""); say("Everything's normal. Eva answers on the unit inside the clinic."); }); });
+    INTRO.then(() => { say("Plugging in."); powerOn(() => { setBusy(false); at(0, ""); say("Everything's normal. Eva answers on the unit inside the clinic."); }); });
   }, { threshold: .35 }).observe(stage);
   btn.addEventListener("click", () => {
+    if (busy) return;
     timers.forEach(clearTimeout); timers = []; pulled = !pulled;
-    btn.setAttribute("aria-pressed", String(pulled)); txt.textContent = pulled ? "Plug it back in" : "Pull the plug";
+    stage.classList.toggle("pulled", pulled); btn.classList.toggle("is-out", pulled); txt.textContent = pulled ? "Plug it back in" : "Pull the plug";
     if (pulled) {
-      tC.classList.remove("in"); btn.disabled = true; pullOut(); later(1400, () => { btn.disabled = false; });
+      tC.classList.remove("in"); setBusy(true); pullOut(); later(1400, () => setBusy(false));
       later(840, () => { at(0, "dead"); say("The unit goes quiet. It normally checks in with us every minute."); });
       later(2300, () => { at(1, "ring"); say("Calls take the backup route. A backup Eva at our office answers and takes a full message."); });
       later(4100, () => { tA.classList.add("in"); say("We already know. After 3 minutes without a check-in, the Evingo team gets a text and an email, with no patient details."); });
@@ -668,18 +639,24 @@ show(0, false); setTicket();
       later(6400, () => { at(2, "ring"); say("If the backup can't answer either, your front desk rings for 20 seconds."); });
       later(8000, () => { at(3, "ring"); say("Still no answer? The caller reaches your clinic's own voicemail, where your staff already look."); });
     } else {
-      tA.classList.remove("in"); tB.classList.remove("in"); say("Plugging back in."); btn.disabled = true; later(1150, () => { btn.disabled = false; });
+      tA.classList.remove("in"); tB.classList.remove("in"); say("Plugging back in."); setBusy(true); later(1150, () => setBusy(false));
       powerOn(() => { at(0, ""); say("The unit is back. Messages from the backup are synced to it, encrypted, and deleted from the backup."); later(250, () => tC.classList.add("in")); later(5200, () => tC.classList.remove("in")); });
     }
   });
 })();
 
-/* ---------- What's inside: the parts of the unit take turns in the hero's small tile ---------- */
+/* ---------- What's inside: the parts of the unit take turns in the hero's small tile. They go round once and stop on
+   the first part (and wait while the pointer or keyboard focus is on the tile), so nothing moves for more than a few seconds. ---------- */
 (function () {
-  const shots = $$(".pk-shots img"), names = $$(".pk-names li"); if (!shots.length) return;
-  let i = 0; const show = () => { shots.forEach((m, k) => m.classList.toggle("on", k === i)); names.forEach((n, k) => n.classList.toggle("on", k === i)); };
+  const tile = $(".hx-peek"), shots = $$(".pk-shots img"), names = $$(".pk-names li"); if (!shots.length) return;
+  let i = 0, steps = 0, held = false, timer = 0;
+  const show = () => { shots.forEach((m, k) => m.classList.toggle("on", k === i)); names.forEach((n, k) => n.classList.toggle("on", k === i)); };
   show(); if (REDUCED) return;
-  INTRO.then(() => setInterval(() => { i = (i + 1) % shots.length; show(); }, 2600));
+  const stop = () => clearInterval(timer);
+  const step = () => { if (held) return; i = (i + 1) % shots.length; show(); if (++steps >= shots.length) stop(); };
+  ["pointerenter", "focusin"].forEach(n => tile.addEventListener(n, () => { held = true; }));
+  ["pointerleave", "focusout"].forEach(n => tile.addEventListener(n, () => { held = false; }));
+  INTRO.then(() => { timer = setInterval(step, 2600); });
 })();
 
 /* ---------- Buttons: a few pixels of pull toward the pointer, and the teal fill starts where the pointer comes in,
@@ -691,4 +668,13 @@ if (FINE && !REDUCED) $$(".btn, .menu-btn, .plug2").forEach(b => {
   b.addEventListener("pointerleave", e => { at(e); b.style.translate = ""; });
 });
 
-
+/* ---------- Reduced motion, followed live: switching it on mid-visit stops the scroll-driven motion and smooth scrolling ---------- */
+(function () {
+  const mq = matchMedia("(prefers-reduced-motion: reduce)");
+  const apply = () => {
+    REDUCED = mq.matches; ROOT.classList.toggle("reduced", REDUCED);
+    if (REDUCED) { Q.smooth = false; if (lenis) { delLoop(lenisRaf); lenis.destroy(); lenis = null; } }
+    heroLayout(); onScroll();
+  };
+  if (mq.addEventListener) mq.addEventListener("change", apply);
+})();
