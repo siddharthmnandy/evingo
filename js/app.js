@@ -666,3 +666,9 @@ show(0, false); setTicket();
   show(); if (REDUCED) return;
   INTRO.then(() => setInterval(() => { i = (i + 1) % shots.length; show(); }, 2600));
 })();
+
+/* ---------- Buttons lean a few pixels toward the pointer, and settle back when it leaves ---------- */
+if (FINE && !REDUCED) $$(".btn, .plug2, .pk-plus, .link").forEach(b => {
+  b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; b.style.translate = (x * 8).toFixed(1) + "px " + (y * 6).toFixed(1) + "px"; });
+  b.addEventListener("pointerleave", () => { b.style.translate = ""; });
+});
