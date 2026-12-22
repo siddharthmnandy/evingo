@@ -138,7 +138,7 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
   const gaveUp = new Promise(r => setTimeout(() => r(false), 3200));
   /* the sharp film for big or dense screens, a lighter one for phones; H.264 first because nearly every device decodes it in hardware */
   const NET = NAVI.connection || {}, slow = SAVE || /2g|3g/.test(NET.effectiveType || ""), need = $(".in-set").offsetWidth * Math.min(window.devicePixelRatio || 1, 2);
-  const big = need > 1000 && Math.min(screen.width, screen.height) > 500 && MEM > 2 && CORES > 2 && (NET.downlink || 10) >= 5, type = film.canPlayType('video/mp4; codecs="avc1.64002A"') ? "mp4" : "webm";
+  const big = need > 900 && Math.min(screen.width, screen.height) > 500 && MEM > 2 && CORES > 2 && (NET.downlink || 10) >= 5, type = film.canPlayType('video/mp4; codecs="avc1.64002A"') ? "mp4" : "webm";
   if (slow) { Promise.race([litImg.decode(), new Promise((_, no) => setTimeout(no, 4000))]).then(plain, () => { if (!leaving && !timer) finish(); }); return; }
   const loaded = new Promise(r => { film.addEventListener("canplaythrough", () => r(true), { once: true }); film.addEventListener("error", () => r(false), { once: true });
     /* iPhones only fetch the start of a video until it is told to play */
@@ -364,16 +364,15 @@ const FEAT = (function () {
   };
 })();
 
-/* ---------- Progress track and pilot steps (play once when visible) ---------- */
+/* ---------- Pilot steps (play once when visible) ---------- */
 function once(el, fn, th) { if (!el) return; const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: th || .4 }); o.observe(el); }
-once($("#track"), () => { $("#track").classList.add("go"); $("#track ol").style.setProperty("--fill", "41%"); });
 once($("#steps"), () => { $("#steps").style.setProperty("--s", "1"); });
 
 /* A real team photo replaces the workbench render once CONFIG.TEAM_PHOTO is set */
 if (CONFIG.TEAM_PHOTO) { const t = $("#teamShot"), was = t.src; t.onerror = () => { t.onerror = null; t.src = was; }; t.src = CONFIG.TEAM_PHOTO; t.alt = "Siddharth Nandy and Gurangad Singh, the founders of Evingo"; }
 
 /* ---------- Reveal: things are uncovered in one hard wipe as they arrive ---------- */
-const FOCUS = $$(".kin, .pl p, .sheet, .mon-state, .unit .copy p, .caps, .pt, .track, .why li, .backed > div, .steps li, .faq details, .team-copy p, .join .lede, .ticket, .chat, .foot .big, .foot .mark");
+const FOCUS = $$(".kin, .pl p, .sheet, .mon-state, .unit .copy p, .caps, .pt, .track h3, .track li, .why li, .backed > div, .steps li, .faq details, .team-copy p, .join .lede, .ticket, .chat, .foot .big, .foot .mark");
 if (!REDUCED) FOCUS.forEach(el => { const sibs = Array.from(el.parentElement.children).filter(c => c.tagName === el.tagName); el.style.setProperty("--d", Math.min(sibs.indexOf(el), 6) * 90 + "ms"); el.classList.add("focus-in"); });
 const focusIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; focusIO.unobserve(e.target); e.target.classList.add("sharp"); setTimeout(() => e.target.classList.remove("focus-in", "sharp"), 2200); }), { threshold: .12, rootMargin: "0px 0px -6% 0px" });
 INTRO.then(() => { FOCUS.forEach(el => focusIO.observe(el)); });
