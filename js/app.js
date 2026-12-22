@@ -111,13 +111,18 @@ let introResolve; const INTRO = new Promise(r => { introResolve = r; });
     if (leaving || done) return; leaving = true; clearTimeout(timer); clearTimeout(guard); guard = setTimeout(finish, 3500);
     fly.style.opacity = "1"; list.classList.add("off"); say.classList.remove("on"); film.pause(); go(film, [{ opacity: 0 }], rolling ? 90 : 1);
     /* land exactly on the unit in the hero, then swap for it; it is laid out at its final size so it arrives sharp */
-    const hu = $("#heroUnit"), st = hu.getBoundingClientRect(), r = fly.getBoundingClientRect(), seen = st.width && st.top < innerHeight * .96;
+    /* the hero shows a tilted close-up of the lid: land on its untilted box, then tilt as it settles */
+    const hu = $("#heroUnit"), endT = getComputedStyle(hu).transform; hu.style.transform = "none";
+    const st = hu.getBoundingClientRect(), r = fly.getBoundingClientRect(), seen = st.width && st.top < innerHeight * .96; hu.style.transform = "";
     if (seen) { intro.appendChild(fly); fly.classList.add("landing"); fly.style.left = st.left + "px"; fly.style.top = st.top + "px"; fly.style.width = st.width + "px"; }
     go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
+    /* the film's black frame closes in to the hero's tile, so the unit is cropped exactly where the page will crop it */
+    if (seen) { const top = $(".hx-img") || $("#top"), hr = top.getBoundingClientRect(), rad = parseFloat(getComputedStyle(top).borderTopLeftRadius) || 0;
+      go(intro, [{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: "inset(" + Math.max(0, hr.top).toFixed(1) + "px " + (innerWidth - hr.right).toFixed(1) + "px " + Math.max(0, innerHeight - hr.bottom).toFixed(1) + "px " + hr.left.toFixed(1) + "px round " + rad + "px)" }], 1150, 0, GLIDE); }
     go(skipB, [{ opacity: 0 }], 250);
-    const move = go(fly, seen ? [{ transform: "translate(" + (r.left - st.left).toFixed(2) + "px," + (r.top - st.top).toFixed(2) + "px) scale(" + (r.width / st.width).toFixed(5) + ")" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateY(-24px) scale(.94)" }], 1150, 0, GLIDE);
+    const move = go(fly, seen ? [{ transform: "translate(" + (r.left - st.left).toFixed(2) + "px," + (r.top - st.top).toFixed(2) + "px) scale(" + (r.width / st.width).toFixed(5) + ")" }, { transform: endT && endT !== "none" ? endT : "none" }] : [{ transform: "none" }, { transform: "translateY(-24px) scale(.94)" }], 1150, 0, GLIDE);
     /* the page settles in underneath, one piece after another */
-    [$("#nav"), $("#h1"), $(".hero .lede"), $(".hero .ctas")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 30 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 260 + i * 90, easing: OUT, fill: "backwards" }); });
+    [$("#nav"), $("#h1"), $(".hx-card"), $(".hx-media"), $(".hero .lede"), $(".hx-facts"), $(".hero .ctas"), $(".hx-cta")].forEach((el, i) => { if (el) el.animate([{ opacity: 0, transform: "translateY(" + (i ? 30 : 0) + "px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 260 + i * 90, easing: OUT, fill: "backwards" }); });
     if (seen) {
       /* the hero is painted underneath for two frames before the still goes, so nothing can flash */
       hu.style.opacity = ".001";
@@ -182,6 +187,16 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
 const callCount = $("#callCount"), odo = $("#odo"), calls = $$("#calls li"), phoneShot = $("#phoneShot"), callsKey = $("#callsKey"), probSec = $("#problem");
 const ANSWERED = new Set([1, 6]), SEG = .085, START = .06;
 let lastLog = "";
+/* the chip above the phone: who it's calling, for how long, and how it ended */
+const phChip = $("#phChip"); let phTimer = 0;
+function phoneChip(ringing, done) {
+  if (!phChip) return; clearInterval(phTimer);
+  const label = phChip.children[1], time = phChip.children[2], n = x => String(x).padStart(2, "0");
+  if (ringing >= 0) { phChip.className = "ph-chip ring"; label.textContent = "Calling clinic " + n(ringing + 1); let s = 0; time.textContent = "0:00"; phTimer = setInterval(() => { s++; time.textContent = "0:" + n(s); }, 1000); return; }
+  if (done >= 10) { phChip.className = "ph-chip miss"; label.textContent = "8 of 10 never picked up"; time.textContent = ""; return; }
+  if (done > 0) { const ok = ANSWERED.has(done - 1); phChip.className = "ph-chip " + (ok ? "ok" : "miss"); label.textContent = "Clinic " + n(done) + (ok ? " answered" : " · no answer"); time.textContent = ""; return; }
+  phChip.className = "ph-chip"; label.textContent = "Ready to dial"; time.textContent = "";
+}
 function renderProblem(r, vh) {
   const wide = PIN.matches;
   const p = wide ? clamp((vh * .35 - r.top) / (r.height - vh * (.75 + REST)), 0, 1) : clamp((vh * .75 - r.top) / (r.height * .8), 0, 1);
@@ -190,6 +205,8 @@ function renderProblem(r, vh) {
   const key = done + "," + ringing + "," + (p > .97);
   if (key === lastLog) return; lastLog = key;
   phoneShot.className = "phone-shot " + (done >= 10 ? "missed" : done > 0 || ringing >= 0 ? "ring" : "idle");
+  phoneShot.classList.toggle("calling", ringing >= 0); phoneShot.classList.toggle("ok", ringing < 0 && done > 0 && done < 10 && ANSWERED.has(done - 1));
+  phoneChip(ringing, done);
   let missed = 0;
   calls.forEach((c, i) => {
     const st = c.lastChild;
@@ -319,8 +336,8 @@ const partsLi = $$("#parts li");
    going down it. The stills underneath are the stops themselves: they show until the film is ready, and instead of it when
    there is no film (data saver, reduced motion, old browsers). */
 const FEAT = (function () {
-  const sec = $("#features"), shot = $("#featShot"), caps = $$(".capr"), imgs = $$("img", shot), vids = $$("video", shot), n = caps.length;
-  const NETF = NAVI.connection || {}, DUR = 3.2, SEG = DUR / (n - 1), canFilm = !REDUCED && !SAVE && !/2g|3g/.test(NETF.effectiveType || "") && !!vids[0].canPlayType('video/mp4; codecs="avc1.640028"');
+  const sec = $("#features"), shot = $("#featShot"), caps = $$(".capr"), imgs = $$(".fs", shot), vids = $$("video", shot), n = caps.length;
+  const NETF = NAVI.connection || {}, DUR = 3.2, SEG = DUR / (n - 1), canFilm = vids.length > 0 && !REDUCED && !SAVE && !/2g|3g/.test(NETF.effectiveType || "") && !!vids[0].canPlayType('video/mp4; codecs="avc1.640028"');
   let cur = -1, rest = 0, front = null, target = 0, ready = 0, busy = false, watching = false;
   const at = () => (front ? (front === vids[0] ? front.currentTime : DUR - front.currentTime) : rest);
   function load() {
@@ -399,30 +416,26 @@ $$(".dw-list a").forEach(a => { const i = +a.dataset.pv; a.addEventListener("poi
 dwShow(0);
 
 /* ---------- From one section to the next: the plate you're on is unscrewed and lifts away, and the layer below is lit ---------- */
-const LIFTS = [];
-if (!REDUCED) {
-  const all = $$("main > section, .foot"), paper = s => s.classList.contains("paper");
+/* ---------- Between sections: every section is a tile on the frame. A voice waveform runs along each seam,
+   and on a mouse or trackpad the next tile rises into place as it arrives. ---------- */
+const TILES = [];
+(function () {
+  const all = $$("main > section, .foot");
+  const seamIO = REDUCED ? null : new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("on", e.isIntersecting)), { rootMargin: "-18% 0px -18% 0px" });
   all.forEach((s, i) => {
-    s.style.zIndex = String(30 - i); const n = all[i + 1]; if (!n || (paper(s) && paper(n))) return;
-    const d = document.createElement("div"); d.className = "lift" + (i ? "" : " from-hero"); d.setAttribute("aria-hidden", "true"); d.style.zIndex = String(30 - i);
-    d.style.setProperty("--face", paper(s) ? "#F2F4F4" : "#0D1012"); d.style.setProperty("--edge", paper(s) ? "#AEB7BB" : "#343C42");
-    const screw = '<b><img src="img/unit/screw-top.webp" width="128" height="128" alt="" decoding="async"></b>';
-    d.innerHTML = '<div class="edge"></div><div class="face"></div>' + screw + screw; s.after(d);
-    const sh = document.createElement("div"); sh.className = "shade"; n.appendChild(sh);
-    LIFTS.push({ d, n, sh, screws: $$("img", d), last: -1, foot: n.classList.contains("foot") });
+    if (!i) return;
+    const seam = document.createElement("div"); seam.className = "seam"; seam.setAttribute("aria-hidden", "true");
+    let h = ""; for (let b = 0; b < 72; b++) { const d = Math.abs(b - 35.5) / 36, a = (1 - d * .8) * (.3 + .7 * Math.abs(Math.sin(b * 1.7 + i * 2.3))); h += '<i style="--h:' + Math.max(.12, a).toFixed(2) + ';--d:' + Math.round(d * 36) + '"></i>'; }
+    seam.innerHTML = h; s.before(seam); if (seamIO) seamIO.observe(seam);
+    if (!REDUCED) TILES.push({ s, last: -1 });
   });
-}
-function drawLifts(vh, tops) {
-  /* only a mouse or trackpad gets the slower layer underneath; on touch it would trail the finger */
-  const slow = FINE && PIN.matches;
-  tops.forEach((b, i) => {
-    /* the footer can be shorter than the window, so its light has to come up over the distance it can actually travel */
-    const L = LIFTS[i], p = clamp((vh - b) / (L.foot ? Math.min(vh, L.n.offsetHeight * .94) : vh), 0, 1), k = Math.round(p * 1000) + (slow ? .5 : 0); if (k === L.last) return; L.last = k;
-    L.d.classList.toggle("live", p > 0 && p < 1);
-    const u = clamp((p - .1) / .42, 0, 1), e = u * u * (3 - 2 * u), away = clamp((p - .46) / .16, 0, 1);
-    L.screws.forEach((s, m) => { s.style.transform = "translate(" + ((m ? 1 : -1) * away * 40).toFixed(1) + "px," + (-e * 14 - away * 130).toFixed(1) + "px) scale(" + (1 + e * .5 + away * .5).toFixed(3) + ") rotate(" + (-e * 900 - away * 160).toFixed(1) + "deg)"; s.style.opacity = (1 - away).toFixed(2); });
-    L.sh.style.opacity = ((1 - p) * .62).toFixed(3);
-    L.n.style.transform = slow && !L.foot && p < 1 && L.n.offsetHeight > vh * 1.2 ? "translate3d(0," + (-(1 - p) * vh * .24).toFixed(1) + "px,0)" : "";
+})();
+function drawTiles(vh, tops) {
+  const on = FINE && PIN.matches;
+  tops.forEach((top, i) => {
+    const T = TILES[i], p = on ? clamp((vh - top) / (vh * .62), 0, 1) : 1, k = Math.round(p * 400); if (k === T.last) return; T.last = k;
+    const e = p * p * (3 - 2 * p);
+    T.s.style.transform = p >= 1 ? "" : "translate3d(0," + ((1 - e) * 90).toFixed(1) + "px,0) scale(" + (.94 + .06 * e).toFixed(4) + ")";
   });
 }
 
@@ -430,15 +443,18 @@ function drawLifts(vh, tops) {
 const nav = $("#nav"), unitSec = $("#unit"), hero = $("#top"), heroUnit = $("#heroUnit"), heroLit = $("#heroLit");
 let sPend = false, lastHero = -1;
 /* leaving the hero, the camera pushes in and the studio lights go down until only the ring is left */
+const heroFloat = $(".hx-float"), heroTitle = $(".hx-title");
+/* leaving the hero, the close-up drifts down and the headline drifts up, a little */
 function renderHero(r, vh) {
-  const p = clamp(-r.top / (vh * .8), 0, 1), k = Math.round(p * 250); if (k === lastHero) return; lastHero = k; heroUnit.classList.toggle("dim", p > .05);
-  heroLit.style.opacity = (1 - clamp(p * 1.3, 0, .74)).toFixed(3);
-  heroUnit.style.transform = REDUCED || innerWidth <= 980 ? "" : "translate3d(0," + (p * vh * .16).toFixed(1) + "px,0) scale(" + (1 + p * .16).toFixed(4) + ")";
+  const p = clamp(-r.top / (vh * .9), 0, 1), k = Math.round(p * 250); if (k === lastHero) return; lastHero = k;
+  if (REDUCED || !heroFloat) return;
+  heroFloat.style.transform = p ? "translate3d(0," + (p * vh * .12).toFixed(1) + "px,0)" : "";
+  heroTitle.style.transform = p && PIN.matches ? "translate3d(0," + (-p * vh * .06).toFixed(1) + "px,0)" : "";
 }
 function onScroll() {
   sPend = false;
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
-  drawLifts(vh, LIFTS.map(L => L.d.getBoundingClientRect().top));
+  drawTiles(vh, TILES.map(T => topOf(T.s) - sy));
   computeStages(vh);
   const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
   nav.classList.toggle("solid", sy > 40);
@@ -593,5 +609,29 @@ show(0, false); setTicket();
     if (!off) { show(back); return; }
     if (REDUCED) { rows.forEach((r, k) => { r.classList.toggle("done", k < last); r.classList.toggle("now", k === last); }); live.textContent = "The unit is offline. Calls go to the backup Eva, then your front desk, then your clinic's voicemail, and the Evingo team is alerted."; return; }
     let i = 0; const step = () => { show(i); if (i < last) { i++; timer = setTimeout(step, 1800); } }; step();
+  });
+})();
+
+/* ---------- Hear Eva: a fictional call in her real voice. Without sound, the card plays the call by itself. ---------- */
+(function () {
+  const btn = $("#hearEva"), au = $("#hearAudio"), lines = $$("#hcLines li"), bars = $$(".hm-wave i"), note = $("#hearTime"), clock = $("#hcTime");
+  if (!btn || !au || !lines.length) return;
+  const DUR = 30.62, at = l => parseFloat(l.dataset.s), fmt = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+  let tease = 0, teaser = 0, playing = false;
+  const mark = i => lines.forEach((l, k) => { l.classList.toggle("now", k === i); l.classList.toggle("seen", k < i && k >= i - 2); });
+  const step = () => { if (playing) return; const i = tease++ % lines.length; mark(i); clock.textContent = fmt(at(lines[i])); };
+  const startTease = () => { clearInterval(teaser); if (REDUCED) { mark(lines.length - 1); return; } teaser = setInterval(step, 2800); };
+  INTRO.then(() => { step(); startTease(); });
+  au.addEventListener("timeupdate", () => {
+    const t = au.currentTime; let i = 0; lines.forEach((l, k) => { if (t >= at(l)) i = k; }); mark(i); clock.textContent = fmt(t);
+    const n = Math.round(t / DUR * bars.length); bars.forEach((b, k) => b.classList.toggle("p", k < n));
+  });
+  const stop = () => { playing = false; btn.setAttribute("aria-pressed", "false"); btn.classList.remove("playing"); };
+  au.addEventListener("pause", () => { stop(); startTease(); });
+  au.addEventListener("ended", () => { bars.forEach(b => b.classList.remove("p")); note.textContent = "0:30 · play it again"; });
+  btn.addEventListener("click", () => {
+    if (!au.paused) { au.pause(); return; }
+    playing = true; clearInterval(teaser); btn.setAttribute("aria-pressed", "true"); btn.classList.add("playing");
+    const p = au.play(); if (p) p.catch(() => { stop(); note.textContent = "Couldn't play the sound here"; });
   });
 })();
