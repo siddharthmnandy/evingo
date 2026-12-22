@@ -533,14 +533,10 @@ main > section:first-child {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transform: scale(1.05);
+  transform: scale(1.1);
   transition:
     opacity 0.45s ease,
-    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.dw-pv .pane.fit {
-  object-fit: contain;
-  padding: 5%;
+    transform 4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .dw-pv .pane.on {
   opacity: 1;
@@ -955,9 +951,9 @@ html:not(.js) .intro,
 }
 .pk-shots img {
   position: absolute;
-  inset: -12%;
-  width: 124%;
-  height: 124%;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
   object-fit: contain;
   opacity: 0;
   transform: scale(0.9) rotate(-5deg);
@@ -3365,7 +3361,7 @@ html.travel .meet-slot img {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr);
   gap: clamp(40px, 7vw, 130px);
-  align-items: center;
+  align-items: start;
 }
 .why {
   list-style: none;
@@ -3403,6 +3399,29 @@ html.travel .meet-slot img {
   .price {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- Illustration labels and the investors' scene ---------- */
+.img-note {
+  margin: 10px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.team .img-note {
+  position: absolute;
+  right: var(--pad);
+  bottom: 18px;
+  margin: 0;
+}
+.scene {
+  margin: 0;
+}
+.scene img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--card);
 }
 
 /* ---------- The founders: the unit with every part of a second one laid out around it ---------- */
