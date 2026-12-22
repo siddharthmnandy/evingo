@@ -13,6 +13,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `index.html` | The page's content |
 | `style.css` | All styles for the site, organised by component. Tokens are at the top: `--ink`, `--paper` and `--accent` are fixed colours; `--surface`, `--text` and friends swap inside `.paper` sections |
 | `js/boot.js` | Tiny script that runs first (reduced motion, scroll position) |
+| `js/film.js` | Starts downloading the intro film as soon as its element exists (skipped for returning visitors, reduced motion, data saver and slow connections) |
 | `js/app.js` | Everything interactive: animations, the unit, the sign-up conversation |
 | `js/mail.js` | Fills in the contact address on the privacy and terms pages |
 | `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN. Only downloaded on fast desktops |

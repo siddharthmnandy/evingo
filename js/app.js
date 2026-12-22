@@ -416,7 +416,9 @@ const INTRO = new Promise((r) => {
     });
     return;
   }
+  const early = film.hasAttribute("data-early"); /* js/film.js already chose the film and started the download */
   const loaded = new Promise((r) => {
+    if (film.readyState >= 4) return r(true);
     film.addEventListener("canplaythrough", () => r(true), { once: true });
     film.addEventListener("error", () => r(false), { once: true });
     /* iPhones only fetch the start of a video until it is told to play */
@@ -431,11 +433,19 @@ const INTRO = new Promise((r) => {
       },
       { once: true },
     );
+    /* the early download may already have stopped at that point before this listener existed */
+    if (early && film.readyState > 0 && film.networkState === HTMLMediaElement.NETWORK_IDLE)
+      film.play().then(
+        () => r(true),
+        () => r(false),
+      );
   });
-  film.preload = "auto";
-  film.muted = true;
-  film.src = "img/unit/open" + (big ? "" : "-s") + "." + type;
-  film.load();
+  if (!early) {
+    film.preload = "auto";
+    film.muted = true;
+    film.src = "img/unit/open" + (big ? "" : "-s") + "." + type + "?v=2"; /* v=2: re-encoded, about 60% smaller */
+    film.load();
+  }
   Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {})]).then(([ok]) => {
     if (done || leaving || timer) return;
     if (!ok) {
