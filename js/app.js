@@ -326,21 +326,34 @@ const FEAT = (function () {
   function load() {
     if (!canFilm || vids[0].src) return;
     const s = shot.offsetWidth * Math.min(window.devicePixelRatio || 1, 2) > 800 && MEM > 2 ? "" : "-s";
-    vids.forEach((v, i) => { v.muted = true; v.addEventListener("loadedmetadata", () => { ready++; }, { once: true }); v.addEventListener("error", () => { ready = -9; vids.forEach(o => o.classList.remove("on")); front = null; }, { once: true }); v.preload = "auto"; v.src = "img/unit/turn" + s + (i ? "-r" : "") + ".mp4"; v.load(); });
+    vids.forEach((v, i) => { v.muted = true; v.addEventListener("loadedmetadata", () => { ready++; }, { once: true }); v.addEventListener("error", () => drop(true), { once: true }); v.preload = "auto"; v.src = "img/unit/turn" + s + (i ? "-r" : "") + ".mp4"; v.load(); });
   }
+  /* back to the stills: for now (a stall or an interrupted play), or for good (no film on this device) */
+  let job = 0, late = 0;
+  function drop(forGood) { job++; clearTimeout(late); busy = false; if (forGood) ready = -9; vids.forEach(o => { o.pause(); o.classList.remove("on"); }); front = null; rest = cur * SEG; }
   function watch() {
     if (!front) { watching = false; return; }
-    const left = front === vids[0] ? target - front.currentTime : front.currentTime - (DUR - target) < 0 ? DUR - target - front.currentTime : 0;
-    if (left <= .012 || front.ended) { front.pause(); front.playbackRate = 1; watching = false; return; }
+    const goal = front === vids[0] ? target : DUR - target, left = goal - front.currentTime;
+    if (left <= .012 || front.ended) { front.pause(); front.playbackRate = 1; watching = false; if (!busy && left < -.06) front.currentTime = goal; return; }
+    if (front.paused) { watching = false; if (!busy) run(); return; }
     front.playbackRate = clamp(left / SEG * 1.05, 1, 2.6); requestAnimationFrame(watch);
   }
   function run() {
     if (busy || ready < 2) return;
     const now = at(), d = target - now; if (Math.abs(d) < .02) return;
     const v = vids[d > 0 ? 0 : 1], t0 = d > 0 ? now : DUR - now;
-    const start = () => { const p = v.play(); (p || Promise.resolve()).then(() => { const old = front; front = v; v.classList.add("on"); if (old && old !== v) { old.pause(); old.classList.remove("on"); } busy = false; if (!watching) { watching = true; requestAnimationFrame(watch); } if ((target - at()) * (v === vids[0] ? 1 : -1) < -.05) run(); }, () => { busy = false; ready = -9; vids.forEach(o => o.classList.remove("on")); front = null; }); };
-    if (v === front) { if (!watching) { busy = true; start(); } return; }
-    busy = true; if (Math.abs(v.currentTime - t0) < .01) start(); else { v.addEventListener("seeked", start, { once: true }); v.currentTime = t0; }
+    if (v === front && watching) return;
+    busy = true; const me = ++job; clearTimeout(late); late = setTimeout(() => { if (me === job && busy) drop(); }, 1500);
+    const start = () => {
+      if (me !== job) return;
+      (v.play() || Promise.resolve()).then(() => {
+        if (me !== job) { if (v !== front && !busy) v.pause(); return; }
+        clearTimeout(late); const old = front; front = v; v.classList.add("on"); if (old && old !== v) { old.pause(); old.classList.remove("on"); } busy = false;
+        if (!watching) { watching = true; requestAnimationFrame(watch); }
+        if ((target - at()) * (v === vids[0] ? 1 : -1) < -.05) run();
+      }, e => { if (me === job) drop(!e || e.name !== "AbortError"); });
+    };
+    if (v === front || Math.abs(v.currentTime - t0) < .01) start(); else { v.addEventListener("seeked", start, { once: true }); v.currentTime = t0; }
   }
   function pick(i) {
     if (i === cur) return; const first = cur < 0; if (!front) rest = Math.max(cur, 0) * SEG; cur = i; target = i * SEG;
@@ -353,9 +366,10 @@ const FEAT = (function () {
   }));
   const syncAria = () => caps.forEach((c, i) => $("button", c).setAttribute("aria-expanded", String(!PIN.matches || i === cur)));
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); INTRO.then(() => { imgs.forEach(m => { m.loading = "eager"; }); load(); }); } }, { rootMargin: "1200px 0px" }).observe(sec);
-  pick(0); syncAria();
+  pick(0); syncAria(); let pinned = PIN.matches;
   return {
     render(vh) {
+      if (PIN.matches !== pinned) { pinned = PIN.matches; syncAria(); }
       const r = sec.getBoundingClientRect(); if (r.bottom < -vh || r.top > vh * 1.5) return; const was = cur;
       if (PIN.matches) { const x = clamp(-r.top / range(vh), 0, .9999) * n, i = Math.floor(x); pick(i); caps.forEach((c, k) => c.style.setProperty("--g", k === i ? (x - i).toFixed(3) : "0")); }
       else { const b = shot.getBoundingClientRect().bottom, line = side() ? vh * .5 : b + (vh - b) * .34; let i = 0; caps.forEach((c, k) => { if (c.getBoundingClientRect().top < line) i = k; }); pick(i); }
@@ -424,12 +438,11 @@ function renderHero(r, vh) {
 function onScroll() {
   sPend = false;
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
+  drawLifts(vh, LIFTS.map(L => L.d.getBoundingClientRect().top));
   computeStages(vh);
   const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
-  const liftB = LIFTS.map(L => L.d.getBoundingClientRect().top);
   nav.classList.toggle("solid", sy > 40);
   if (heroR.bottom > 0) renderHero(heroR, vh);
-  drawLifts(vh, liftB);
   FEAT.render(vh);
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
