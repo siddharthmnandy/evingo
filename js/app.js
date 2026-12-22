@@ -24,7 +24,7 @@ const REDUCED = ROOT.classList.contains("reduced");
 /* sections only pin on windows wide and tall enough to show all of their content (matches style.css) */
 const PIN = matchMedia("(min-width:980.02px) and (min-height:639.02px)");
 /* empty stretch under each pinned section, in window heights (padding-bottom in style.css) */
-const REST = .18;
+const REST = .08;
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -152,7 +152,10 @@ let lenis = null;
 function lenisRaf(t) { if (lenis) lenis.raf(t); }
 addEventListener("load", () => INTRO.then(() => { if (Q.smooth && window.Lenis) { lenis = new window.Lenis({ lerp: .09 }); addLoop(lenisRaf); } }));
 TIER_CBS.push(() => { if (!Q.smooth && lenis) { delLoop(lenisRaf); lenis.destroy(); lenis = null; } });
-function goTo(sel) { const el = $(sel); if (!el) return; const h = $("h1,h2", el) || el; h.tabIndex = -1; h.focus({ preventScroll: true }); if (lenis) lenis.scrollTo(el, { duration: 1.3 }); else el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth" }); }
+function goTo(sel) { const el = $(sel); if (!el) return; const h = $("h1,h2", el) || el; h.tabIndex = -1; h.focus({ preventScroll: true }); toY(topOf(el) - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0)); }
+/* where something sits in the page, ignoring any transform it has at the moment */
+function topOf(el) { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; }
+function toY(y) { if (lenis) lenis.scrollTo(y, { duration: 1.3 }); else scrollTo({ top: y, behavior: REDUCED ? "auto" : "smooth" }); }
 
 /* ---------- Layered drawer menu ---------- */
 const menuBtn = $("#menuBtn"), drawer = $("#drawer");
@@ -311,12 +314,54 @@ const UNIT = (function () {
 })();
 const partsLi = $$("#parts li");
 
-/* ---------- What Eva does: choosing a job changes the close-up beside the list ---------- */
-(function () {
-  const caps = $$(".capr"), shots = $$("#featShot img"); if (!caps.length) return;
-  function pick(c) { caps.forEach(o => { const on = o === c; o.classList.toggle("act", on); $("button", o).setAttribute("aria-expanded", String(on)); }); shots.forEach((s, i) => s.classList.toggle("on", String(i) === c.dataset.pane)); }
-  caps.forEach(c => { $("button", c).addEventListener("click", () => pick(c)); if (FINE) { let t = 0; c.addEventListener("pointerenter", () => { t = setTimeout(() => pick(c), 140); }); c.addEventListener("pointerleave", () => clearTimeout(t)); } });
-  pick(caps[0]);
+/* ---------- What Eva does: one unit that turns, opens and goes dark as the list moves on ----------
+   turn.mp4 passes five stops, one per job, and turn-r.mp4 is the same film backwards, so going up the list is as smooth as
+   going down it. The stills underneath are the stops themselves: they show until the film is ready, and instead of it when
+   there is no film (data saver, reduced motion, old browsers). */
+const FEAT = (function () {
+  const sec = $("#features"), shot = $("#featShot"), caps = $$(".capr"), imgs = $$("img", shot), vids = $$("video", shot), n = caps.length;
+  const NETF = NAVI.connection || {}, DUR = 3.2, SEG = DUR / (n - 1), canFilm = !REDUCED && !SAVE && !/2g|3g/.test(NETF.effectiveType || "") && !!vids[0].canPlayType('video/mp4; codecs="avc1.640028"');
+  let cur = -1, rest = 0, front = null, target = 0, ready = 0, busy = false, watching = false;
+  const at = () => (front ? (front === vids[0] ? front.currentTime : DUR - front.currentTime) : rest);
+  function load() {
+    if (!canFilm || vids[0].src) return;
+    const s = shot.offsetWidth * Math.min(window.devicePixelRatio || 1, 2) > 800 && MEM > 2 ? "" : "-s";
+    vids.forEach((v, i) => { v.muted = true; v.addEventListener("loadedmetadata", () => { ready++; }, { once: true }); v.addEventListener("error", () => { ready = -9; vids.forEach(o => o.classList.remove("on")); front = null; }, { once: true }); v.preload = "auto"; v.src = "img/unit/turn" + s + (i ? "-r" : "") + ".mp4"; v.load(); });
+  }
+  function watch() {
+    if (!front) { watching = false; return; }
+    const left = front === vids[0] ? target - front.currentTime : front.currentTime - (DUR - target) < 0 ? DUR - target - front.currentTime : 0;
+    if (left <= .012 || front.ended) { front.pause(); front.playbackRate = 1; watching = false; return; }
+    front.playbackRate = clamp(left / SEG * 1.05, 1, 2.6); requestAnimationFrame(watch);
+  }
+  function run() {
+    if (busy || ready < 2) return;
+    const now = at(), d = target - now; if (Math.abs(d) < .02) return;
+    const v = vids[d > 0 ? 0 : 1], t0 = d > 0 ? now : DUR - now;
+    const start = () => { const p = v.play(); (p || Promise.resolve()).then(() => { const old = front; front = v; v.classList.add("on"); if (old && old !== v) { old.pause(); old.classList.remove("on"); } busy = false; if (!watching) { watching = true; requestAnimationFrame(watch); } if ((target - at()) * (v === vids[0] ? 1 : -1) < -.05) run(); }, () => { busy = false; ready = -9; vids.forEach(o => o.classList.remove("on")); front = null; }); };
+    if (v === front) { if (!watching) { busy = true; start(); } return; }
+    busy = true; if (Math.abs(v.currentTime - t0) < .01) start(); else { v.addEventListener("seeked", start, { once: true }); v.currentTime = t0; }
+  }
+  function pick(i) {
+    if (i === cur) return; const first = cur < 0; if (!front) rest = Math.max(cur, 0) * SEG; cur = i; target = i * SEG;
+    caps.forEach((o, k) => o.classList.toggle("act", k === i)); imgs.forEach((m, k) => m.classList.toggle("on", k === i)); if (!first) run();
+  }
+  const side = () => shot.offsetLeft > caps[0].offsetWidth / 2; /* the unit sits beside the list, not above it */
+  const range = vh => sec.offsetHeight - vh * 1.04;
+  caps.forEach((c, i) => $("button", c).addEventListener("click", () => {
+    const vh = innerHeight; if (PIN.matches) toY(topOf(sec) + (i + .45) / n * range(vh)); else toY(topOf(c) - (side() ? vh * .3 : shot.offsetHeight + 102));
+  }));
+  const syncAria = () => caps.forEach((c, i) => $("button", c).setAttribute("aria-expanded", String(!PIN.matches || i === cur)));
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); INTRO.then(() => { imgs.forEach(m => { m.loading = "eager"; }); load(); }); } }, { rootMargin: "1200px 0px" }).observe(sec);
+  pick(0); syncAria();
+  return {
+    render(vh) {
+      const r = sec.getBoundingClientRect(); if (r.bottom < -vh || r.top > vh * 1.5) return; const was = cur;
+      if (PIN.matches) { const x = clamp(-r.top / range(vh), 0, .9999) * n, i = Math.floor(x); pick(i); caps.forEach((c, k) => c.style.setProperty("--g", k === i ? (x - i).toFixed(3) : "0")); }
+      else { const b = shot.getBoundingClientRect().bottom, line = side() ? vh * .5 : b + (vh - b) * .34; let i = 0; caps.forEach((c, k) => { if (c.getBoundingClientRect().top < line) i = k; }); pick(i); }
+      if (cur !== was) syncAria();
+    }
+  };
 })();
 
 /* ---------- Progress track and pilot steps (play once when visible) ---------- */
@@ -328,7 +373,7 @@ once($("#steps"), () => { $("#steps").style.setProperty("--s", "1"); });
 if (CONFIG.TEAM_PHOTO) { const t = $("#teamShot"), was = t.src; t.onerror = () => { t.onerror = null; t.src = was; }; t.src = CONFIG.TEAM_PHOTO; t.alt = "Siddharth Nandy and Gurangad Singh, the founders of Evingo"; }
 
 /* ---------- Reveal: things are uncovered in one hard wipe as they arrive ---------- */
-const FOCUS = $$(".kin, .pl p, .sheet, .mon-state, .unit .copy p, .feat-shot, .caps, .pt, .track, .why li, .backed > div, .steps li, .faq details, .team-copy p, .join .lede, .ticket, .chat, .foot .big, .foot .mark");
+const FOCUS = $$(".kin, .pl p, .sheet, .mon-state, .unit .copy p, .caps, .pt, .track, .why li, .backed > div, .steps li, .faq details, .team-copy p, .join .lede, .ticket, .chat, .foot .big, .foot .mark");
 if (!REDUCED) FOCUS.forEach(el => { const sibs = Array.from(el.parentElement.children).filter(c => c.tagName === el.tagName); el.style.setProperty("--d", Math.min(sibs.indexOf(el), 6) * 90 + "ms"); el.classList.add("focus-in"); });
 const focusIO = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; focusIO.unobserve(e.target); e.target.classList.add("sharp"); setTimeout(() => e.target.classList.remove("focus-in", "sharp"), 2200); }), { threshold: .12, rootMargin: "0px 0px -6% 0px" });
 INTRO.then(() => { FOCUS.forEach(el => focusIO.observe(el)); });
@@ -340,23 +385,30 @@ function dwShow(i) { dwPanes.forEach((p, k) => p.classList.toggle("on", k === i)
 $$(".dw-list a").forEach(a => { const i = +a.dataset.pv; a.addEventListener("pointerenter", () => dwShow(i)); a.addEventListener("focus", () => dwShow(i)); });
 dwShow(0);
 
-/* ---------- White to black and back: the next section's colour rises as the bars of a voice waveform ---------- */
-const SEAMS = [];
+/* ---------- From one section to the next: the plate you're on is unscrewed and lifts away, and the layer below is lit ---------- */
+const LIFTS = [];
 if (!REDUCED) {
-  const VOICE = [7, 12, 9, 18, 30, 22, 38, 50, 34, 44, 54, 40, 26, 36, 46, 30, 18, 24, 14, 9, 12, 7], all = $$("main > section, .foot");
+  const all = $$("main > section, .foot"), paper = s => s.classList.contains("paper");
   all.forEach((s, i) => {
-    const n = all[i + 1]; if (!n || s.classList.contains("paper") === n.classList.contains("paper")) return;
-    const d = document.createElement("div"); d.className = "seam"; d.setAttribute("aria-hidden", "true"); d.style.setProperty("--next", n.classList.contains("paper") ? "#F2F4F4" : "#0D1012");
-    d.innerHTML = "<i></i>".repeat(VOICE.length); s.appendChild(d);
-    /* every change of colour is a different moment of the same voice */
-    const k = SEAMS.length, cut = k * 5 % VOICE.length, v = VOICE.slice(cut).concat(VOICE.slice(0, cut)).map(x => x / 54); if (k % 2) v.reverse();
-    SEAMS.push({ s, v, bars: Array.from(d.children), last: -1 });
+    s.style.zIndex = String(30 - i); const n = all[i + 1]; if (!n || (paper(s) && paper(n))) return;
+    const d = document.createElement("div"); d.className = "lift" + (i ? "" : " from-hero"); d.setAttribute("aria-hidden", "true"); d.style.zIndex = String(30 - i);
+    d.style.setProperty("--face", paper(s) ? "#F2F4F4" : "#0D1012"); d.style.setProperty("--edge", paper(s) ? "#AEB7BB" : "#343C42");
+    const screw = '<b><img src="img/unit/screw-top.webp" width="128" height="128" alt="" decoding="async"></b>';
+    d.innerHTML = '<div class="edge"></div><div class="face"></div>' + screw + screw; s.after(d);
+    const sh = document.createElement("div"); sh.className = "shade"; n.appendChild(sh);
+    LIFTS.push({ d, n, sh, screws: $$("img", d), last: -1, foot: n.classList.contains("foot") });
   });
 }
-function drawSeams(vh, bottoms) {
-  bottoms.forEach((b, i) => {
-    const S = SEAMS[i], p = clamp((vh * .88 - b) / (vh * .6), 0, 1), k = Math.round(p * 400); if (k === S.last) return; S.last = k; S.bars[0].parentNode.classList.toggle("live", p > 0 && p < 1);
-    S.bars.forEach((el, n) => { const y = p <= 0 ? 0 : Math.pow(p, 3.1 - 2.5 * S.v[n]); el.style.transform = "scale(" + (.42 + .6 * clamp((y - .45) / .55, 0, 1)).toFixed(4) + "," + y.toFixed(4) + ")"; });
+function drawLifts(vh, tops) {
+  /* only a mouse or trackpad gets the slower layer underneath; on touch it would trail the finger */
+  const slow = FINE && PIN.matches;
+  tops.forEach((b, i) => {
+    const L = LIFTS[i], p = clamp((vh - b) / vh, 0, 1), k = Math.round(p * 1000) + (slow ? .5 : 0); if (k === L.last) return; L.last = k;
+    L.d.classList.toggle("live", p > 0 && p < 1);
+    const u = clamp((p - .1) / .42, 0, 1), e = u * u * (3 - 2 * u), away = clamp((p - .46) / .16, 0, 1);
+    L.screws.forEach((s, m) => { s.style.transform = "translate(" + ((m ? 1 : -1) * away * 40).toFixed(1) + "px," + (-e * 14 - away * 130).toFixed(1) + "px) scale(" + (1 + e * .5 + away * .5).toFixed(3) + ") rotate(" + (-e * 900 - away * 160).toFixed(1) + "deg)"; s.style.opacity = (1 - away).toFixed(2); });
+    L.sh.style.opacity = ((1 - p) * .62).toFixed(3);
+    L.n.style.transform = slow && !L.foot && p < 1 && L.n.offsetHeight > vh * 1.2 ? "translate3d(0," + (-(1 - p) * vh * .24).toFixed(1) + "px,0)" : "";
   });
 }
 
@@ -374,10 +426,11 @@ function onScroll() {
   const vh = innerHeight, wide = PIN.matches, sy = scrollY;
   computeStages(vh);
   const heroR = hero.getBoundingClientRect(), probR = probSec.getBoundingClientRect(), p0 = stageP(0), p3 = stageP(2), ur = UNIT && wide && !REDUCED ? unitSec.getBoundingClientRect() : null;
-  const seamB = SEAMS.map(S => S.s.getBoundingClientRect().bottom);
+  const liftB = LIFTS.map(L => L.d.getBoundingClientRect().top);
   nav.classList.toggle("solid", sy > 40);
   if (heroR.bottom > 0) renderHero(heroR, vh);
-  drawSeams(vh, seamB);
+  drawLifts(vh, liftB);
+  FEAT.render(vh);
   if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
   renderMonitor();
   renderCaptions(p0);

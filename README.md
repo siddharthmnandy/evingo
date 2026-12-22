@@ -18,7 +18,7 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
-| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `shot-*` for the close-ups. Files ending in `-s` are the smaller versions phones load |
+| `img/unit/` | Studio renders of the unit: one file per part for the exploded view, `open.*` for the intro film, `on-*` for the hero (dark, ring lit, fully lit) and `turn*.mp4` and `turn-0` to `turn-4` for the unit that moves beside the list of what Eva does (five stops, plus the same film backwards), `screw-top` for the section changes, and `shot-*` for the close-ups. Files ending in `-s` are the smaller versions phones load |
 | `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
 | `favicon.svg`, `og.png` | Tab icon and link preview image |
 | `robots.txt`, `sitemap.xml` | Search engine files |
@@ -32,7 +32,7 @@ Every sign-up is sent two ways when the visitor presses send:
 
 ## Look
 
-Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and the next colour rises as the bars of a voice waveform (`.seam`), which follow the 22 vent slots in the unit's lid. The phone in the call test has three renders (ringing, quiet, missed calls) that fade from one to the next as the log runs. Colours are the variables at the top of `style.css`.
+Flat black and white, square corners, fine rules and one accent colour. Teal marks what is live or important, and amber is a phone that is ringing. The product renders carry the detail, so the page around them stays plain. Sections alternate between black and white (`.paper`), and each one behaves like a layer of the unit: its corner screws turn out, the plate lifts away and the next section is lit underneath (`.lift`, drawn by `drawLifts` in `js/app.js`). The phone in the call test has three renders (ringing, quiet, missed calls) that fade from one to the next as the log runs. Colours are the variables at the top of `style.css`.
 
 ## Screen sizes
 
