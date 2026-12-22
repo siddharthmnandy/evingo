@@ -1,8 +1,8 @@
 # Evingo
 
-The website for Evingo, an AI receptionist for clinics, built in Regina, Saskatchewan.
+The website for Evingo, an AI phone receptionist for clinics, built in Regina, Saskatchewan.
 
-Eva answers the calls a clinic's team can't get to and books them in. Patient details stay on a unit inside the clinic.
+Eva answers the calls a clinic's team can't get to and books them in. During normal operation, calls are processed on a unit inside the clinic.
 
 Live at https://siddharthmnandy.github.io/evingo/
 
@@ -11,23 +11,24 @@ Live at https://siddharthmnandy.github.io/evingo/
 | File | What it is |
 | --- | --- |
 | `index.html` | The page's content |
-| `style.css` | All styles for the site |
+| `style.css` | All styles for the site, organised by component. Tokens are at the top: `--ink`, `--paper` and `--accent` are fixed colours; `--surface`, `--text` and friends swap inside `.paper` sections |
 | `js/boot.js` | Tiny script that runs first (reduced motion, scroll position) |
 | `js/app.js` | Everything interactive: animations, the unit, the sign-up conversation |
 | `js/mail.js` | Fills in the contact address on the privacy and terms pages |
-| `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN |
+| `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN. Only downloaded on fast desktops |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
 | `img/unit/` | Concept renders of the unit: one file per part for the exploded view and the "What's inside" tile, `open.*` for the intro film, `on-*` for the unit (fully lit, lights down, ring lit), `turn-0` to `turn-2` for the menu previews, and `shot-*` for the phone and the workbench. Files ending in `-s` are the smaller versions phones load |
-| `fonts/archivo.woff2` | Archivo, a variable font (SIL Open Font License), hosted here |
-| `favicon.svg`, `apple-touch-icon.png`, `og.png` | Tab icon, home screen icon and link preview image |
+| `img/app/` | Screenshots of the real Evingo staff dashboard, taken from a throwaway database filled with fictional patients (Prairie Family Clinic, Dr. Avery Morgan, 555-01xx numbers). Retake them the same way if the dashboard changes; never use real patient data |
+| `fonts/archivo-latin.woff2` | Archivo (SIL Open Font License), cut down to Latin characters, weights 400 to 720 and widths 100% to 125% |
+| `favicon.svg`, `apple-touch-icon.png`, `og.png` | Tab icon, home screen icon and link preview card (1200 × 630) |
 | `robots.txt`, `sitemap.xml` | Search engine files |
 
 ## Sign-ups
 
-Every sign-up is sent two ways when the visitor presses send:
+Every sign-up is sent two ways when the visitor presses send. The visitor only sees "sent" when the email copy is accepted by FormSubmit; otherwise they get an error with the founders' email address.
 
-1. **Google Sheet.** Answers go to the Evingo Waitlist sheet through its Google Form. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`. Don't delete or reorder the Form's questions; renaming them is fine.
+1. **Google Sheet (backup copy).** Answers go to the Evingo Waitlist sheet through its Google Form. The page can't see whether this arrived, so it never counts as proof of sending. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`. Don't delete or reorder the Form's questions; renaming them is fine.
 2. **Email.** A copy is emailed to the founders through [FormSubmit](https://formsubmit.co). The very first submission triggers a one-time activation email from FormSubmit; click the link in it, or later emails won't arrive. After activating, FormSubmit sends a random alias address. Put that alias in `EMAIL_TARGET` in `CONFIG` at the top of `js/app.js` so the real address no longer appears in the code.
 
 ## Look
@@ -41,17 +42,22 @@ Two pieces of motion are the page's own. The unit floats in the hero and, on wid
 - Sections only pin while you scroll on windows at least 981 px wide and 640 px tall (`PIN` in `js/app.js` and the matching media query in `style.css`). Anything smaller scrolls normally, so nothing can be cut off.
 - Every render comes in two sizes and the browser picks one. Phones and slower machines get the lighter intro film (`open-s.*`), and visitors on a slow connection or data saver skip the film and see the closed unit instead.
 
+## Consent
+
+The last question has two boxes: a required one that lets the founders contact the visitor about their request, and an optional, unticked one for occasional updates. The sheet's `Email consent` column holds the optional box (`Yes` or `No`); waitlist sign-ups count as `Yes` because they asked for updates.
+
 ## Team photo
 
-The founders section shows the unit on a workbench with its parts laid out until there's a photo. Add the image to this repo (for example `team.jpg`) and set `TEAM_PHOTO: "team.jpg"` in `CONFIG` at the top of `js/app.js`.
+The founders section shows the unit on a workbench with its parts laid out until there's a photo. To use a photo, replace `img/unit/shot-bench*.webp` in the team section of `index.html` and update its alt text.
 
 ## Security
 
-- A Content Security Policy in each page only allows the site's own scripts and fonts, and only lets the form talk to Google Forms and FormSubmit. Nothing is loaded from other sites.
+- A Content Security Policy in each page only allows the site's own scripts, styles and fonts (no inline scripts or style attributes), and only lets the form talk to Google Forms and FormSubmit. Nothing is loaded from other sites.
 - If another website loads this one inside a frame, the sign-up form hides itself, so it can't be used to trick visitors into clicking.
 - No secrets live in the code. The Google Form ID is public by design.
-- Form answers are cleaned before sending: invisible and direction-changing Unicode characters are stripped, lengths are capped, emails and phone numbers are checked without regular expressions that could hang, and anything that looks like a spreadsheet formula is neutralised.
-- Bots are filtered with a hidden field and a minimum completion time, and repeat sends within two minutes are ignored.
+- Form answers are cleaned before sending: invisible and direction-changing Unicode characters are stripped, lengths are capped, emails and phone numbers are checked without regular expressions that could hang, and anything that looks like a spreadsheet formula (email included) is neutralised.
+- These checks run in the browser only. Anyone can post to the Google Form or FormSubmit directly, so switch to the FormSubmit alias, add response validation to the Google Form, and later route sign-ups through a small endpoint with a captcha.
+- Bots are filtered with a hidden field and a minimum completion time. A repeat send within two minutes is not sent again, and the visitor is told so.
 - The site sets no cookies and has no analytics or trackers.
 
 ## Performance
@@ -60,9 +66,10 @@ The site picks a quality level for each device (full, lighter or minimal) and st
 
 ## Keep it accurate
 
-- The FAQ and "How a pilot works" describe how pilots and Eva work (free pilots, early-adopter pricing, urgent calls going to staff and emergencies to 911). Edit them in `index.html` if any of that changes.
+- The FAQ and "How a pilot works" describe how pilots and Eva work (free pilots of two to three weeks, call forwarding, planned pricing of a one-time unit price under $1,000 plus a monthly fee, what happens after a pilot, 30-day transcript retention, urgent calls going to staff and emergencies to 911). Edit them in `index.html` if any of that changes.
+- The privacy wording is deliberately precise: during normal operation calls are processed on the unit, the phone carrier connects the call, and the offline backup keeps an encrypted message only until the unit has it. Keep every mention consistent with that.
 - The hardware is a conceptual prototype. Don't add specs, prices or dates until they're confirmed.
-- "Eight of ten" comes from our own phone test of 10 Regina clinics in 2026.
+- "Eight of ten" comes from our own phone test of 10 Regina clinics, done recently in 2026.
 - Update "Where Evingo is today" as things ship.
 
 ## Hosting
