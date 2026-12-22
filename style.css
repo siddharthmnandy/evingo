@@ -1067,3 +1067,10 @@ html.js.no-intro:not(.reduced) .hx-journey{animation:heroRise .8s cubic-bezier(.
 .ogs-port{margin:0;font-size:14px;color:#959DA3;font-variant-numeric:tabular-nums}
 .og-stage.off .ogs-port{color:#C3C9CD}
 .ogs-toasts{top:84px}
+
+/* Brick plus battery: the wires frame shares the unit's coordinates (percent of the unit's width), so the cable, brick
+   and battery backup zoom and jolt with the unit; the unit is a little smaller so the power chain fits beside it. */
+.ogs-unit{width:min(52%,430px)}
+.ogs-wires{position:absolute;z-index:2;left:-80%;top:0;width:180%;aspect-ratio:180/140;overflow:visible;pointer-events:none}
+.ogs-wires,.ogs-plug{max-width:none}
+@media (max-width:640px){.ogs-unit{width:58%;margin:20px 0 0 34%}.ogs-top{flex-direction:column;align-items:flex-start;gap:6px}.ogs-word{font-size:30px}.ogs-port{font-size:13px}}

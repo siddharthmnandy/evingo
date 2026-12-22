@@ -19,7 +19,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=cab6a433">
+<link rel="stylesheet" href="style.css?v=5de2a271">
 <script src="js/boot.js?v=94d122ac"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Evingo","url":"https://siddharthmnandy.github.io/evingo/","logo":"https://siddharthmnandy.github.io/evingo/favicon.svg","description":"AI receptionist for clinics. Patient details stay on a unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]}</script>
 </head>
@@ -89,6 +89,7 @@
         <div><dt>Size</dt><dd>150 × 150 × 46 mm</dd></div>
         <div><dt>Body</dt><dd>Brushed aluminium</dd></div>
         <div><dt>Inside</dt><dd>AI computer and storage</dd></div>
+        <div><dt>Power</dt><dd>External 65 W adapter</dd></div>
         <div><dt>Sits</dt><dd>Beside the clinic's phone</dd></div>
       </dl>
     </div>
@@ -285,14 +286,49 @@
   <div class="og2">
     <div class="og-copy">
       <h2 class="d2 kin">Pull the plug. The phone still gets answered.</h2>
-      <p class="lede">Power cut or internet down, your patients still never hear a dead line.</p>
+      <p class="lede">A small battery backup rides out the flickers. For anything longer, a power cut or the internet going down, your patients still never hear a dead line.</p>
       <button class="plug2" id="plugBtn" type="button" aria-pressed="false" aria-controls="ogStage"><span class="pl-ico" aria-hidden="true"><i></i><i></i></span><span class="pl-txt">Pull the plug</span></button>
       <p class="og-note muted">Your clinic chooses which steps it wants. The backup at our office starts with our first pilots.</p>
     </div>
     <div class="og-stage" id="ogStage">
-      <div class="ogs-top"><p class="ogs-word" id="ogState"><em>Online</em></p><p class="ogs-port" id="ogPort">DC IN · connected</p></div>
+      <div class="ogs-top"><p class="ogs-word" id="ogState"><em>Online</em></p><p class="ogs-port" id="ogPort">65 W adapter · battery backup</p></div>
       <div class="ogs-unit">
         <img class="ogs-dk" loading="lazy" decoding="async" src="img/unit/on-dark-s.webp" srcset="img/unit/on-dark-s.webp 960w, img/unit/on-dark.webp 1712w" sizes="(max-width:980px) 100vw, 46vw" width="1712" height="1112" alt=""><img class="ogs-rg" loading="lazy" decoding="async" src="img/unit/on-ring-s.webp" srcset="img/unit/on-ring-s.webp 960w, img/unit/on-ring.webp 1712w" sizes="(max-width:980px) 100vw, 46vw" width="1712" height="1112" alt="">
+        <svg class="ogs-wires" viewBox="-80 0 180 140" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="pwTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b5359"/><stop offset="1" stop-color="#22282c"/></linearGradient>
+            <linearGradient id="pwSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2226"/><stop offset="1" stop-color="#0b0d0e"/></linearGradient>
+            <linearGradient id="pwEnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3338"/><stop offset="1" stop-color="#121517"/></linearGradient>
+            <linearGradient id="upsFront" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e2327"/><stop offset=".6" stop-color="#15191c"/><stop offset="1" stop-color="#0e1113"/></linearGradient>
+            <linearGradient id="upsTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#535c62"/><stop offset="1" stop-color="#2a3035"/></linearGradient>
+            <radialGradient id="pwFloor"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+          </defs>
+          <path d="M-61 60 C -66 64, -72 66, -96 66" fill="none" stroke="#08090a" stroke-width="1.5" stroke-linecap="round"/>
+          <ellipse cx="-50" cy="62.5" rx="15" ry="2.6" fill="url(#pwFloor)"/>
+          <g transform="translate(-64 25)">
+            <polygon points="0,3 16,0 22,2 6,5" fill="url(#upsTop)"/>
+            <polygon points="0,3 6,5 6,37 0,35" fill="#0b0d0e"/>
+            <polygon points="6,5 22,2 22,34 6,37" fill="url(#upsFront)"/>
+            <polyline points="6,5 22,2" fill="none" stroke="#7c868c" stroke-opacity=".5" stroke-width=".25"/>
+            <circle cx="14.5" cy="10" r="1.6" fill="none" stroke="#19B9CE" stroke-width=".45"/>
+            <circle cx="14.5" cy="10" r=".45" fill="#19B9CE"/>
+            <g fill="#19B9CE"><rect x="11.2" y="15.4" width="1.4" height=".8" rx=".2" transform="skewY(-10)"/><rect x="13.4" y="15.4" width="1.4" height=".8" rx=".2" transform="skewY(-10)"/><rect x="15.6" y="15.4" width="1.4" height=".8" rx=".2" transform="skewY(-10)"/><rect x="17.8" y="15.4" width="1.4" height=".8" rx=".2" opacity=".35" transform="skewY(-10)"/></g>
+            <g stroke="#262c30" stroke-width=".35"><line x1="9" y1="24" x2="20" y2="21.8"/><line x1="9" y1="25.5" x2="20" y2="23.3"/><line x1="9" y1="27" x2="20" y2="24.8"/><line x1="9" y1="28.5" x2="20" y2="26.3"/></g>
+            <text x="9" y="33.4" font-size="1.5" fill="#566066" font-family="Archivo, sans-serif" transform="skewY(-10) translate(0 3.2)">BATTERY BACKUP</text>
+          </g>
+          <path d="M-36 54.5 C -38 58, -41 59, -44.5 57.5" fill="none" stroke="#08090a" stroke-width="1.3" stroke-linecap="round"/>
+          <ellipse cx="-26" cy="60.2" rx="11" ry="1.8" fill="url(#pwFloor)"/>
+          <g transform="translate(-36 47)">
+            <polygon points="0,4 14,0 20,2 6,6" fill="url(#pwTop)"/>
+            <polygon points="0,4 6,6 6,12.5 0,10.5" fill="url(#pwEnd)"/>
+            <polygon points="6,6 20,2 20,8.5 6,12.5" fill="url(#pwSide)"/>
+            <polyline points="0,4 14,0 20,2" fill="none" stroke="#8d979d" stroke-opacity=".55" stroke-width=".25"/>
+            <text x="8.5" y="10.4" font-size="1.4" fill="#4d565c" font-family="Archivo, sans-serif" font-weight="600" transform="rotate(-16 8.5 10.4)">65 W</text>
+            <circle cx="16.8" cy="4.3" r=".42" fill="#19B9CE"/>
+          </g>
+          <path id="ogCable" d="M-16 52.5 C -12 58, -4 58, 0 46" fill="none" stroke="#0a0c0d" stroke-width="1.55" stroke-linecap="round"/>
+          <path id="ogCableHi" d="M-16 52.5 C -12 58, -4 58, 0 46" fill="none" stroke="#6f797f" stroke-opacity=".55" stroke-width=".3" stroke-linecap="round"/>
+        </svg>
         <svg class="ogs-plug" viewBox="0 0 300 300" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="plBoot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3a9"/><stop offset=".1" stop-color="#4d555b"/><stop offset=".22" stop-color="#2a3035"/><stop offset=".45" stop-color="#131719"/><stop offset=".78" stop-color="#08090a"/><stop offset=".9" stop-color="#262c30"/><stop offset="1" stop-color="#6c767c"/></linearGradient>
@@ -302,9 +338,7 @@
             <radialGradient id="plShadow"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
           </defs>
           <ellipse class="pl-shadow" cx="58" cy="92" rx="30" ry="20" fill="url(#plShadow)"/>
-          <path d="M27 114 C 16 128, -6 146, -48 156 S -260 168, -520 158" fill="none" stroke="url(#plCable)" stroke-width="15" stroke-linecap="round"/>
-          <path d="M24 110 C 13 123, -8 140, -48 150 S -260 162, -520 152" fill="none" stroke="#8d979d" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M30 118 C 19 132, -4 150, -46 160 S -260 172, -520 162" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+          <circle id="plEnd" cx="24.4" cy="115.6" r=".6" fill="none"/>
           <g transform="translate(70 70) rotate(135) scale(.62 1)">
             <g class="pl-barrel"><rect x="-20" y="-7.5" width="22" height="15" rx="2" fill="url(#plMetal)"/><rect x="-20" y="-3" width="3" height="6" rx="1" fill="#2a3034"/><rect x="-18" y="-6.2" width="19" height="2" rx="1" fill="#fff" opacity=".75"/></g>
             <rect x="0" y="-12" width="6" height="24" rx="2" fill="url(#plMetal)"/>
@@ -458,6 +492,6 @@
   </div>
 </footer>
 <script src="js/lenis.min.js?v=44dcd10f" defer></script>
-<script src="js/app.js?v=78fb6cba" defer></script>
+<script src="js/app.js?v=daec1d37" defer></script>
 </body>
 </html>

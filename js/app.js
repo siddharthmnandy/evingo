@@ -604,10 +604,23 @@ show(0, false); setTicket();
   const later = (ms, f) => timers.push(setTimeout(f, REDUCED ? 0 : ms));
   const at = (n, kind) => { stops.forEach((s, k) => { s.classList.toggle("now", k === n); s.classList.toggle("down", pulled && k === 0); }); call.style.setProperty("--n", n); call.className = "ogs-call" + (kind ? " " + kind : ""); };
   const say = t => { live.textContent = t; };
-  const setState = on => { state.textContent = on ? "Online" : "Offline"; if (port) port.textContent = on ? "DC IN · connected" : "DC IN · unplugged"; };
+  const setState = on => { state.textContent = on ? "Online" : "Offline"; if (port) port.textContent = on ? "65 W adapter · battery backup" : "DC IN · unplugged"; };
   /* The plug has weight. Out, it resists, strains, then pops free and recoils; in, it accelerates, seats hard a little past
      home, and the unit takes the knock. The camera leans in toward the port while it happens. One keyframed motion each. */
   const OUT = "translate(-22%,22%)";
+  /* the DC cable hangs from the plug to the brick: redrawn from the plug's real position on every frame it moves */
+  const wires = $(".ogs-wires"), plEnd = $("#plEnd"), cable = $("#ogCable"), cableHi = $("#ogCableHi"), IN = { x: -16, y: 52.5 };
+  const wire = () => {
+    if (!wires || !plEnd) return;
+    const wr = wires.getBoundingClientRect(), pr = plEnd.getBoundingClientRect(); if (!wr.width) return;
+    const k = 180 / wr.width, x = (pr.left + pr.width / 2 - wr.left) * k - 80, y = (pr.top + pr.height / 2 - wr.top) * k;
+    const sag = 7 + Math.max(0, 10 - Math.hypot(x - IN.x, y - IN.y)) * .6; /* closer ends, more slack */
+    const d = dy => "M" + IN.x + " " + (IN.y + dy) + " C " + (IN.x + 4) + " " + (IN.y + sag + dy) + ", " + (x - 3).toFixed(2) + " " + (y + sag * .8 + dy).toFixed(2) + ", " + x.toFixed(2) + " " + (y + dy).toFixed(2);
+    cable.setAttribute("d", d(0)); cableHi.setAttribute("d", d(-.35));
+  };
+  let tracking = 0;
+  const track = anims => { tracking++; const tick = () => { wire(); if (tracking) requestAnimationFrame(tick); }; requestAnimationFrame(tick); Promise.all(anims.filter(Boolean).map(a => a.finished.catch(() => {}))).then(() => { setTimeout(() => { tracking = Math.max(0, tracking - 1); wire(); }, 30); }); };
+  addEventListener("resize", wire); requestAnimationFrame(wire);
   const move = (el, frames, ms) => (REDUCED || !el.animate ? null : el.animate(frames, { duration: ms, easing: "linear", fill: "none" }));
   const pullOut = () => {
     move(plug, [
@@ -617,10 +630,11 @@ show(0, false); setTicket();
       { transform: "translate(-30%,30%) rotate(4deg)", offset: .62, easing: "cubic-bezier(.3,0,.3,1)" }, { transform: "translate(-19%,19%) rotate(-2deg)", offset: .74, easing: "ease-in-out" },
       { transform: "translate(-24%,24%) rotate(1deg)", offset: .86, easing: "ease-in-out" }, { transform: "translate(-21.5%,21.5%) rotate(-.4deg)", offset: .94, easing: "ease-out" },
       { transform: OUT }], 1400);
-    move(unit, [
+    const zoomOut = move(unit, [
       { transform: "none", easing: "cubic-bezier(.4,0,.2,1)" }, { transform: "scale(1.1)", offset: .53, easing: "cubic-bezier(.2,.9,.3,1)" },
       { transform: "scale(1.075) translate(.7%,-.5%)", offset: .62, easing: "ease-in-out" }, { transform: "scale(1.08) translate(-.3%,.2%)", offset: .7, easing: "cubic-bezier(.4,0,.2,1)" },
       { transform: "none" }], 1400);
+    track([zoomOut, plug.getAnimations()[0]]);
     stage.classList.remove("plugged");
     later(840, () => { stage.classList.remove("boot"); stage.classList.add("off", "freed"); setState(false); });
   };
@@ -629,10 +643,11 @@ show(0, false); setTicket();
       { transform: OUT, easing: "cubic-bezier(.55,0,.95,.45)" }, { transform: "translate(1.8%,-1.8%)", offset: .56, easing: "cubic-bezier(.2,.8,.3,1)" },
       { transform: "translate(-.9%,.9%)", offset: .67, easing: "ease-in-out" }, { transform: "translate(.45%,-.45%)", offset: .79, easing: "ease-in-out" },
       { transform: "translate(-.15%,.15%)", offset: .9, easing: "ease-out" }, { transform: "none" }], 1150);
-    move(unit, [
+    const zoomIn = move(unit, [
       { transform: "none", easing: "cubic-bezier(.4,0,.6,1)" }, { transform: "scale(1.08)", offset: .5, easing: "cubic-bezier(.2,.9,.3,1)" },
       { transform: "scale(1.1) translate(1.1%,-.8%)", offset: .57, easing: "ease-out" }, { transform: "scale(1.07) translate(-.4%,.3%)", offset: .68, easing: "cubic-bezier(.4,0,.2,1)" },
       { transform: "none" }], 1150);
+    track([zoomIn, plug.getAnimations()[0]]);
     stage.classList.add("plugged"); later(640, () => stage.classList.remove("freed")); /* the barrel disappears into the port on impact */
     later(660, () => { stage.classList.remove("off"); stage.classList.add("boot"); setState(true); later(1100, () => stage.classList.remove("boot")); if (done) done(); });
   };
