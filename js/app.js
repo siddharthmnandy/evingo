@@ -153,18 +153,25 @@ $$("[data-eva]").forEach((el) => {
   evaIO.observe(el);
 });
 
-/* ---------- Intro: out of the dark, then the unit opens ----------
-   Two short films. First the close-ups (img/unit/dark.*): light wakes behind the vents like a voice, a blade of light
-   finds the name, the ring comes round, a cold light crosses the AI chip, the fan turns over its glow. Then the box
-   itself (img/unit/open.*): it opens, each part is named as it lifts out, and it snaps shut. The last frame is the still
-   in #inLit, which glides into its place in the hero while the light behind it spreads and becomes the page. */
+/* ---------- Intro: this is Evingo ----------
+   One fast film (img/unit/intro*.mp4), cut on a steady beat: the box alone in the dark from every angle, two abstract
+   shots, then the name in metal. The name does not cut away: it flies up and becomes the logo in the top bar, while the
+   unit wakes where it stood (dark, then the ring, then the light) and glides into its place in the hero as that light
+   spreads and becomes the page. */
 let introResolve;
 const INTRO = new Promise((r) => {
   introResolve = r;
 });
 (function () {
   const intro = $("#intro");
-  let done = false;
+  let done = false,
+    tidy = null, /* undoes what the flying name borrowed from the top bar */
+    wake = [],
+    leaving = false,
+    homing = false;
+  const onResize = () => {
+    if (leaving || homing) finish();
+  };
   /* The page comes in gently. Pieces that never overlap the unit settle first; the headline, which sits over the unit,
      rises in line by line (blur to sharp) only once the unit has landed, so nothing ever pops in front of it. */
   const EASE_IN = "cubic-bezier(.2,.7,.2,1)";
@@ -179,7 +186,7 @@ const INTRO = new Promise((r) => {
       );
   };
   const settleRest = (d0) =>
-    [$("#nav"), $(".hx-journey")].forEach((el, i) =>
+    [tidy ? null : $("#nav"), $(".hx-journey")].forEach((el, i) =>
       rise(el, d0 + i * 320, i ? 24 : 0, 1000),
     );
   const revealHero = (d0) => {
@@ -198,11 +205,15 @@ const INTRO = new Promise((r) => {
     }
     document.body.classList.remove("locked");
     /* the film is unloaded, not just paused, so its buffers are freed */
-    $$("#inFilm, #inDark").forEach((f) => {
+    const f = $("#inFilm");
+    if (f) {
       f.pause();
       f.removeAttribute("src");
       f.load();
-    });
+    }
+    if (tidy) tidy();
+    wake = [];
+    removeEventListener("resize", onResize);
     if (intro) intro.remove();
     const u = $("#heroUnit");
     if (u) u.style.opacity = "";
@@ -216,42 +227,115 @@ const INTRO = new Promise((r) => {
   document.body.classList.add("locked");
   const fly = $("#inFly"),
     film = $("#inFilm"),
-    dark = $("#inDark"),
     glow = $("#inGlow"),
     litImg = $("#inLit"),
     bg = $("#inBg"),
     say = $("#inSay"),
-    skipB = $("#introSkip"),
-    list = $("#inList"),
-    items = $$("li", list);
+    skipB = $("#introSkip");
   const SOFT = "cubic-bezier(.45,.05,.35,1)",
     GLIDE = "cubic-bezier(.6,0,.15,1)",
     OUT = "cubic-bezier(.2,.7,.2,1)";
   const go = (el, kf, duration, delay, easing) =>
     el.animate(kf, { duration, delay: delay || 0, easing: easing || SOFT, fill: "both" });
-  /* seconds into the film: when each part starts to lift, when the list clears, when the closed unit takes over */
-  const LIFTS = [1.18, 1.36, 1.52, 1.68, 1.84, 1.98, 2.12],
-    CLEAR = 2.92,
-    HANDOVER = 3.77,
-    /* after the close-ups the box is picked up here, its ring already lit; and when Eva speaks during them */
-    PICKUP = 0.94,
-    SPEAKS = [0.5, 1.72];
-  let leaving = false,
-    rolling = false,
-    timer = 0,
-    guard = setTimeout(finish, 17000);
-  items.forEach((li, i) => li.style.setProperty("--i", i));
-  function roll() {
+  let timer = 0,
+    guard = setTimeout(finish, 15000);
+  /* where the name stands in the film's last frame: middle and width, as shares of the picture (wide cut, tall cut) */
+  const NAME = { wide: [0.4995, 0.5171, 0.7417], tall: [0.4993, 0.5047, 0.6264] };
+  /* the unit with its lights down and with only the ring lit, for waking up in front of the visitor */
+  const loadWake = () => {
+    wake = ["on-dark", "on-ring"].map((n) => {
+      const im = new Image();
+      im.alt = "";
+      im.sizes = litImg.sizes;
+      im.srcset = "img/unit/" + n + "-s.webp?v=3 960w, img/unit/" + n + ".webp?v=3 1712w";
+      im.src = "img/unit/" + n + "-s.webp?v=3";
+      return im;
+    });
+  };
+  function home() {
     if (leaving || done || timer) return;
-    const t = film.currentTime;
-    say.classList.toggle("on", !dark.dataset.seen && t > 0.32 && t < 0.98);
-    items.forEach((li, i) => li.classList.toggle("on", t >= LIFTS[i]));
-    list.classList.toggle("off", t >= CLEAR);
-    if (film.ended || t >= HANDOVER) {
-      fly.style.opacity = "1";
-      leave();
-      return;
+    homing = true;
+    const nav = $("#nav"),
+      brand = $(".brand", nav),
+      small = $("svg", brand),
+      mark = small.cloneNode(true),
+      tall = film.videoHeight > film.videoWidth,
+      [cx, cy, share] = tall ? NAME.tall : NAME.wide,
+      fit = getComputedStyle(film).objectFit === "contain" ? Math.min : Math.max,
+      box = film.getBoundingClientRect(),
+      k = fit(box.width / film.videoWidth, box.height / film.videoHeight),
+      w = share * film.videoWidth * k,
+      s = small.getBoundingClientRect(),
+      h = (w * s.height) / s.width,
+      x = box.left + box.width / 2 + (cx - 0.5) * film.videoWidth * k - w / 2,
+      y = box.top + box.height / 2 + (cy - 0.5) * film.videoHeight * k - h / 2;
+    /* the same drawing as the logo, laid out at the size it has in the film so it is sharp from the first moment */
+    mark.setAttribute("class", "wm in-mark");
+    mark.removeAttribute("role");
+    mark.setAttribute("aria-hidden", "true");
+    mark.style.color = getComputedStyle(brand).color;
+    mark.style.width = w + "px";
+    mark.style.height = h + "px";
+    mark.style.left = x + "px";
+    mark.style.top = y + "px";
+    document.body.appendChild(mark);
+    /* the bar itself is ink on ink here, so it is simply there when the light arrives */
+    nav.classList.add("over-intro");
+    brand.style.opacity = "0";
+    tidy = () => {
+      mark.remove();
+      brand.style.opacity = "";
+      nav.classList.remove("over-intro");
+      tidy = null;
+    };
+    const bar = { duration: 420, delay: 260, easing: "linear", fill: "backwards" };
+    nav.animate([{ opacity: 0 }, { opacity: 1 }], bar);
+    $(".nav-r", nav).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, delay: 980, easing: OUT, fill: "backwards" });
+    go(film, [{ opacity: 1 }, { opacity: 0 }], 200, 40, "linear");
+    go(mark, [{ opacity: 0 }, { opacity: 1 }], 110, 0, "linear");
+    go(
+      mark,
+      [
+        { transform: "none" },
+        { transform: "translate(" + (s.left - x).toFixed(2) + "px," + (s.top - y).toFixed(2) + "px) scale(" + (s.width / w).toFixed(5) + ")" },
+      ],
+      1050,
+      180,
+      GLIDE,
+    ).finished.then(() => {
+      if (done) return;
+      brand.style.opacity = "";
+      mark.remove();
+    }, () => {});
+    /* the unit wakes: a shape in the dark, its ring, then the light that the page comes in with */
+    const [dark, ring] = wake,
+      ready = wake.every((im) => im.complete && im.naturalWidth);
+    fly.style.opacity = "1";
+    if (ready) {
+      fly.prepend(dark, ring);
+      go(dark, [{ opacity: 0 }, { opacity: 1 }], 520, 260, SOFT);
+      go(ring, [{ opacity: 0 }, { opacity: 1 }], 380, 640, SOFT);
     }
+    go(litImg, [{ opacity: 0 }, { opacity: 1 }], ready ? 620 : 700, ready ? 900 : 300, SOFT).finished.then(() => {
+      dark.remove();
+      ring.remove();
+    }, () => {});
+    go(fly, [{ scale: "1.07" }, { scale: "1" }], 900, 0, OUT);
+    timer = setTimeout(leave, 900);
+  }
+  /* follows the film to its end. If the picture stops moving for a second (a busy or struggling computer), the intro
+     moves on instead of waiting. Only time spent on screen counts, so a hidden tab picks up where it left off. */
+  let seenAt = -1,
+    still = 0,
+    lastTick = 0;
+  function roll(now) {
+    if (leaving || done || timer) return;
+    if (film.ended || film.currentTime >= film.duration - 0.02) return home();
+    if (film.currentTime !== seenAt) still = 0;
+    else if (lastTick) still += Math.min(now - lastTick, 100);
+    seenAt = film.currentTime;
+    lastTick = now;
+    if (still > 1000) return skip();
     requestAnimationFrame(roll);
   }
   /* video compression shifts the background by a shade, so the backdrop takes its colour from the film itself */
@@ -269,46 +353,12 @@ const INTRO = new Promise((r) => {
   }
   function play() {
     if (leaving || done || timer) return;
-    rolling = true;
-    if (!bg.style.background) matchBlack();
+    matchBlack();
+    loadWake();
     film.style.opacity = "1";
-    if (!dark.dataset.seen) go(film, [{ opacity: 0 }, { opacity: 1 }], 380);
-    roll();
+    requestAnimationFrame(roll);
   }
-  /* the close-ups, edge to edge; the box is waiting underneath on its first frame, so the cut to it is clean */
-  function overture() {
-    if (leaving || done || timer) return;
-    dark.dataset.seen = "1";
-    intro.classList.add("wide");
-    dark.style.opacity = "1";
-    film.currentTime = PICKUP;
-    const watch = () => {
-      if (leaving || done || timer) return;
-      const t = dark.currentTime;
-      say.classList.toggle("on", t > SPEAKS[0] && t < SPEAKS[1]);
-      if (dark.ended || t >= dark.duration - 0.03) {
-        /* the last close-up holds until the box is really on screen, so no stray frame shows at the cut */
-        let cut = false;
-        const swap = () => {
-          if (cut || leaving || done || timer) return;
-          cut = true;
-          intro.classList.remove("wide");
-          dark.style.opacity = "0";
-          play();
-        };
-        film.style.opacity = "1";
-        film.play().then(() => {
-          const shown = () => (film.currentTime < PICKUP - 0.05 ? film.requestVideoFrameCallback(shown) : requestAnimationFrame(swap));
-          if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(shown);
-          setTimeout(swap, 260);
-        }, plain);
-        return;
-      }
-      requestAnimationFrame(watch);
-    };
-    watch();
-  }
-  /* no video (blocked, slow or unsupported): the closed unit simply fades up, says hello and moves on */
+  /* no video (blocked, slow or unsupported): the unit simply fades up, is introduced and moves on */
   function plain() {
     if (leaving || done || timer) return;
     go(fly, [{ opacity: 0 }, { opacity: 1 }], 600);
@@ -322,12 +372,9 @@ const INTRO = new Promise((r) => {
     clearTimeout(guard);
     guard = setTimeout(finish, 3500);
     fly.style.opacity = "1";
-    list.classList.add("off");
     say.classList.remove("on");
-    intro.classList.remove("wide");
     film.pause();
-    dark.pause();
-    go(film, [{ opacity: 0 }], rolling ? 90 : 1);
+    go(film, [{ opacity: 0 }], 1);
     /* land exactly on the unit in the hero, then swap for it; it is laid out at its final size so it arrives sharp */
     /* the hero shows a tilted close-up of the lid: land on its untilted box, then tilt as it settles */
     const hu = $("#heroUnit"),
@@ -376,8 +423,8 @@ const INTRO = new Promise((r) => {
               "px)",
           },
         ],
-        1300,
-        0,
+        1080,
+        220,
         GLIDE,
       );
     }
@@ -419,14 +466,12 @@ const INTRO = new Promise((r) => {
       }, finish);
     } else go(fly, [{ opacity: 1 }, { opacity: 0 }], 520, 350).finished.then(finish, finish);
   }
-  /* skipping never cuts: the film fades to the closed unit, which then glides in as usual */
+  /* skipping never cuts: the film fades to the unit, which then glides in as usual */
   const skip = () => {
     if (leaving || done || timer) return;
     go(film, [{ opacity: 0 }], 220);
-    go(dark, [{ opacity: 0 }], 220);
     say.classList.remove("on");
     go(fly, [{ opacity: 0 }, { opacity: 1 }], 220);
-    list.classList.add("off");
     timer = setTimeout(leave, 200);
   };
   $("#introSkip").addEventListener("click", skip);
@@ -439,9 +484,7 @@ const INTRO = new Promise((r) => {
     TRY = ["wheel", "touchmove"];
   TRY.forEach((n) => addEventListener(n, onScrollTry, { passive: false }));
   INTRO.then(() => TRY.forEach((n) => removeEventListener(n, onScrollTry)));
-  addEventListener("resize", () => {
-    if (leaving) finish();
-  });
+  addEventListener("resize", onResize);
   const onKey = (e) => {
     if (done) {
       removeEventListener("keydown", onKey);
@@ -451,22 +494,21 @@ const INTRO = new Promise((r) => {
     skip();
   };
   addEventListener("keydown", onKey);
-  /* if the film can't play through within 2.2 s, the intro uses the still instead, so the headline is never held up */
-  const gaveUp = new Promise((r) => setTimeout(() => r(false), 2200));
-  /* the sharp film for big or dense screens, a lighter one for phones; H.264 first because nearly every device decodes it in hardware */
+  /* if the film can't play through within 2.6 s, the intro uses the still instead, so the headline is never held up */
+  const gaveUp = new Promise((r) => setTimeout(() => r(false), 2600));
   const NET = NAVI.connection || {},
-    slow = SAVE || /2g|3g/.test(NET.effectiveType || ""),
-    need = $(".in-set").offsetWidth * Math.min(window.devicePixelRatio || 1, 2);
-  const big =
-      need > 900 && Math.min(screen.width, screen.height) > 500 && MEM > 2 && CORES > 2 && (NET.downlink || 10) >= 5,
-    type = film.canPlayType('video/mp4; codecs="avc1.64002A"') ? "mp4" : "webm";
+    slow = SAVE || /2g|3g/.test(NET.effectiveType || "");
   if (slow) {
     Promise.race([litImg.decode(), new Promise((_, no) => setTimeout(no, 4000))]).then(plain, () => {
       if (!leaving && !timer) finish();
     });
     return;
   }
-  const early = film.hasAttribute("data-early"); /* js/film.js already chose the film and started the download */
+  /* js/film.js has already chosen the film and started the download; without one (no H.264) the still does the job */
+  if (!film.hasAttribute("data-early")) {
+    plain();
+    return;
+  }
   const loaded = new Promise((r) => {
     if (film.readyState >= 4) return r(true);
     film.addEventListener("canplaythrough", () => r(true), { once: true });
@@ -484,35 +526,19 @@ const INTRO = new Promise((r) => {
       { once: true },
     );
     /* the early download may already have stopped at that point before this listener existed */
-    if (early && film.readyState > 0 && film.networkState === HTMLMediaElement.NETWORK_IDLE)
+    if (film.readyState > 0 && film.networkState === HTMLMediaElement.NETWORK_IDLE)
       film.play().then(
         () => r(true),
         () => r(false),
       );
   });
-  if (!early) {
-    film.preload = "auto";
-    film.muted = true;
-    film.src = "img/unit/open" + (big ? "" : "-s") + "." + type + "?v=2"; /* v=2: re-encoded, about 60% smaller */
-    film.load();
-  }
-  /* the close-ups get the same time to arrive as the film does, and never hold it up for longer */
-  const overtureReady = new Promise((r) => {
-    if (!dark.src || dark.readyState >= 4) return r();
-    dark.addEventListener("canplaythrough", r, { once: true });
-    dark.addEventListener("error", r, { once: true });
-    setTimeout(r, 2200);
-  });
-  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {}), overtureReady]).then(([ok]) => {
+  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {})]).then(([ok]) => {
     if (done || leaving || timer) return;
     if (!ok) {
       plain();
       return;
     }
-    matchBlack();
-    /* the close-ups play if they arrived in time; if not, the intro starts with the box */
-    if (dark.readyState >= 3 && !dark.error) dark.play().then(overture, () => film.play().then(play, plain));
-    else film.play().then(play, plain);
+    film.play().then(play, plain);
   });
 })();
 

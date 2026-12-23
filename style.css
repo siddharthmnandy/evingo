@@ -564,15 +564,15 @@ main > section:first-child {
   }
 }
 
-/* ---------- Intro: the ring lights up, the unit opens part by part, snaps shut and glides into the page ---------- */
+/* ---------- Intro: one fast film, the name, then the unit glides into the page ---------- */
 .intro {
   position: fixed;
   inset: 0;
   z-index: 400;
   color: #fff;
   overflow: hidden;
-  --v: min(106svh, 96vw);
-  --x: 42%;
+  --v: min(96svh, 80vw);
+  --x: 50%;
   --y: 49%;
 }
 html:not(.js) .intro,
@@ -598,54 +598,19 @@ html:not(.js) .intro,
   pointer-events: none;
   will-change: transform, opacity;
 }
-/* the close-ups fill the window, between two bars that open when the box appears */
-.in-dark {
+/* the film fills the window */
+.in-film {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #000;
   opacity: 0;
 }
-.intro::before,
-.intro::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  right: 0;
-  height: 7.5vh;
-  background: #000;
-  transform: scaleY(0);
-  transform-origin: 50% 0;
-  transition: transform 0.7s cubic-bezier(0.6, 0, 0.15, 1);
-}
-.intro::before {
-  top: 0;
-}
-.intro::after {
-  bottom: 0;
-  transform-origin: 50% 100%;
-}
-.intro.wide::before,
-.intro.wide::after {
-  transform: none;
-  transition: none;
-}
-/* she speaks from the dark side of the frame, clear of the light */
-.intro.wide .in-say {
-  left: 78%;
-  bottom: 24vh;
-}
-@media (max-aspect-ratio: 1/1) {
-  .intro::before,
-  .intro::after {
-    height: 0;
-  }
-  .intro.wide .in-say {
-    left: 50%;
-    bottom: 20vh;
+/* squarer windows show the whole width, so the name is never cut */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 155/100) {
+  .in-film {
+    object-fit: contain;
   }
 }
 .in-set {
@@ -656,14 +621,7 @@ html:not(.js) .intro,
   aspect-ratio: 1;
   translate: -50% -50%;
 }
-.in-film {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-}
-/* sits exactly over the unit in the film's last frame */
+/* the unit, centred in the frame before it leaves for the hero */
 .in-fly {
   position: absolute;
   left: 49.38%;
@@ -679,60 +637,27 @@ html:not(.js) .intro,
   transform-origin: 0 0;
 }
 /* the same shadow as the unit in the hero (.hu-bob), so nothing changes when one takes over from the other */
-.in-fly.landing img {
+.in-fly.landing #inLit {
   filter: drop-shadow(0 30px 34px rgba(13, 16, 18, 0.16));
 }
 .in-fly img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
-.in-list {
-  position: absolute;
-  left: calc(var(--x) + var(--v) * 0.29);
-  top: 50%;
-  translate: 0 -50%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: clamp(12px, 2.1vh, 22px);
-  font-size: clamp(20px, 1.9vw, 30px);
-  font-weight: 620;
-  letter-spacing: -0.01em;
-  line-height: 1.1;
+/* the name on its way from the film to the top bar */
+.in-mark {
+  position: fixed;
+  z-index: 402;
+  transform-origin: 0 0;
+  pointer-events: none;
+  color: var(--text);
+  --chev: #47c9d9;
 }
-.in-list li {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  opacity: 0;
-  transform: translateX(34px);
-  transition:
-    opacity 0.4s,
-    transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
-  transition-delay: calc(var(--i, 0) * 28ms);
-}
-.in-list i {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-style: normal;
-  font-size: var(--fs-sm);
-  font-weight: 620;
-}
-.in-list li.on {
-  opacity: 1;
-  transform: none;
-}
-.in-list.off li {
-  opacity: 0;
-  transform: translateX(-18px);
-  transition-duration: 0.25s, 0.35s;
+.nav.over-intro {
+  z-index: 401;
+  pointer-events: none; /* not until the page is there to use */
 }
 .in-say {
   position: absolute;
@@ -765,73 +690,18 @@ html:not(.js) .intro,
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-/* tall and narrow: the part names go under the unit */
+/* phones: the unit goes across the full width */
 @media (max-width: 820px), (max-aspect-ratio: 1/1) {
   .intro {
     --v: min(74svh, 126vw);
-    --x: 50%;
-    --y: 39%;
-  }
-  .in-list {
-    left: var(--pad);
-    right: var(--pad);
-    top: auto;
-    bottom: 74px;
-    translate: none;
-    grid-template-columns: auto auto;
-    justify-content: space-between;
-    gap: 11px 14px;
-    font-size: var(--fs-sm);
-  }
-  .in-list li {
-    gap: 9px;
-  }
-  .in-list i {
-    width: 22px;
-    height: 22px;
-    font-size: var(--fs-xs);
   }
   .in-say {
     bottom: 18vh;
     bottom: 18svh;
   }
 }
-@media (max-aspect-ratio: 1/1) and (min-width: 600px) {
-  .in-list {
-    font-size: 21px;
-    gap: 16px 30px;
-    justify-content: center;
-    bottom: 9vh;
-    bottom: 9svh;
-  }
-  .in-list i {
-    width: 28px;
-    height: 28px;
-    font-size: var(--fs-xs);
-  }
-}
 /* phones on their side */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-  .intro {
-    --v: 104svh;
-    --x: 36%;
-    --y: 50%;
-  }
-  .in-list {
-    left: calc(var(--x) + var(--v) * 0.36);
-    right: auto;
-    top: 50%;
-    bottom: auto;
-    translate: 0 -50%;
-    grid-template-columns: 1fr;
-    gap: 9px;
-    font-size: var(--fs-md);
-  }
-  .in-list i {
-    width: 22px;
-    height: 22px;
-    font-size: var(--fs-xs);
-  }
   .in-say {
     bottom: 7vh;
     bottom: 7svh;
@@ -4497,16 +4367,11 @@ html:not(.js) .feat-shot .fs:first-child {
 /* Safari before 15.4 has no svh: ordinary sizes carry a vh fallback beside them; the intro's --v cannot, so it is repeated here */
 @supports not (height: 1svh) {
   .intro {
-    --v: min(106vh, 96vw);
+    --v: min(96vh, 80vw);
   }
   @media (max-width: 820px), (max-aspect-ratio: 1/1) {
     .intro {
       --v: min(74vh, 126vw);
-    }
-  }
-  @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-    .intro {
-      --v: 104vh;
     }
   }
 }
