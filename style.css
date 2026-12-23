@@ -1287,7 +1287,9 @@ html.travel .meet-slot img {
   font-size: var(--fs-sm);
 }
 .meet-specs b {
+  flex: none;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--ink-text);
 }
 .meet-specs span {
@@ -3476,7 +3478,7 @@ html.travel .meet-slot img {
   width: 100%;
   height: 100%;
 }
-/* the monoliths' faces: concrete by default, teal once the colour reaches them, paper as the section hands over */
+/* the monoliths: concrete by default; when the colour reaches them, light catches their tops in teal and the faces take a faint tint; paper as the section hands over */
 .team-art .ms {
   fill: url(#boardS);
 }

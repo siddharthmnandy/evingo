@@ -869,8 +869,8 @@ const TEAMART = (function () {
     const svg = el("svg", { viewBox: [-S, -maxH - S, W + 2 * S, maxH + 1.5 * S].join(" "), preserveAspectRatio: "xMidYMax slice", focusable: "false" });
     const defs = el("defs", {}, svg);
     /* the marks shuttering boards leave in poured concrete: level on the front faces, receding on the sides */
-    [["boardF", "", "#22282C", "#2C3338"], ["boardS", "skewY(-30)", "#15191C", "#1D2226"], ["boardFT", "", "#0E3A40", "#13474E"],
-     ["boardST", "skewY(-30)", "#0A2A2F", "#0E3238"], ["boardFW", "", "#DCE1E2", "#CDD3D5"], ["boardSW", "skewY(-30)", "#B8C0C3", "#AEB6B9"]].forEach(([id, tf, base, line]) => {
+    [["boardF", "", "#22282C", "#2C3338"], ["boardS", "skewY(-30)", "#15191C", "#1D2226"], ["boardFT", "", "#1B2D31", "#233A3F"],
+     ["boardST", "skewY(-30)", "#111E21", "#17282B"], ["boardFW", "", "#DCE1E2", "#CDD3D5"], ["boardSW", "skewY(-30)", "#B8C0C3", "#AEB6B9"]].forEach(([id, tf, base, line]) => {
       const p = el("pattern", { id, width: 40, height: 8, patternUnits: "userSpaceOnUse" }, defs);
       if (tf) p.setAttribute("patternTransform", tf);
       el("rect", { width: 40, height: 8, fill: base }, p);
@@ -945,8 +945,8 @@ const SHAKE = (function () {
   const scrub = $(".shake-film", host), loop = $(".shake-loop", host);
   const MID = 63 / 24, END = 112 / 24; /* the scrub film: the hands coming in to the clasp, then letting go and leaving */
   let ready = false, running = false, paper = "#F2F4F4", buf, bctx, tint, tctx;
-  /* teal #19B9CE, as the share of each channel the highlight tint takes away (at 22%) */
-  const TINT = "rgb(" + [25, 185, 206].map((c) => Math.round((255 - c) * 0.22)).join(",") + ")";
+  /* teal #19B9CE, as the share of each channel the highlight tint takes away (at 15%) */
+  const TINT = "rgb(" + [25, 185, 206].map((c) => Math.round((255 - c) * 0.15)).join(",") + ")";
   let ts = 0, seeking = false, w = 0, last = 0;
   const ramp = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function build() {
@@ -1127,8 +1127,8 @@ function travelLayers() {
       im.alt = "";
       im.decoding = "async";
       im.sizes = HERO_SIZES;
-      im.srcset = "img/unit/" + base + "-s.webp 960w, img/unit/" + base + ".webp 1712w";
-      im.src = "img/unit/" + base + "-s.webp";
+      im.srcset = "img/unit/" + base + "-s.webp?v=3 960w, img/unit/" + base + ".webp?v=3 1712w";
+      im.src = "img/unit/" + base + "-s.webp?v=3";
       return im;
     };
   huRing = mk("hu-rg", "on-ring");
