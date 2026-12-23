@@ -1987,6 +1987,10 @@ html.travel .meet-slot img {
   .mpane[data-i="0"] .screen img {
     display: none;
   }
+  /* it is real text here, so it never dims while the card waits its turn */
+  .mpane[data-i="0"]:not(.live):not(.done) .screen {
+    opacity: 1;
+  }
   .tx {
     display: block;
     width: 100%;
