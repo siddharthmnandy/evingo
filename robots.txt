@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://siddharthmnandy.github.io/evingo/sitemap.xml
+Sitemap: https://evingo.ca/sitemap.xml

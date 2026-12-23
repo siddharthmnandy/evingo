@@ -4,7 +4,7 @@ The website for Evingo, an AI phone receptionist for clinics, built in Regina, S
 
 Eva answers the calls a clinic's team can't get to and books them in. During normal operation, calls are processed on a unit inside the clinic.
 
-Live at https://siddharthmnandy.github.io/evingo/
+Live at https://evingo.ca/
 
 ## What's here
 
@@ -74,4 +74,4 @@ The site picks a quality level for each device (full, lighter or minimal) and st
 
 ## Hosting
 
-Served with GitHub Pages from the `main` branch, root folder.
+Served with GitHub Pages from the `main` branch, root folder. The address is evingo.ca: the `CNAME` file tells GitHub Pages about it, so keep that file. The domain is registered at GoDaddy, where its DNS has four `A` and four `AAAA` records pointing at GitHub Pages and a `www` `CNAME` to `siddharthmnandy.github.io`. The old github.io address redirects to evingo.ca.
