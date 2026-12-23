@@ -1,6 +1,6 @@
 "use strict";
 /* ============================================================
-   Evingo site script. No dependencies besides Lenis (smooth scroll).
+   Evingo site script. No dependencies.
    ============================================================ */
 
 /* ---------- Settings ---------- */
@@ -70,7 +70,8 @@ try {
 const Q = {},
   TIER_CBS = [];
 function applyTier() {
-  Q.smooth = TIER === 2 && !REDUCED;
+  /* native scrolling everywhere: a smoothing layer on top of the scroll-driven scenes made them feel floaty */
+  Q.smooth = false;
   ROOT.dataset.tier = TIER;
 }
 applyTier();
@@ -177,7 +178,7 @@ const INTRO = new Promise((r) => {
       );
   };
   const settleRest = (d0) =>
-    [$("#nav"), $(".hx-peek"), $(".hx-spec"), $(".hx-journey")].forEach((el, i) =>
+    [$("#nav"), $(".hx-journey")].forEach((el, i) =>
       rise(el, d0 + i * 110, i ? 24 : 0, 800),
     );
   const revealHero = (d0) => {
@@ -457,26 +458,11 @@ const INTRO = new Promise((r) => {
   });
 })();
 
-/* ---------- Smooth scroll on capable devices ---------- */
+/* ---------- Scrolling: native everywhere (lenis stays null; the hooks below are kept harmless) ---------- */
 let lenis = null;
 function lenisRaf(t) {
   if (lenis) lenis.raf(t);
 }
-/* the smooth-scroll script is only downloaded on the top quality tier */
-addEventListener("load", () =>
-  INTRO.then(() => {
-    if (!Q.smooth) return;
-    const sc = document.createElement("script");
-    sc.src = "js/lenis.min.js?v=44dcd10f";
-    sc.onload = () => {
-      if (Q.smooth && window.Lenis && !lenis) {
-        lenis = new window.Lenis({ lerp: 0.09 });
-        addLoop(lenisRaf);
-      }
-    };
-    document.head.appendChild(sc);
-  }),
-);
 TIER_CBS.push(() => {
   if (!Q.smooth && lenis) {
     delLoop(lenisRaf);
@@ -557,7 +543,8 @@ const callCount = $("#callCount"),
   calls = $$("#calls li"),
   phoneShot = $("#phoneShot"),
   callsKey = $("#callsKey"),
-  probSec = $("#problem");
+  probSec = $("#problem"),
+  tallyNote = $(".tally .of span");
 const ANSWERED = new Set([1, 6]),
   SEG = 0.085,
   START = 0.06;
@@ -632,6 +619,8 @@ function renderProblem(r, vh) {
     }
   });
   odo.style.transform = "translateY(" + -missed + "em)";
+  /* the count reads as a running tally until the tenth call, so a paused page never disagrees with the headline */
+  if (tallyNote) tallyNote.textContent = done >= 10 ? "never picked up" : "missed so far";
   const placed = Math.min(10, Math.max(done, ringing + 1));
   callCount.textContent = "Calls placed " + String(placed).padStart(2, "0") + " of 10";
   callsKey.textContent =
@@ -1684,7 +1673,7 @@ function done() {
     investor: "Thanks, the founders will reach out",
   }[MODE];
   $("#sText").textContent = {
-    pilot: "We'll email you to set up a quick call about a pilot at your clinic.",
+    pilot: "Siddharth or Gurangad will email you to set up a short call about a pilot at your clinic. Nothing is set up until you agree.",
     wait: "We'll email you with updates and early access as Evingo develops.",
     investor: "Siddharth and Gurangad will email you to set up a conversation.",
   }[MODE];
@@ -1989,7 +1978,7 @@ setTicket();
   });
 })();
 
-/* ---------- Buttons: a few pixels of pull toward the pointer, and the teal fill starts where the pointer comes in,
+/* ---------- Buttons: the teal fill starts where the pointer comes in,
    follows it across the button, and drains out where it leaves (style.css draws the fill) ---------- */
 if (FINE && !REDUCED)
   $$(".btn, .menu-btn, .plug2").forEach((b) => {
@@ -2000,16 +1989,8 @@ if (FINE && !REDUCED)
       return r;
     };
     b.addEventListener("pointerenter", at);
-    b.addEventListener("pointermove", (e) => {
-      const r = at(e),
-        x = (e.clientX - r.left) / r.width - 0.5,
-        y = (e.clientY - r.top) / r.height - 0.5;
-      b.style.translate = (x * 10).toFixed(1) + "px " + (y * 7).toFixed(1) + "px";
-    });
-    b.addEventListener("pointerleave", (e) => {
-      at(e);
-      b.style.translate = "";
-    });
+    b.addEventListener("pointermove", at);
+    b.addEventListener("pointerleave", at);
   });
 
 /* ---------- Reduced motion, followed live: switching it on mid-visit stops the scroll-driven motion and smooth scrolling ---------- */

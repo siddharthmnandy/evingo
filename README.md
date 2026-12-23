@@ -16,7 +16,6 @@ Live at https://siddharthmnandy.github.io/evingo/
 | `js/film.js` | Starts downloading the intro film as soon as its element exists (skipped for returning visitors, reduced motion, data saver and slow connections) |
 | `js/app.js` | Everything interactive: animations, the unit, the sign-up conversation |
 | `js/mail.js` | Fills in the contact address on the privacy and terms pages |
-| `js/lenis.min.js` | Smooth scrolling (MIT licence), hosted here instead of a third-party CDN. Only downloaded on fast desktops |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
 | `img/unit/` | Concept renders of the Evingo unit: one file per part for the exploded view and the "What's inside" tile, `open.*` for the intro film, `on-*` for the unit (fully lit, lights down, ring lit), `turn-2` for the menu's "The unit" preview, and `shot-phone*` for the phone test. Files ending in `-s` are the smaller versions phones load |
