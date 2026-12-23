@@ -21,4 +21,11 @@
   /* v=2: re-encoded, about 60% smaller */
   film.src = "img/unit/open" + (big ? "" : "-s") + "." + type + "?v=2";
   film.setAttribute("data-early", "1");
+  /* the close-ups that come first: a wide cut, a tall cut for phones, and a lighter wide one */
+  var dark = document.getElementById("inDark");
+  if (dark && type === "mp4") {
+    dark.muted = true;
+    dark.preload = "auto";
+    dark.src = "img/unit/dark" + (innerHeight > innerWidth ? "-tall" : big ? "" : "-s") + ".mp4?v=36e46aec";
+  }
 })();

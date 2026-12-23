@@ -585,6 +585,69 @@ html:not(.js) .intro,
   inset: 0;
   background: var(--surface);
 }
+/* the light that spreads from behind the unit and becomes the page (js/app.js grows it until it fills the window) */
+.in-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40vmax;
+  height: 40vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--paper) 0 62%, rgba(242, 244, 244, 0.86) 70%, rgba(242, 244, 244, 0.4) 84%, rgba(242, 244, 244, 0));
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+/* the close-ups fill the window, between two bars that open when the box appears */
+.in-dark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  opacity: 0;
+}
+.intro::before,
+.intro::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 7.5vh;
+  background: #000;
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 0.7s cubic-bezier(0.6, 0, 0.15, 1);
+}
+.intro::before {
+  top: 0;
+}
+.intro::after {
+  bottom: 0;
+  transform-origin: 50% 100%;
+}
+.intro.wide::before,
+.intro.wide::after {
+  transform: none;
+  transition: none;
+}
+/* she speaks from the dark side of the frame, clear of the light */
+.intro.wide .in-say {
+  left: 78%;
+  bottom: 24vh;
+}
+@media (max-aspect-ratio: 1/1) {
+  .intro::before,
+  .intro::after {
+    height: 0;
+  }
+  .intro.wide .in-say {
+    left: 50%;
+    bottom: 20vh;
+  }
+}
 .in-set {
   position: absolute;
   left: var(--x);
@@ -614,6 +677,10 @@ html:not(.js) .intro,
 .in-fly.landing {
   translate: none;
   transform-origin: 0 0;
+}
+/* the same shadow as the unit in the hero (.hu-bob), so nothing changes when one takes over from the other */
+.in-fly.landing img {
+  filter: drop-shadow(0 30px 34px rgba(13, 16, 18, 0.16));
 }
 .in-fly img {
   width: 100%;
@@ -687,6 +754,7 @@ html:not(.js) .intro,
 }
 .intro button {
   position: absolute;
+  z-index: 3;
   right: var(--pad);
   bottom: 24px;
   min-height: 44px;

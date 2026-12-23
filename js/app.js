@@ -153,10 +153,11 @@ $$("[data-eva]").forEach((el) => {
   evaIO.observe(el);
 });
 
-/* ---------- Intro: the unit opens ----------
-   A short film (img/unit/open.*, rendered from the same 3D model): the ring lights up in the dark, Eva answers, the box
-   opens and each part is named as it lifts out, then it snaps shut. The last frame is the still in #inLit, which glides
-   into its place in the hero and stays there. */
+/* ---------- Intro: out of the dark, then the unit opens ----------
+   Two short films. First the close-ups (img/unit/dark.*): light wakes behind the vents like a voice, a blade of light
+   finds the name, the ring comes round, a cold light crosses the AI chip, the fan turns over its glow. Then the box
+   itself (img/unit/open.*): it opens, each part is named as it lifts out, and it snaps shut. The last frame is the still
+   in #inLit, which glides into its place in the hero while the light behind it spreads and becomes the page. */
 let introResolve;
 const INTRO = new Promise((r) => {
   introResolve = r;
@@ -179,12 +180,12 @@ const INTRO = new Promise((r) => {
   };
   const settleRest = (d0) =>
     [$("#nav"), $(".hx-journey")].forEach((el, i) =>
-      rise(el, d0 + i * 110, i ? 24 : 0, 800),
+      rise(el, d0 + i * 320, i ? 24 : 0, 1000),
     );
   const revealHero = (d0) => {
-    $$("#h1 > span").forEach((s, i) => rise(s, d0 + 120 + i * 140, 34, 1100, true));
-    rise($(".hero .lede"), d0 + 600, 20, 900);
-    rise($(".hero .ctas"), d0 + 720, 20, 900);
+    $$("#h1 > span").forEach((s, i) => rise(s, d0 + i * 130, 34, 1200, true));
+    rise($(".hero .lede"), d0 + 430, 20, 1000);
+    rise($(".hero .ctas"), d0 + 560, 20, 1000);
   };
   /* (without the intro, the same reveal runs from style.css on the very first frame: html.no-intro) */
   const finish = () => {
@@ -197,12 +198,11 @@ const INTRO = new Promise((r) => {
     }
     document.body.classList.remove("locked");
     /* the film is unloaded, not just paused, so its buffers are freed */
-    const f = $("#inFilm");
-    if (f) {
+    $$("#inFilm, #inDark").forEach((f) => {
       f.pause();
       f.removeAttribute("src");
       f.load();
-    }
+    });
     if (intro) intro.remove();
     const u = $("#heroUnit");
     if (u) u.style.opacity = "";
@@ -216,6 +216,8 @@ const INTRO = new Promise((r) => {
   document.body.classList.add("locked");
   const fly = $("#inFly"),
     film = $("#inFilm"),
+    dark = $("#inDark"),
+    glow = $("#inGlow"),
     litImg = $("#inLit"),
     bg = $("#inBg"),
     say = $("#inSay"),
@@ -230,16 +232,19 @@ const INTRO = new Promise((r) => {
   /* seconds into the film: when each part starts to lift, when the list clears, when the closed unit takes over */
   const LIFTS = [1.18, 1.36, 1.52, 1.68, 1.84, 1.98, 2.12],
     CLEAR = 2.92,
-    HANDOVER = 3.77;
+    HANDOVER = 3.77,
+    /* after the close-ups the box is picked up here, its ring already lit; and when Eva speaks during them */
+    PICKUP = 0.94,
+    SPEAKS = [0.5, 1.72];
   let leaving = false,
     rolling = false,
     timer = 0,
-    guard = setTimeout(finish, 9000);
+    guard = setTimeout(finish, 17000);
   items.forEach((li, i) => li.style.setProperty("--i", i));
   function roll() {
     if (leaving || done || timer) return;
     const t = film.currentTime;
-    say.classList.toggle("on", t > 0.32 && t < 0.98);
+    say.classList.toggle("on", !dark.dataset.seen && t > 0.32 && t < 0.98);
     items.forEach((li, i) => li.classList.toggle("on", t >= LIFTS[i]));
     list.classList.toggle("off", t >= CLEAR);
     if (film.ended || t >= HANDOVER) {
@@ -267,8 +272,41 @@ const INTRO = new Promise((r) => {
     rolling = true;
     if (!bg.style.background) matchBlack();
     film.style.opacity = "1";
-    go(film, [{ opacity: 0 }, { opacity: 1 }], 380);
+    if (!dark.dataset.seen) go(film, [{ opacity: 0 }, { opacity: 1 }], 380);
     roll();
+  }
+  /* the close-ups, edge to edge; the box is waiting underneath on its first frame, so the cut to it is clean */
+  function overture() {
+    if (leaving || done || timer) return;
+    dark.dataset.seen = "1";
+    intro.classList.add("wide");
+    dark.style.opacity = "1";
+    film.currentTime = PICKUP;
+    const watch = () => {
+      if (leaving || done || timer) return;
+      const t = dark.currentTime;
+      say.classList.toggle("on", t > SPEAKS[0] && t < SPEAKS[1]);
+      if (dark.ended || t >= dark.duration - 0.03) {
+        /* the last close-up holds until the box is really on screen, so no stray frame shows at the cut */
+        let cut = false;
+        const swap = () => {
+          if (cut || leaving || done || timer) return;
+          cut = true;
+          intro.classList.remove("wide");
+          dark.style.opacity = "0";
+          play();
+        };
+        film.style.opacity = "1";
+        film.play().then(() => {
+          const shown = () => (film.currentTime < PICKUP - 0.05 ? film.requestVideoFrameCallback(shown) : requestAnimationFrame(swap));
+          if (film.requestVideoFrameCallback) film.requestVideoFrameCallback(shown);
+          setTimeout(swap, 260);
+        }, plain);
+        return;
+      }
+      requestAnimationFrame(watch);
+    };
+    watch();
   }
   /* no video (blocked, slow or unsupported): the closed unit simply fades up, says hello and moves on */
   function plain() {
@@ -286,7 +324,9 @@ const INTRO = new Promise((r) => {
     fly.style.opacity = "1";
     list.classList.add("off");
     say.classList.remove("on");
+    intro.classList.remove("wide");
     film.pause();
+    dark.pause();
     go(film, [{ opacity: 0 }], rolling ? 90 : 1);
     /* land exactly on the unit in the hero, then swap for it; it is laid out at its final size so it arrives sharp */
     /* the hero shows a tilted close-up of the lid: land on its untilted box, then tilt as it settles */
@@ -304,7 +344,14 @@ const INTRO = new Promise((r) => {
       fly.style.top = st.top + "px";
       fly.style.width = st.width + "px";
     }
-    go(bg, [{ opacity: 1 }, { opacity: 0 }], 850, 50);
+    /* the lights come up: a soft disc of the page's own paper grows from behind the unit until the dark is gone, and
+       only then does the page show through, paper on paper. Only sizes and opacity change, so it stays smooth. */
+    const from = [r.left + r.width / 2, r.top + r.height / 2],
+      to = seen ? [st.left + st.width / 2, st.top + st.height / 2] : from,
+      disc = (p, k) => "translate(" + p[0].toFixed(1) + "px," + p[1].toFixed(1) + "px) translate(-50%,-50%) scale(" + k + ")";
+    go(glow, [{ transform: disc(from, 0.3) }, { transform: disc(to, 9.5) }], 900, 90, "cubic-bezier(.55,0,.4,1)");
+    go(glow, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], 1250, 90, "linear");
+    go(bg, [{ opacity: 1 }, { opacity: 0 }], 40, 810);
     /* the film's black frame closes in to the hero's tile, so the unit is cropped exactly where the page will crop it */
     if (seen) {
       const top = $("#top"),
@@ -329,7 +376,7 @@ const INTRO = new Promise((r) => {
               "px)",
           },
         ],
-        1150,
+        1300,
         0,
         GLIDE,
       );
@@ -352,13 +399,13 @@ const INTRO = new Promise((r) => {
             { transform: endT && endT !== "none" ? endT : "none" },
           ]
         : [{ transform: "none" }, { transform: "translateY(-24px) scale(.94)" }],
-      1150,
+      1300,
       0,
       GLIDE,
     );
-    /* the page settles in underneath: the pieces clear of the unit while it lands, the headline once it has landed */
-    settleRest(260);
-    revealHero(seen ? 1080 : 420);
+    /* the page settles in as the light reaches it, the headline while the unit is still gliding home: no empty beat */
+    settleRest(640);
+    revealHero(seen ? 720 : 420);
     if (seen) {
       /* the hero is painted underneath for two frames before the still goes, so nothing can flash */
       hu.style.opacity = ".001";
@@ -376,6 +423,8 @@ const INTRO = new Promise((r) => {
   const skip = () => {
     if (leaving || done || timer) return;
     go(film, [{ opacity: 0 }], 220);
+    go(dark, [{ opacity: 0 }], 220);
+    say.classList.remove("on");
     go(fly, [{ opacity: 0 }, { opacity: 1 }], 220);
     list.classList.add("off");
     timer = setTimeout(leave, 200);
@@ -402,8 +451,8 @@ const INTRO = new Promise((r) => {
     skip();
   };
   addEventListener("keydown", onKey);
-  /* if the film can't play through within 1.5 s, the intro uses the still instead, so the headline is never held up */
-  const gaveUp = new Promise((r) => setTimeout(() => r(false), 1500));
+  /* if the film can't play through within 2.2 s, the intro uses the still instead, so the headline is never held up */
+  const gaveUp = new Promise((r) => setTimeout(() => r(false), 2200));
   /* the sharp film for big or dense screens, a lighter one for phones; H.264 first because nearly every device decodes it in hardware */
   const NET = NAVI.connection || {},
     slow = SAVE || /2g|3g/.test(NET.effectiveType || ""),
@@ -447,14 +496,23 @@ const INTRO = new Promise((r) => {
     film.src = "img/unit/open" + (big ? "" : "-s") + "." + type + "?v=2"; /* v=2: re-encoded, about 60% smaller */
     film.load();
   }
-  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {})]).then(([ok]) => {
+  /* the close-ups get the same time to arrive as the film does, and never hold it up for longer */
+  const overtureReady = new Promise((r) => {
+    if (!dark.src || dark.readyState >= 4) return r();
+    dark.addEventListener("canplaythrough", r, { once: true });
+    dark.addEventListener("error", r, { once: true });
+    setTimeout(r, 2200);
+  });
+  Promise.all([Promise.race([loaded, gaveUp]), litImg.decode().catch(() => {}), overtureReady]).then(([ok]) => {
     if (done || leaving || timer) return;
     if (!ok) {
       plain();
       return;
     }
     matchBlack();
-    film.play().then(play, plain);
+    /* the close-ups play if they arrived in time; if not, the intro starts with the box */
+    if (dark.readyState >= 3 && !dark.error) dark.play().then(overture, () => film.play().then(play, plain));
+    else film.play().then(play, plain);
   });
 })();
 
