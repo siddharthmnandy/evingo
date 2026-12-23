@@ -2288,8 +2288,23 @@ html.travel .meet-slot img {
 .scene.focus .ly.hl {
   opacity: 1;
 }
+.scene .ly i {
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.scene.lettered .ly i {
+  pointer-events: auto;
+  cursor: pointer;
+}
+/* a letter is small: its reach is bigger than it looks */
+.scene .ly i::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
 .scene.focus .ly.hl i,
-.parts li:hover i {
+.parts li.hl i {
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -2304,6 +2319,13 @@ html.travel .meet-slot img {
 .parts li {
   position: relative;
   padding-left: 46px;
+  transition: opacity 0.3s;
+}
+.parts.focus li:not(.hl) {
+  opacity: 0.32;
+}
+.parts.focus li.hl b {
+  color: var(--text);
 }
 .parts li:not(.on) b {
   color: var(--text-muted);

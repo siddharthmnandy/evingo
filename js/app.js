@@ -706,6 +706,7 @@ const UNIT = (function () {
     set(sep) {
       lastSep = sep;
       scene.style.setProperty("--tag", clamp((sep - 0.55) / 0.3, 0, 1).toFixed(2));
+      scene.classList.toggle("lettered", sep > 0.7); /* the letters are up: they can be pointed at */
       ly.forEach((el, i) => {
         const p = PARTS[i],
           u = clamp((sep - (LAG[p.part] || 0)) / 0.55, 0, 1),
@@ -719,10 +720,28 @@ const UNIT = (function () {
       });
     },
   };
+  /* one part at a time, from either side: its letter on the box, or its note in the list. Everything else steps back. */
+  const list = $("#parts"), notes = $$("#parts li");
+  let letting = 0;
   function focus(part) {
+    clearTimeout(letting);
     scene.classList.toggle("focus", !!part);
+    list.classList.toggle("focus", !!part);
     ly.forEach((el, i) => el.classList.toggle("hl", PARTS[i].part === part));
+    notes.forEach((li) => li.classList.toggle("hl", li.dataset.l === part));
   }
+  function answers(el, part) {
+    el.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") focus(part); });
+    /* a moment's grace, so moving from one letter to the next doesn't flash everything back in between */
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") { clearTimeout(letting); letting = setTimeout(focus, 90, ""); } });
+    /* on a touch screen: tap to pick a part, tap it again (or anywhere else) to let go */
+    el.addEventListener("pointerup", (e) => {
+      if (e.pointerType !== "touch") return;
+      e.stopPropagation();
+      focus(el.classList.contains("hl") || el.parentElement.classList.contains("hl") ? "" : part);
+    });
+  }
+  addEventListener("pointerup", (e) => { if (e.pointerType === "touch" && scene.classList.contains("focus")) focus(""); });
   function build() {
     scene.innerHTML = PARTS.map(
       (p) =>
@@ -744,6 +763,7 @@ const UNIT = (function () {
       if (t && tag) {
         tag.style.left = t[1] + "%";
         tag.style.top = t[2] + "%";
+        answers(tag, PARTS[i].part);
       }
     });
     /* every part appears together, never a half-loaded unit */
@@ -759,10 +779,7 @@ const UNIT = (function () {
       Promise.all($$("img", scene).map((im) => im.decode().catch(() => {}))),
       new Promise((r) => setTimeout(r, 6000)),
     ]).then(shown);
-    $$("#parts li").forEach((li) => {
-      li.addEventListener("pointerenter", () => focus(li.dataset.l));
-      li.addEventListener("pointerleave", () => focus(""));
-    });
+    notes.forEach((li) => answers(li, li.dataset.l));
     api.set(lastSep);
   }
   lazy(scene, build, "1000px 0px");
@@ -836,26 +853,14 @@ const TEAMART = (function () {
   const host = $("#teamArt");
   if (!host) return null;
   const COLS = 28, ROWS = 7, S = 40, A = 0.8, DX = 0.55, DY = 0.32, BOARD = 8;
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  /* each face as concrete, touched by the teal light, and washed to paper; GROUND is the tile the pillars rise from */
-  const GROUND = rgb("#0D1012");
-  const FACE = {
-    top: ["#3A4247", "#19B9CE", "#F2F4F4"].map(rgb),
-    front: ["#22282C", "#1B2D31", "#DCE1E2"].map(rgb),
-    frontLine: ["#2C3338", "#233A3F", "#CDD3D5"].map(rgb),
-    side: ["#15191C", "#111E21", "#B8C0C3"].map(rgb),
-    sideLine: ["#1D2226", "#17282B", "#AEB6B9"].map(rgb),
+  /* a pillar as concrete, touched by the teal light, and washed to paper: top, front, its board marks, side, its marks */
+  const LOOK = {
+    stone: ["#3A4247", "#22282C", "#2C3338", "#15191C", "#1D2226"],
+    first: ["#19B9CE", "#22282C", "#2C3338", "#15191C", "#1D2226"], /* the one that answers: lit from the start */
+    teal: ["#19B9CE", "#1B2D31", "#233A3F", "#111E21", "#17282B"],
+    paper: ["#F2F4F4", "#DCE1E2", "#CDD3D5", "#B8C0C3", "#AEB6B9"],
   };
   const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  const mix = (f, up, teal, white) => {
-    let s = "rgb(";
-    for (let i = 0; i < 3; i++) {
-      let v = f[0][i] + (f[1][i] - f[0][i]) * teal;
-      v += (f[2][i] - v) * white;
-      s += Math.round(GROUND[i] + (v - GROUND[i]) * up) + (i < 2 ? "," : ")");
-    }
-    return s;
-  };
   /* a small fixed hash, so the field looks the same on every visit */
   const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
   /* a phrase: bursts of speech with short pauses, loudest in the middle, going on quietly past both ends */
@@ -872,72 +877,101 @@ const TEAMART = (function () {
       if (j === 0 && c.H > lit.H) lit = c;
       tall = Math.max(tall, c.H + j * S * DY);
     }
-  let ctx, canvas, cols = [], ready = false, W = 0, H = 0, u = 1, ox = 0;
-  let inE = 0, outE = 0, inT = 0, outT = 0, running = false, last = 0;
+  let ctx, canvas, cols = [], looks = null, ready = false, W = 0, H = 0, q = 1, aw = 0, bw = 0, bh = 0;
+  let inE = 0, outE = 0, inV = 0, outV = 0, inT = 0, outT = 0, running = false, last = 0;
+  /* one full-height pillar in one look, drawn once: from then on a pillar is this picture, lifted out of the ground */
+  function pillar([top, front, frontLine, side, sideLine], tallest) {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = aw + bw;
+    c.height = Math.ceil(tallest) + bh;
+    g.fillStyle = side;
+    g.beginPath();
+    g.moveTo(aw, bh); g.lineTo(aw + bw, 0); g.lineTo(aw + bw, c.height); g.lineTo(aw, c.height);
+    g.fill();
+    g.fillStyle = front;
+    g.fillRect(0, bh, aw, c.height);
+    /* the marks shuttering boards leave in poured concrete: level on the front, receding on the side */
+    const step = Math.max(4, Math.round(BOARD * q)), line = Math.max(1, Math.round(0.8 * q));
+    g.fillStyle = frontLine;
+    g.strokeStyle = sideLine;
+    g.lineWidth = line;
+    g.beginPath();
+    for (let y = bh + step; y < c.height + bh; y += step) {
+      g.fillRect(0, y, aw, line);
+      g.moveTo(aw, y + line / 2); g.lineTo(aw + bw, y + line / 2 - bh);
+    }
+    g.stroke();
+    g.fillStyle = top;
+    g.beginPath();
+    g.moveTo(0, bh); g.lineTo(aw, bh); g.lineTo(aw + bw, 0); g.lineTo(bw, 0);
+    g.fill();
+    return c;
+  }
   /* the scale comes from the height alone; the field then gets as many columns as the width needs, both ways */
   function layout() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
     W = w; H = h;
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    u = h / (tall + S * 1.6);
-    ox = w / 2 - ((COLS * S + ROWS * S * DX) / 2) * u;
+    const cw = canvas.width;
+    q = canvas.height / (tall + S * 1.6);
+    aw = Math.round(A * S * q); bw = Math.round(A * S * DX * q); bh = Math.round(A * S * DY * q);
+    const ox = cw / 2 - ((COLS * S + ROWS * S * DX) / 2) * q;
     cols = [];
     for (let j = ROWS - 1; j >= 0; j--) {
-      const first = Math.floor((-ox / u - (j + 1) * S * DX) / S) - 1, end = Math.ceil(((w - ox) / u - j * S * DX) / S) + 1;
-      for (let i = first; i <= end; i++) cols.push(make(i, j));
+      const first = Math.floor((-ox / q - (j + 1) * S * DX) / S) - 1, end = Math.ceil(((cw - ox) / q - j * S * DX) / S) + 1;
+      for (let i = first; i <= end; i++) {
+        const c = make(i, j);
+        c.x = Math.round(ox + (i * S + j * S * DX) * q);
+        c.y = canvas.height - Math.round(j * S * DY * q);
+        c.h = c.H * q;
+        if (c.x < cw && c.x + aw + bw > 0) cols.push(c);
+      }
     }
     /* distance from the answering pillar, 0 to 1: the order things happen in */
     let far = 1;
     cols.forEach((c) => { c.d = Math.hypot(c.i - lit.i, c.j * 1.6); far = Math.max(far, c.d); });
     cols.forEach((c) => { c.d /= far; c.lit = c.j === 0 && c.i === lit.i; });
+    const tallest = Math.max(...cols.map((c) => c.h));
+    looks = {};
+    for (const k in LOOK) looks[k] = pillar(LOOK[k], tallest);
   }
   function draw() {
-    ctx.clearRect(0, 0, W, H);
+    if (!looks) return;
     const rise = inE / 0.8, spread = (inE - 0.55) / 0.43, sink = smooth((outE - 0.12) / 0.88);
-    const down = sink * H * 0.3;
+    const down = sink * canvas.height * 0.3, w = aw + bw;
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const c of cols) {
       const t = clamp(rise * 1.7 - c.d * 0.7, 0, 1);
       if (t <= 0) continue;
-      const h = c.H * (0.45 * smooth(t) + 0.55 * (1 - Math.pow(1 - t, 3))) * (1 - 0.97 * sink) * u;
-      const up = smooth(t * 5), teal = smooth((spread * 1.35 - c.d) / 0.35),
-        white = smooth((outE * 1.45 - c.d * 0.85 - (c.j / ROWS) * 0.15) / 0.45);
-      const x = ox + (c.i * S + c.j * S * DX) * u, y = H + down - c.j * S * DY * u, a = A * S * u, bx = A * S * DX * u, by = A * S * DY * u;
-      if (y - h - by > H) continue;
-      const face = (f) => mix(FACE[f], up, teal, white);
-      /* the right-hand side, going back */
-      ctx.fillStyle = face("side");
-      ctx.beginPath();
-      ctx.moveTo(x + a, y); ctx.lineTo(x + a + bx, y - by); ctx.lineTo(x + a + bx, y - by - h); ctx.lineTo(x + a, y - h);
-      ctx.fill();
-      ctx.fillStyle = face("front");
-      ctx.fillRect(x, y - h, a, h);
-      /* the marks shuttering boards leave in poured concrete: level on the front, receding on the side */
-      const step = BOARD * u, line = Math.max(0.8 * u, 0.75);
-      ctx.fillStyle = face("frontLine");
-      ctx.beginPath();
-      for (let z = step; z < h - line; z += step) ctx.rect(x, y - z, a, line);
-      ctx.fill();
-      ctx.strokeStyle = face("sideLine");
-      ctx.lineWidth = line;
-      ctx.beginPath();
-      for (let z = step; z < h - line; z += step) { ctx.moveTo(x + a, y - z); ctx.lineTo(x + a + bx, y - z - by); }
-      ctx.stroke();
-      ctx.fillStyle = mix(FACE.top, up, c.lit ? 1 : teal, white);
-      ctx.beginPath();
-      ctx.moveTo(x, y - h); ctx.lineTo(x + a, y - h); ctx.lineTo(x + a + bx, y - h - by); ctx.lineTo(x + bx, y - h - by);
-      ctx.fill();
+      const h = c.h * (0.45 * smooth(t) + 0.55 * (1 - Math.pow(1 - t, 3))) * (1 - 0.97 * sink), y = c.y + down - h - bh;
+      if (y > canvas.height || h < 0.5) continue;
+      const teal = smooth((spread * 1.35 - c.d) / 0.35), white = smooth((outE * 1.45 - c.d * 0.85 - (c.j / ROWS) * 0.15) / 0.45);
+      const put = (look, alpha) => { ctx.globalAlpha = alpha; ctx.drawImage(look, 0, 0, w, h + bh, c.x, y, w, h + bh); };
+      if (white < 1) {
+        if (teal < 1) put(c.lit ? looks.first : looks.stone, Math.min(1, t * 6));
+        if (teal > 0) put(looks.teal, teal);
+      }
+      if (white > 0) put(looks.paper, white);
     }
   }
+  /* a spring with no bounce: it picks up speed and slows down gently, so the notches of a mouse wheel never show */
+  const STIFF = 8.5;
   function tick(now) {
-    const dt = last ? Math.min(now - last, 100) : 16.7, k = 1 - Math.pow(0.87, dt / 16.7);
+    let left = Math.min(last ? now - last : 16.7, 100) / 1000;
     last = now;
-    inE += (inT - inE) * k;
-    outE += (outT - outE) * k;
-    if (Math.abs(inT - inE) < 0.0006 && Math.abs(outT - outE) < 0.0006) { inE = inT; outE = outT; running = false; }
+    while (left > 0) {
+      const dt = Math.min(left, 0.008);
+      left -= dt;
+      inV += (STIFF * STIFF * (inT - inE) - 2 * STIFF * inV) * dt;
+      outV += (STIFF * STIFF * (outT - outE) - 2 * STIFF * outV) * dt;
+      inE += inV * dt;
+      outE += outV * dt;
+    }
+    if (Math.abs(inT - inE) + Math.abs(outT - outE) < 0.0006 && Math.abs(inV) + Math.abs(outV) < 0.004) { inE = inT; outE = outT; inV = outV = 0; running = false; }
     draw();
     if (running) requestAnimationFrame(tick);
   }
@@ -949,7 +983,7 @@ const TEAMART = (function () {
     inT = clamp((vh - r.top) / r.height, 0, 1);
     outT = clamp((vh - r.bottom) / (vh * 0.68), 0, 1);
     /* out of sight: be where the scroll is, with nothing to catch up on */
-    if (r.bottom < 0 || r.top > vh) { inE = inT; outE = outT; }
+    if (r.bottom < 0 || r.top > vh) { inE = inT; outE = outT; inV = outV = 0; }
     if (!running && (inE !== inT || outE !== outT)) { running = true; last = 0; requestAnimationFrame(tick); }
   }
   function build() {
@@ -965,7 +999,7 @@ const TEAMART = (function () {
     new ResizeObserver(() => { if (host.clientWidth !== W || host.clientHeight !== H) { layout(); draw(); } }).observe(host);
   }
   /* reduced motion switched on mid-visit: the finished skyline */
-  function still() { if (ready) { inE = inT = 1; outE = outT = 0; draw(); } }
+  function still() { if (ready) { inE = inT = 1; outE = outT = inV = outV = 0; draw(); } }
   lazy(host, build, "900px 0px");
   return { render, still, get ready() { return ready; } };
 })();
@@ -985,26 +1019,32 @@ const SHAKE = (function () {
   const LEFT = [0, 72, 72, 76, 72, 56, 28, 20, 16, 8, 8, 4, 4, 4, 0];
   const RIGHT = [0, 64, 72, 56, 56, 36, 20, 18, 0, 0, 0, 0, 0, 0, 0];
   const SWING_IN = 0.62, SWING_OUT = 0.72; /* seconds */
-  const STRIP = 12;
-  let ready = false, running = false, last = 0, paper = "#F2F4F4", sheet, fw = W, fh = H, page;
+  const STRIP = 20;
+  let ready = false, running = false, last = 0, paper = "#F2F4F4", sheet, fw = W, fh = H;
   let s = 0, amp = 0, beat = 0; /* where the swing is (0 empty, LAST locked), how strong the shake is, and its clock */
   const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function build() {
     if (REDUCED || !ctx) return;
     const bg = getComputedStyle(host.closest(".paper") || document.body).backgroundColor;
     if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") paper = bg;
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    page = c.getContext("2d");
-    sheet = new Image();
-    sheet.decoding = "async";
-    sheet.src = host.clientWidth * (devicePixelRatio || 1) > 760 ? host.dataset.swing : host.dataset.swingS;
-    sheet
-      .decode()
-      .then(() => {
-        fw = sheet.naturalWidth / 4;
-        fh = sheet.naturalHeight / 4;
+    const src = host.clientWidth * (devicePixelRatio || 1) > 760 ? host.dataset.swing : host.dataset.swingS;
+    /* the sheet is large: it is decoded away from the page's own thread, and laid onto the paper colour once, so
+       nothing is left to do when the hands come in but move them */
+    fetch(src)
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("drawings " + res.status))))
+      .then((blob) => createImageBitmap(blob))
+      .then((bmp) => {
+        sheet = document.createElement("canvas");
+        sheet.width = bmp.width;
+        sheet.height = bmp.height;
+        const g = sheet.getContext("2d");
+        g.fillStyle = paper;
+        g.fillRect(0, 0, bmp.width, bmp.height);
+        g.globalCompositeOperation = "multiply";
+        g.drawImage(bmp, 0, 0);
+        fw = bmp.width / 4;
+        fh = bmp.height / 4;
+        bmp.close();
         ready = true;
         if (inside(false)) s = LAST; /* already on screen, showing the still of the clasp: carry on from there */
         paint();
@@ -1017,10 +1057,9 @@ const SHAKE = (function () {
      differ a little, so resting on one never makes the hands dither. */
   function inside(now) {
     const r = host.getBoundingClientRect(), c = (r.top + r.height / 2) / innerHeight;
-    return now ? c > 0.36 && c < 0.96 : c > 0.41 && c < 0.9;
+    return now ? c > 0.22 && c < 1.02 : c > 0.28 && c < 0.97;
   }
   function paint() {
-    ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
     if (s <= 0) return;
@@ -1029,17 +1068,13 @@ const SHAKE = (function () {
     /* the shake: a firm, even pump that breathes a little, with the faintest sway */
     const pump = -amp * (36 + 9 * Math.sin(beat * 1.1)) * Math.sin(beat * 9.2), sway = amp * 3.5 * Math.sin(beat * 4.6);
     const sx = (n % 4) * fw, sy = Math.floor(n / 4) * fh, k = fw / W;
-    page.fillStyle = "#fff";
-    page.fillRect(0, 0, W, H);
     /* the drawing goes down in narrow strips, each moved by its own amount */
     const dx = (x) => { const m = smooth((x - 336) / 288); return l * (1 - m) - r * m + sway * hinge(x); };
     const dy = (x) => { const m = smooth((x - 336) / 288); return -l * (1 - m) - r * m + pump * hinge(x); };
     for (let x = 0; x < W; x += STRIP) {
       const a = x + dx(x), b = x + STRIP + dx(x + STRIP);
-      page.drawImage(sheet, sx + x * k, sy, STRIP * k, fh, a, dy(x + STRIP / 2), b - a + 0.6, H);
+      ctx.drawImage(sheet, sx + x * k, sy, STRIP * k, fh, a, dy(x + STRIP / 2), b - a + 0.6, H);
     }
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(page.canvas, 0, 0);
   }
   /* full movement at the hands, much less out at the sleeves */
   const hinge = (x) => 1 - 0.78 * smooth((Math.abs(x - W / 2) - 130) / 350);
@@ -1082,7 +1117,7 @@ const SHAKE = (function () {
     last = 0;
     requestAnimationFrame(tick);
   }
-  lazy(host, build, "900px 0px");
+  lazy(host, build, "2400px 0px"); /* early: well before anyone can scroll here */
   return { render: wake, get ready() { return ready; } };
 })();
 
