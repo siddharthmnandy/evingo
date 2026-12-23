@@ -1979,7 +1979,58 @@ html.travel .meet-slot img {
     min-height: 380px;
   }
 }
+/* on phones the call transcript is set as text, since the screenshot's type would be too small to read */
+.tx {
+  display: none;
+}
 @media (max-width: 640px) {
+  .mpane[data-i="0"] .screen img {
+    display: none;
+  }
+  .tx {
+    display: block;
+    width: 100%;
+    padding: 14px 16px 16px;
+    border-radius: var(--card);
+    background: #f7f6f2;
+    color: #2b2f33;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .tx-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    color: #5e6569;
+  }
+  .tx-tag {
+    padding: 1px 7px;
+    border: 1px solid #2f7a5a;
+    border-radius: 4px;
+    color: #2f7a5a;
+    font-weight: 600;
+  }
+  .tx ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 7px;
+  }
+  .tx li {
+    display: grid;
+    grid-template-columns: 3.6em minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tx b {
+    font-weight: 650;
+    color: #0d1012;
+  }
+  .tx .c b {
+    color: #5e6569;
+  }
   .mon-trace path {
     stroke-width: 1.6;
   }
