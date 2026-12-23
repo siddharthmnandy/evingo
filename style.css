@@ -3452,7 +3452,7 @@ html.travel .meet-slot img {
   }
 }
 
-/* ---------- Investors: the handshake, an ink sketch that js/app.js scrubs with the scroll. Each frame is drawn on a
+/* ---------- Investors: the handshake, an ink sketch that js/app.js brings in, shakes and lets go. Each frame is drawn on a
    canvas filled with the section's own paper colour, so the ground matches it exactly; a long soft fade lets the
    sleeves grow out of the paper with no edge anywhere. Without script, or with reduced motion: the still. ---------- */
 .shake {
@@ -3479,15 +3479,6 @@ html.travel .meet-slot img {
 }
 .shake.live .shake-still {
   visibility: hidden;
-}
-/* the films only feed the canvas */
-.shake-film,
-.shake-loop {
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  opacity: 0;
-  pointer-events: none;
 }
 #investors.sec {
   overflow-x: clip;
@@ -3525,43 +3516,13 @@ html.travel .meet-slot img {
   width: 100%;
   height: min(66vh, 44vw);
   height: min(66svh, 44vw);
-  -webkit-mask: linear-gradient(transparent, #000 22%, #000 90%, transparent);
-  mask: linear-gradient(transparent, #000 22%, #000 90%, transparent);
+  -webkit-mask: linear-gradient(transparent, #000 16%);
+  mask: linear-gradient(transparent, #000 16%);
 }
-.team-art svg {
+.team-art canvas {
   display: block;
   width: 100%;
   height: 100%;
-}
-/* the monoliths: concrete by default; when the colour reaches them, light catches their tops in teal and the faces take a faint tint; paper as the section hands over */
-.team-art .ms {
-  fill: url(#boardS);
-}
-.team-art .mf {
-  fill: url(#boardF);
-}
-.team-art .mt {
-  fill: #3a4247;
-  transition: fill 0.25s;
-}
-.team-art .mt.lit,
-.team-art .t .mt {
-  fill: var(--accent);
-}
-.team-art .t .mf {
-  fill: url(#boardFT);
-}
-.team-art .t .ms {
-  fill: url(#boardST);
-}
-.team-art .w .mt {
-  fill: var(--paper);
-}
-.team-art .w .mf {
-  fill: url(#boardFW);
-}
-.team-art .w .ms {
-  fill: url(#boardSW);
 }
 .team-copy {
   display: grid;

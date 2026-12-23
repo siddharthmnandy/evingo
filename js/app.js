@@ -829,219 +829,250 @@ const FEAT = (function () {
 /* ---------- The founders: a field of board-formed concrete monoliths, seen front-on with depth stepping back. Their
    heights trace the envelope of a spoken phrase, so the skyline is a voice. As the section scrolls into view the
    pillars rise out of the ground, rippling out from the one that answers (the tallest in the front row); then teal
-   races out from that pillar across the field; and as the section leaves, the pillars grow and wash to paper, so the
-   dark tile hands over to the light sign-up tile below. Drawn once as SVG (no image file). Reduced motion: the
-   finished skyline, still. ---------- */
+   light races out from that pillar across the field; and as the section leaves, they wash to paper and sink, so the
+   dark tile hands over to the light sign-up tile below. Drawn on a canvas wide enough for any window, with every
+   height and colour blended and eased toward the scroll. Reduced motion: the finished skyline, still. ---------- */
 const TEAMART = (function () {
   const host = $("#teamArt");
   if (!host) return null;
-  const NS = "http://www.w3.org/2000/svg";
-  const el = (name, attrs, parent) => {
-    const n = document.createElementNS(NS, name);
-    for (const k in attrs) n.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(n);
-    return n;
+  const COLS = 28, ROWS = 7, S = 40, A = 0.8, DX = 0.55, DY = 0.32, BOARD = 8;
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  /* each face as concrete, touched by the teal light, and washed to paper; GROUND is the tile the pillars rise from */
+  const GROUND = rgb("#0D1012");
+  const FACE = {
+    top: ["#3A4247", "#19B9CE", "#F2F4F4"].map(rgb),
+    front: ["#22282C", "#1B2D31", "#DCE1E2"].map(rgb),
+    frontLine: ["#2C3338", "#233A3F", "#CDD3D5"].map(rgb),
+    side: ["#15191C", "#111E21", "#B8C0C3"].map(rgb),
+    sideLine: ["#1D2226", "#17282B", "#AEB6B9"].map(rgb),
   };
-  const COLS = 28, ROWS = 7, S = 40, A = 0.8, DX = 0.55, DY = 0.32;
-  const P = (x, y, z) => (x * S + y * S * DX).toFixed(1) + "," + (-y * S * DY - z).toFixed(1);
-  const cols = [];
-  let ready = false, lastKey = -1;
-  function build() {
-    /* a small fixed hash, so the field looks the same on every visit */
-    const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-    /* a phrase: bursts of speech with short pauses, loudest in the middle */
-    const env = (i, j) => {
-      const t = i / (COLS - 1);
-      const words = Math.pow(Math.abs(Math.sin(t * Math.PI * 3.6 + 0.35 + j * 0.22)), 0.85);
-      return (0.22 + 0.78 * Math.sin(t * Math.PI)) * words;
-    };
-    for (let j = 0; j < ROWS; j++)
-      for (let i = 0; i < COLS; i++) {
-        const fade = 1 - j / (ROWS + 0.5);
-        cols.push({ i, j, H: S * (0.3 + 9.5 * env(i, j) * fade * (0.78 + 0.22 * hash(i, j))), h: -1, st: "" });
-      }
-    const lit = cols.filter((c) => c.j === 0).reduce((m, c) => (c.H > m.H ? c : m));
-    /* distance from the answering pillar, 0 to 1: the order things happen in */
-    const far = Math.max(...cols.map((c) => Math.hypot(c.i - lit.i, (c.j - lit.j) * 1.6)));
-    cols.forEach((c) => { c.d = Math.hypot(c.i - lit.i, (c.j - lit.j) * 1.6) / far; c.lit = c === lit; });
-    const maxH = Math.max(...cols.map((c) => c.H * 1.12 + c.j * S * DY));
-    const W = COLS * S + ROWS * S * DX;
-    const svg = el("svg", { viewBox: [-S, -maxH - S, W + 2 * S, maxH + 1.5 * S].join(" "), preserveAspectRatio: "xMidYMax slice", focusable: "false" });
-    const defs = el("defs", {}, svg);
-    /* the marks shuttering boards leave in poured concrete: level on the front faces, receding on the sides */
-    [["boardF", "", "#22282C", "#2C3338"], ["boardS", "skewY(-30)", "#15191C", "#1D2226"], ["boardFT", "", "#1B2D31", "#233A3F"],
-     ["boardST", "skewY(-30)", "#111E21", "#17282B"], ["boardFW", "", "#DCE1E2", "#CDD3D5"], ["boardSW", "skewY(-30)", "#B8C0C3", "#AEB6B9"]].forEach(([id, tf, base, line]) => {
-      const p = el("pattern", { id, width: 40, height: 8, patternUnits: "userSpaceOnUse" }, defs);
-      if (tf) p.setAttribute("patternTransform", tf);
-      el("rect", { width: 40, height: 8, fill: base }, p);
-      el("rect", { y: 7.2, width: 40, height: 0.8, fill: line }, p);
-    });
-    const g = el("g", {}, svg);
-    cols
-      .slice()
-      .sort((p, q) => q.j - p.j || p.i - q.i)
-      .forEach((c) => {
-        c.g = el("g", { class: "mono" }, g);
-        c.side = el("polygon", { class: "ms" }, c.g);
-        c.top = el("polygon", { class: "mt" + (c.lit ? " lit" : "") }, c.g);
-        c.front = el("polygon", { class: "mf" }, c.g);
-      });
-    host.appendChild(svg);
-    ready = true;
-    render(REDUCED ? null : teamSecBox(), innerHeight);
-  }
-  const teamSecBox = () => host.getBoundingClientRect();
-  const backOut = (t) => { const k = 1.70158; return 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2); };
-  function shape(c, h) {
-    if (Math.abs(h - c.h) < 0.5) return;
-    c.h = h;
-    const { i: x, j: y } = c, a = A;
-    c.side.setAttribute("points", [P(x + a, y, 0), P(x + a, y + a, 0), P(x + a, y + a, h), P(x + a, y, h)].join(" "));
-    c.top.setAttribute("points", [P(x, y, h), P(x + a, y, h), P(x + a, y + a, h), P(x, y + a, h)].join(" "));
-    c.front.setAttribute("points", [P(x, y, 0), P(x + a, y, 0), P(x + a, y, h), P(x, y, h)].join(" "));
-  }
-  /* r: the skyline's box (read by onScroll before anything writes), or null for the finished, still state.
-     Two stretches of scroll: coming in (its top enters the window, until its bottom reaches the window's bottom) the
-     pillars rise and the teal spreads, peaking exactly as the section's end arrives; going on, they wash to paper and
-     sink, the whole field sliding down with the reader. */
-  let lastShift = "";
-  function render(r, vh) {
-    if (!ready) return;
-    let inP = 1, outP = 0; /* the finished skyline: risen, teal spread */
-    if (r && !REDUCED) {
-      if (r.bottom < -vh * 0.2 || r.top > vh * 1.2) return;
-      inP = clamp((vh - r.top) / r.height, 0, 1);
-      outP = clamp((vh - r.bottom) / (vh * 0.75), 0, 1);
+  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const mix = (f, up, teal, white) => {
+    let s = "rgb(";
+    for (let i = 0; i < 3; i++) {
+      let v = f[0][i] + (f[1][i] - f[0][i]) * teal;
+      v += (f[2][i] - v) * white;
+      s += Math.round(GROUND[i] + (v - GROUND[i]) * up) + (i < 2 ? "," : ")");
     }
-    const key = ((inP * 300) | 0) + ":" + ((outP * 300) | 0);
-    if (key === lastKey) return;
-    lastKey = key;
-    const rise = clamp(inP / 0.8, 0, 1), spread = clamp((inP - 0.55) / 0.4, 0, 1), sink = outP * outP * (3 - 2 * outP);
-    cols.forEach((c) => {
-      const t = clamp(rise * 1.7 - c.d * 0.7, 0, 1);
-      shape(c, c.H * (t <= 0 ? 0.02 : backOut(t)) * (1 - 0.88 * sink));
-      const st = outP * 1.3 - 0.04 > c.d + (c.j / ROWS) * 0.15 ? "w" : spread * 1.15 > c.d ? "t" : "";
-      if (st !== c.st) { c.st = st; c.g.setAttribute("class", "mono" + (st ? " " + st : "")); }
-    });
-    /* moving down with the reader while it sinks */
-    const shift = r && !REDUCED ? (Math.max(0, vh - r.bottom) * 0.85 * sink).toFixed(1) : "0";
-    if (shift !== lastShift) { lastShift = shift; host.style.transform = shift === "0" ? "" : "translateY(" + shift + "px)"; }
+    return s;
+  };
+  /* a small fixed hash, so the field looks the same on every visit */
+  const hash = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  /* a phrase: bursts of speech with short pauses, loudest in the middle, going on quietly past both ends */
+  const env = (i, j) => {
+    const t = i / (COLS - 1);
+    const words = Math.pow(Math.abs(Math.sin(t * Math.PI * 3.6 + 0.35 + j * 0.22)), 0.85);
+    return (0.22 + 0.78 * Math.max(0, t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0)) * words;
+  };
+  const make = (i, j) => ({ i, j, H: S * (0.3 + 9.5 * env(i, j) * (1 - j / (ROWS + 0.5)) * (0.78 + 0.22 * hash(i, j))) });
+  let lit = make(0, 0), tall = 0;
+  for (let j = 0; j < ROWS; j++)
+    for (let i = 0; i < COLS; i++) {
+      const c = make(i, j);
+      if (j === 0 && c.H > lit.H) lit = c;
+      tall = Math.max(tall, c.H + j * S * DY);
+    }
+  let ctx, canvas, cols = [], ready = false, W = 0, H = 0, u = 1, ox = 0;
+  let inE = 0, outE = 0, inT = 0, outT = 0, running = false, last = 0;
+  /* the scale comes from the height alone; the field then gets as many columns as the width needs, both ways */
+  function layout() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = w; H = h;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    u = h / (tall + S * 1.6);
+    ox = w / 2 - ((COLS * S + ROWS * S * DX) / 2) * u;
+    cols = [];
+    for (let j = ROWS - 1; j >= 0; j--) {
+      const first = Math.floor((-ox / u - (j + 1) * S * DX) / S) - 1, end = Math.ceil(((w - ox) / u - j * S * DX) / S) + 1;
+      for (let i = first; i <= end; i++) cols.push(make(i, j));
+    }
+    /* distance from the answering pillar, 0 to 1: the order things happen in */
+    let far = 1;
+    cols.forEach((c) => { c.d = Math.hypot(c.i - lit.i, c.j * 1.6); far = Math.max(far, c.d); });
+    cols.forEach((c) => { c.d /= far; c.lit = c.j === 0 && c.i === lit.i; });
   }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const rise = inE / 0.8, spread = (inE - 0.55) / 0.43, sink = smooth((outE - 0.12) / 0.88);
+    const down = sink * H * 0.3;
+    for (const c of cols) {
+      const t = clamp(rise * 1.7 - c.d * 0.7, 0, 1);
+      if (t <= 0) continue;
+      const h = c.H * (0.45 * smooth(t) + 0.55 * (1 - Math.pow(1 - t, 3))) * (1 - 0.97 * sink) * u;
+      const up = smooth(t * 5), teal = smooth((spread * 1.35 - c.d) / 0.35),
+        white = smooth((outE * 1.45 - c.d * 0.85 - (c.j / ROWS) * 0.15) / 0.45);
+      const x = ox + (c.i * S + c.j * S * DX) * u, y = H + down - c.j * S * DY * u, a = A * S * u, bx = A * S * DX * u, by = A * S * DY * u;
+      if (y - h - by > H) continue;
+      const face = (f) => mix(FACE[f], up, teal, white);
+      /* the right-hand side, going back */
+      ctx.fillStyle = face("side");
+      ctx.beginPath();
+      ctx.moveTo(x + a, y); ctx.lineTo(x + a + bx, y - by); ctx.lineTo(x + a + bx, y - by - h); ctx.lineTo(x + a, y - h);
+      ctx.fill();
+      ctx.fillStyle = face("front");
+      ctx.fillRect(x, y - h, a, h);
+      /* the marks shuttering boards leave in poured concrete: level on the front, receding on the side */
+      const step = BOARD * u, line = Math.max(0.8 * u, 0.75);
+      ctx.fillStyle = face("frontLine");
+      ctx.beginPath();
+      for (let z = step; z < h - line; z += step) ctx.rect(x, y - z, a, line);
+      ctx.fill();
+      ctx.strokeStyle = face("sideLine");
+      ctx.lineWidth = line;
+      ctx.beginPath();
+      for (let z = step; z < h - line; z += step) { ctx.moveTo(x + a, y - z); ctx.lineTo(x + a + bx, y - z - by); }
+      ctx.stroke();
+      ctx.fillStyle = mix(FACE.top, up, c.lit ? 1 : teal, white);
+      ctx.beginPath();
+      ctx.moveTo(x, y - h); ctx.lineTo(x + a, y - h); ctx.lineTo(x + a + bx, y - h - by); ctx.lineTo(x + bx, y - h - by);
+      ctx.fill();
+    }
+  }
+  function tick(now) {
+    const dt = last ? Math.min(now - last, 100) : 16.7, k = 1 - Math.pow(0.87, dt / 16.7);
+    last = now;
+    inE += (inT - inE) * k;
+    outE += (outT - outE) * k;
+    if (Math.abs(inT - inE) < 0.0006 && Math.abs(outT - outE) < 0.0006) { inE = inT; outE = outT; running = false; }
+    draw();
+    if (running) requestAnimationFrame(tick);
+  }
+  /* r: the field's box (read by onScroll before anything writes). Two stretches of scroll: coming in (its top enters the
+     window, until its bottom reaches the window's bottom) the pillars rise and the light spreads, peaking exactly as the
+     section's end arrives; going on, they wash to paper and sink away with the reader. */
+  function render(r, vh) {
+    if (!ready || REDUCED || !r) return;
+    inT = clamp((vh - r.top) / r.height, 0, 1);
+    outT = clamp((vh - r.bottom) / (vh * 0.68), 0, 1);
+    /* out of sight: be where the scroll is, with nothing to catch up on */
+    if (r.bottom < 0 || r.top > vh) { inE = inT; outE = outT; }
+    if (!running && (inE !== inT || outE !== outT)) { running = true; last = 0; requestAnimationFrame(tick); }
+  }
+  function build() {
+    canvas = document.createElement("canvas");
+    ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    host.appendChild(canvas);
+    layout();
+    ready = true;
+    if (REDUCED) inE = inT = 1;
+    else { render(host.getBoundingClientRect(), innerHeight); inE = inT; outE = outT; }
+    draw();
+    new ResizeObserver(() => { if (host.clientWidth !== W || host.clientHeight !== H) { layout(); draw(); } }).observe(host);
+  }
+  /* reduced motion switched on mid-visit: the finished skyline */
+  function still() { if (ready) { inE = inT = 1; outE = outT = 0; draw(); } }
   lazy(host, build, "900px 0px");
-  return { render, get ready() { return ready; } };
+  return { render, still, get ready() { return ready; } };
 })();
 
-/* ---------- Investors: a firm handshake, drawn as an ink sketch. Scrolling brings the hands in until they clasp;
-   while the section sits in the window the shake plays on its own, looping (forwards then backwards, so it has no
-   seam); scrolling on, they let go and leave. Scrolling back runs it in reverse. The scrubbed film eases toward its
-   frame instead of jumping, the loop and the scrub crossfade, and every frame is drawn on a canvas filled with the
-   section's own paper colour. Each film frame holds the ink drawing on top (white ground, multiplied in) and a
-   highlight matte below it: the light it catches on the cuffs, knuckles and top edges is lifted out of the hatching
-   in white, with a faint wash of the site's teal. Reduced motion: the still of the clasp. ---------- */
+/* ---------- Investors: a firm handshake, drawn as an ink sketch. When the section arrives the hands swing in and lock;
+   while it is on screen they keep shaking; and as it is about to leave, either way, the shake settles, they let go and
+   draw back. Sixteen drawings of the swing sit in one image, played on the page's own clock: in between two drawings
+   each arm is moved along its own path, and the last drawing is the clasp that shakes, its arms hinged at the sleeves.
+   So it runs at the screen's full rate, can turn round at any moment, and needs no video. Everything is multiplied onto
+   the section's own paper colour. Reduced motion: the still of the clasp. ---------- */
 const SHAKE = (function () {
   const host = $("#shake");
   if (!host) return null;
   const canvas = $("canvas", host), ctx = canvas && canvas.getContext("2d");
-  const scrub = $(".shake-film", host), loop = $(".shake-loop", host);
-  const MID = 63 / 24, END = 112 / 24; /* the scrub film: the hands coming in to the clasp, then letting go and leaving */
-  let ready = false, running = false, paper = "#F2F4F4", buf, bctx, tint, tctx;
-  /* teal #19B9CE, as the share of each channel the highlight tint takes away (at 15%) */
-  const TINT = "rgb(" + [25, 185, 206].map((c) => Math.round((255 - c) * 0.15)).join(",") + ")";
-  let ts = 0, seeking = false, w = 0, last = 0;
-  const ramp = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const W = 960, H = 600, LAST = 15;
+  /* how far each arm travels from one drawing to the next: the left one right and up, the right one left and up */
+  const LEFT = [0, 72, 72, 76, 72, 56, 28, 20, 16, 8, 8, 4, 4, 4, 0];
+  const RIGHT = [0, 64, 72, 56, 56, 36, 20, 18, 0, 0, 0, 0, 0, 0, 0];
+  const SWING_IN = 0.62, SWING_OUT = 0.72; /* seconds */
+  const STRIP = 12;
+  let ready = false, running = false, last = 0, paper = "#F2F4F4", sheet, fw = W, fh = H, page;
+  let s = 0, amp = 0, beat = 0; /* where the swing is (0 empty, LAST locked), how strong the shake is, and its clock */
+  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function build() {
-    if (REDUCED || !ctx || !scrub || !loop) return;
+    if (REDUCED || !ctx) return;
     const bg = getComputedStyle(host.closest(".paper") || document.body).backgroundColor;
     if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") paper = bg;
-    buf = document.createElement("canvas");
-    buf.width = canvas.width;
-    buf.height = canvas.height * 2; /* the drawing over its highlight matte, as in the films */
-    bctx = buf.getContext("2d");
-    tint = document.createElement("canvas");
-    tint.width = canvas.width;
-    tint.height = canvas.height;
-    tctx = tint.getContext("2d");
-    /* both films are fetched once and played from memory, so every seek lands at once, on any server */
-    const take = (v) => fetch(v.dataset.src)
-      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error("film " + res.status))))
-      .then((blob) => new Promise((done) => {
-        v.muted = true;
-        v.addEventListener("loadeddata", done, { once: true });
-        v.src = URL.createObjectURL(blob);
-        /* some phones load no frames until a video plays: start it muted and stop it at once */
-        const primed = v.play();
-        if (primed) primed.then(() => v.pause()).catch(() => {});
-      }));
-    Promise.all([take(scrub), take(loop)])
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    page = c.getContext("2d");
+    sheet = new Image();
+    sheet.decoding = "async";
+    sheet.src = host.clientWidth * (devicePixelRatio || 1) > 760 ? host.dataset.swing : host.dataset.swingS;
+    sheet
+      .decode()
       .then(() => {
-        scrub.addEventListener("seeked", () => { seeking = false; });
+        fw = sheet.naturalWidth / 4;
+        fh = sheet.naturalHeight / 4;
         ready = true;
+        if (inside(false)) s = LAST; /* already on screen, showing the still of the clasp: carry on from there */
+        paint();
         host.classList.add("live");
         wake();
       })
-      .catch(() => {}); /* the still of the clasp stays */
+      .catch(() => {}); /* the still stays */
   }
-  /* where the clip's middle sits in the window (1 at the bottom, 0 at the top) decides the phase */
-  function targets(c) {
-    let tt;
-    if (c > 0.5) tt = ramp((0.95 - c) / 0.27) * (MID - 1 / 24);
-    else tt = MID + ramp((0.3 - c) / 0.26) * (END - MID - 0.05);
-    return { tt, wt: ramp((0.7 - c) / 0.07) * ramp((c - 0.27) / 0.07) };
+  /* where the drawing's middle sits in the window: 0 at the top, 1 at the bottom. The lines for arriving and leaving
+     differ a little, so resting on one never makes the hands dither. */
+  function inside(now) {
+    const r = host.getBoundingClientRect(), c = (r.top + r.height / 2) / innerHeight;
+    return now ? c > 0.36 && c < 0.96 : c > 0.41 && c < 0.9;
   }
   function paint() {
-    bctx.globalCompositeOperation = "source-over";
-    bctx.globalAlpha = 1;
-    bctx.drawImage(scrub, 0, 0, buf.width, buf.height);
-    if (w > 0.004) {
-      bctx.globalAlpha = w;
-      bctx.drawImage(loop, 0, 0, buf.width, buf.height);
-    }
-    const W = canvas.width, H = canvas.height;
-    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
+    if (s <= 0) return;
+    const n = Math.round(s), f = s - n, gap = f < 0 ? n - 1 : n;
+    const l = f * (LEFT[gap] || 0), r = f * (RIGHT[gap] || 0);
+    /* the shake: a firm, even pump that breathes a little, with the faintest sway */
+    const pump = -amp * (36 + 9 * Math.sin(beat * 1.1)) * Math.sin(beat * 9.2), sway = amp * 3.5 * Math.sin(beat * 4.6);
+    const sx = (n % 4) * fw, sy = Math.floor(n / 4) * fh, k = fw / W;
+    page.fillStyle = "#fff";
+    page.fillRect(0, 0, W, H);
+    /* the drawing goes down in narrow strips, each moved by its own amount */
+    const dx = (x) => { const m = smooth((x - 336) / 288); return l * (1 - m) - r * m + sway * hinge(x); };
+    const dy = (x) => { const m = smooth((x - 336) / 288); return -l * (1 - m) - r * m + pump * hinge(x); };
+    for (let x = 0; x < W; x += STRIP) {
+      const a = x + dx(x), b = x + STRIP + dx(x + STRIP);
+      page.drawImage(sheet, sx + x * k, sy, STRIP * k, fh, a, dy(x + STRIP / 2), b - a + 0.6, H);
+    }
     ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(buf, 0, 0, W, H, 0, 0, W, H);
-    /* the light: white lifted through the ink, then a faint teal over the same places */
-    ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(buf, 0, H, W, H, 0, 0, W, H);
-    tctx.globalCompositeOperation = "source-over";
-    tctx.drawImage(buf, 0, H, W, H, 0, 0, W, H);
-    tctx.globalCompositeOperation = "multiply";
-    tctx.fillStyle = TINT;
-    tctx.fillRect(0, 0, W, H);
-    tctx.globalCompositeOperation = "difference";
-    tctx.fillStyle = "#fff";
-    tctx.fillRect(0, 0, W, H);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(tint, 0, 0);
+    ctx.drawImage(page.canvas, 0, 0);
   }
+  /* full movement at the hands, much less out at the sleeves */
+  const hinge = (x) => 1 - 0.78 * smooth((Math.abs(x - W / 2) - 130) / 350);
   function tick(now) {
-    const r = host.getBoundingClientRect(), vh = innerHeight;
-    if (REDUCED || r.bottom < -vh * 0.2 || r.top > vh * 1.2) {
+    const r = host.getBoundingClientRect();
+    /* right off the screen, or motion switched off: stop, ready to come in fresh */
+    if (REDUCED || r.bottom < 0 || r.top > innerHeight) {
+      s = amp = 0;
       running = false;
-      if (!loop.paused) loop.pause();
+      paint();
+      if (REDUCED) { ready = false; host.classList.remove("live"); }
       return;
     }
-    const dt = last ? Math.min(now - last, 100) : 16.7;
+    const dt = Math.min(last ? now - last : 16.7, 50) / 1000, here = inside(s > 0);
     last = now;
-    const { tt, wt } = targets((r.top + r.height / 2) / vh);
-    const k = 1 - Math.pow(0.8, dt / 16.7); /* ease, the same at any frame rate */
-    ts += (tt - ts) * k;
-    w += (wt - w) * k;
-    if (Math.abs(wt - w) < 0.002) w = wt;
-    if (!seeking && Math.abs(ts - scrub.currentTime) > 1 / 60) {
-      seeking = true;
-      scrub.currentTime = ts;
+    if (here) {
+      if (s < LAST) s = Math.min(LAST, Math.max(s, 0.5) + (dt / SWING_IN) * (LAST - 0.5));
+      else {
+        if (amp < 0.01) beat = 0;
+        amp += (1 - amp) * (1 - Math.exp(-dt / 0.28)); /* locked: the shake grows out of stillness */
+        beat += dt;
+      }
+    } else if (amp > 0.03) {
+      amp *= Math.exp(-dt / 0.075); /* the shake settles... */
+      beat += dt;
+    } else if (s > 0) {
+      amp = 0;
+      s = Math.max(0, s - (dt / SWING_OUT) * LAST); /* ...and they let go */
+    } else {
+      running = false;
+      paint();
+      return;
     }
-    if (w > 0.004 && loop.paused) {
-      loop.currentTime = 0; /* the loop starts on the clasp, where the scrub film arrives */
-      const going = loop.play();
-      if (going) going.catch(() => {});
-    } else if (w <= 0.004 && !loop.paused) loop.pause();
     paint();
     requestAnimationFrame(tick);
   }
@@ -2006,6 +2037,7 @@ if (FINE && !REDUCED)
         lenis.destroy();
         lenis = null;
       }
+      if (TEAMART) TEAMART.still();
     }
     heroLayout();
     onScroll();
