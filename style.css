@@ -443,6 +443,13 @@ main > section:first-child {
   .nav .btn {
     display: none;
   }
+  /* so the bar never covers what a keyboard user has just reached */
+  main a,
+  main button,
+  main summary,
+  main input {
+    scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
   .mbar {
     position: fixed;
     z-index: 90;

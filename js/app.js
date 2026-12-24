@@ -599,6 +599,7 @@ function setMenu(open) {
   drawer.inert = !open;
   $("#main").inert = open;
   $(".foot").inert = open;
+  $("#skipLink").inert = open;
   if (MBAR) MBAR.el.inert = open || !MBAR.on;
   if (open)
     menuT = setTimeout(() => {
@@ -1585,7 +1586,7 @@ const CONTACT_TXT = Object.freeze({
   wait: "Yes, email me waitlist updates and early-access news. I can unsubscribe at any time.",
   investor: "Yes, contact me about this request.",
 });
-const LIMITS = Object.freeze({ name: 80, business: 120, city: 60, email: 120, phone: 24 });
+const LIMITS = Object.freeze({ name: 80, business: 120, city: 60, email: 120, phone: 32 });
 const MODES = Object.freeze(["pilot", "wait", "investor"]);
 const TYPES = Object.freeze(Array.from(form.querySelectorAll('input[name="type"]')).map((i) => i.value));
 const INTERESTS = Object.freeze(Array.from(form.querySelectorAll('input[name="interest"]')).map((i) => i.value));
@@ -1621,6 +1622,7 @@ function okEmail(e) {
 }
 function okPhone(p) {
   if (p.length < 7 || p.length > LIMITS.phone) return false;
+  p = p.replace(/ ?(ext\.?|extension|x) ?[0-9]{1,6}$/i, ""); /* many clinics give an extension */
   let digits = 0;
   for (const ch of p) {
     if (ch >= "0" && ch <= "9") digits++;
