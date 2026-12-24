@@ -20,7 +20,7 @@ Live at https://evingo.ca/
 | `img/unit/` | Concept renders of the Evingo unit: one file per part for the exploded view and the "What's inside" tile, `intro*.mp4` for the opening film (wide, `-s` lighter wide, `-tall` for phones; about nine seconds at 60 frames a second, path-traced from a model of the unit; it ends on the name exactly where `home()` in `js/app.js` picks it up and flies it to the top bar, so re-measure `NAME` there if the last frame changes), `on-*` for the unit (fully lit, lights down, ring lit), and `shot-phone*` for the phone test. Files ending in `-s` are the smaller versions phones load |
 | `img/scene/` | The investors section's handshake: `handshake-swing.webp` holds 16 drawings (4 by 4, empty paper to clasp, white ground) that `SHAKE` in `js/app.js` plays on a canvas, and `handshake-still.webp` is the still for reduced motion. The founders section has no image: `TEAMART` draws a field of concrete monoliths on a canvas, as wide as the window needs, whose heights trace a spoken phrase; it rises, catches teal light and washes to paper as you scroll. Keep the Eva unit itself to the hero, "Meet the box" and "Pull the plug" |
 | `img/app/` | Screenshots of the real Evingo staff dashboard, taken from a throwaway database filled with fictional patients (Prairie Family Clinic, Dr. Avery Morgan, 555-01xx numbers). Retake them the same way if the dashboard changes; never use real patient data |
-| `fonts/archivo-latin.woff2` | Archivo (SIL Open Font License), cut down to Latin characters, weights 400 to 720 and widths 100% to 125% |
+| `fonts/archivo-latin.woff2` | Archivo (SIL Open Font License, in `fonts/OFL.txt`), cut down to Latin characters, weights 400 to 720 and widths 100% to 125% |
 | `favicon.svg`, `apple-touch-icon.png`, `og.png` | Tab icon, home screen icon and link preview card (1200 × 630) |
 | `robots.txt`, `sitemap.xml` | Search engine files |
 
@@ -28,8 +28,8 @@ Live at https://evingo.ca/
 
 Every sign-up is sent two ways when the visitor presses send. The visitor only sees "sent" when Google has accepted the email copy; otherwise they get an error with our address, dev@evingo.ca.
 
-1. **Google Sheet (backup copy).** Answers go to the Evingo Waitlist sheet through its Google Form. The page can't see whether this arrived, so it never counts as proof of sending. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`. Don't delete or reorder the Form's questions; renaming them is fine.
-2. **Email.** A copy is emailed to dev@evingo.ca (a Microsoft 365 mailbox managed at GoDaddy) by the "Evingo sign-up email" project at [script.google.com](https://script.google.com), which runs from the owner's Google account and may only send email, only to that address. `SIGNUP_MAIL` in `CONFIG` at the top of `js/app.js` is its web address. To change the script, edit it there, then use Deploy > Manage deployments > Edit > New version, which keeps the same address. Google allows about 100 emails a day; the script stops at 30 an hour and 80 a day. A copy of the script and its tests is kept with the site tools (`signup-mail`). Google keeps a sent copy of each email in the owner's Gmail, so clear that too when someone asks to be deleted.
+1. **Google Sheet (backup copy).** Answers go to the Evingo Waitlist sheet through its Google Form. The page can't see whether this arrived, so it never counts as proof of sending. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`; `possible-spam` in front of that means look before you reply. Don't delete or reorder the Form's questions; renaming them is fine.
+2. **Email.** A copy is emailed to dev@evingo.ca (a Microsoft 365 mailbox managed at GoDaddy) by the "Evingo sign-up email" project at [script.google.com](https://script.google.com), which runs from the owner's Google account and may only send email, only to that address. `SIGNUP_MAIL` in `CONFIG` at the top of `js/app.js` is its web address. To change the script, edit it there, then use Deploy > Manage deployments > Edit > New version, which keeps the same address. Google allows about 100 emails a day; the script stops at 30 an hour and 80 a day. A copy of the script and its tests is kept with the site tools (`signup-mail`). Google keeps a sent copy of each email in the owner's Gmail, so clear that too when someone asks to be deleted. "(possible spam, check first)" on the Interest line means the form thought it looked automated.
 
 ## Look
 
@@ -56,7 +56,7 @@ The founders section shows the drawn monolith field (`#teamArt`, built by `TEAMA
 - If another website loads this one inside a frame, the sign-up form hides itself, so it can't be used to trick visitors into clicking.
 - No secrets live in the code. The Google Form ID is public by design.
 - Form answers are cleaned before sending: invisible and direction-changing Unicode characters are stripped, lengths are capped, emails and phone numbers are checked without regular expressions that could hang, and anything that looks like a spreadsheet formula (email included) is neutralised.
-- Bots are filtered with a hidden field and a minimum completion time. A repeat send within two minutes is not sent again, and the visitor is told so.
+- Messages that look automated are still sent, but marked as possible spam, so a real sign-up is never lost. A repeat send within two minutes is not sent again, and the visitor is told so.
 - The site sets no cookies and has no analytics or trackers.
 
 ## Performance
@@ -65,8 +65,8 @@ The site picks a quality level for each device (full, lighter or minimal) and st
 
 ## Keep it accurate
 
-- The FAQ and "How a pilot works" describe how pilots and Eva work (free pilots of two to three weeks, call forwarding, planned pricing of a one-time unit price under $1,000 plus a monthly fee, what happens after a pilot, 30-day transcript retention, urgent calls going to staff and emergencies to 911). Edit them in `index.html` if any of that changes.
-- The privacy wording is deliberately precise: during normal operation calls are processed on the unit, the phone carrier connects the call, and the offline backup keeps an encrypted message only until the unit has it. Keep every mention consistent with that.
+- The FAQ and "How a pilot works" describe how pilots and Eva work (free pilots of two to three weeks, call forwarding, planned pricing of a one-time unit price under $1,000 plus a monthly fee, what happens after a pilot, transcript retention planned at 30 days, and emergencies: the caller is told to call 911 and staff get a dashboard alert, with no transfer). Edit them in `index.html` if any of that changes.
+- The privacy wording is deliberately precise: Evingo is designed so calls are processed on the unit in normal operation, the phone carrier connects the call, and the offline backup deletes the message once the unit has it but keeps an encrypted transcript and the caller's number for a limited time. Keep every mention consistent with that.
 - The hardware is a conceptual prototype. Don't add specs, prices or dates until they're confirmed.
 - "Eight of ten" comes from our own phone test of 10 Regina clinics, done recently in 2026.
 - Update "Where Evingo is today" as things ship.

@@ -682,6 +682,7 @@ function phoneChip(ringing, done) {
     phTimer = setInterval(() => {
       s++;
       time.textContent = "0:" + n(s);
+      if (s === 4) clearInterval(phTimer); /* nothing here moves for more than five seconds */
     }, 1000);
     return;
   }
@@ -1151,8 +1152,8 @@ const TEAMART = (function () {
 })();
 
 /* ---------- Investors: a firm handshake, drawn as an ink sketch. When the section arrives the hands swing in and lock;
-   while it is on screen they keep shaking; and as it is about to leave, either way, the shake settles, they let go and
-   draw back. Sixteen drawings of the swing sit in one image, played on the page's own clock: in between two drawings
+   they shake for a few seconds and come to rest, still clasped (nothing here moves for more than five seconds); and as
+   it is about to leave, either way, they let go and draw back. Sixteen drawings of the swing sit in one image, played on the page's own clock: in between two drawings
    each arm is moved along its own path, and the last drawing is the clasp that shakes, its arms hinged at the sleeves.
    So it runs at the screen's full rate, can turn round at any moment, and needs no video. Everything is multiplied onto
    the section's own paper colour. Reduced motion: the still of the clasp. ---------- */
@@ -1164,10 +1165,10 @@ const SHAKE = (function () {
   /* how far each arm travels from one drawing to the next: the left one right and up, the right one left and up */
   const LEFT = [0, 72, 72, 76, 72, 56, 28, 20, 16, 8, 8, 4, 4, 4, 0];
   const RIGHT = [0, 64, 72, 56, 56, 36, 20, 18, 0, 0, 0, 0, 0, 0, 0];
-  const SWING_IN = 0.62, SWING_OUT = 0.72; /* seconds */
+  const SWING_IN = 0.62, SWING_OUT = 0.72, SHAKE_FOR = 3.4, REST_BY = 4.5; /* seconds; the last two count from the hands' arrival, in real time */
   const STRIP = 20;
   let ready = false, running = false, last = 0, paper = "#F2F4F4", sheet, fw = W, fh = H;
-  let s = 0, amp = 0, beat = 0; /* where the swing is (0 empty, LAST locked), how strong the shake is, and its clock */
+  let s = 0, amp = 0, beat = 0, spent = 0; /* where the swing is (0 empty, LAST locked), how strong the shake is, its clock, and the time since they arrived */
   const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   function build() {
     if (REDUCED || !ctx) return;
@@ -1228,20 +1229,32 @@ const SHAKE = (function () {
     const r = host.getBoundingClientRect();
     /* right off the screen, or motion switched off: stop, ready to come in fresh */
     if (REDUCED || r.bottom < 0 || r.top > innerHeight) {
-      s = amp = 0;
+      s = amp = spent = 0;
       running = false;
       paint();
       if (REDUCED) { ready = false; host.classList.remove("live"); }
       return;
     }
-    const dt = Math.min(last ? now - last : 16.7, 50) / 1000, here = inside(s > 0);
+    const real = (last ? now - last : 16.7) / 1000, dt = Math.min(real, 0.05), here = inside(s > 0);
     last = now;
+    if (!here) spent = 0;
     if (here) {
-      if (s < LAST) s = Math.min(LAST, Math.max(s, 0.5) + (dt / SWING_IN) * (LAST - 0.5));
-      else {
-        if (amp < 0.01) beat = 0;
-        amp += (1 - amp) * (1 - Math.exp(-dt / 0.28)); /* locked: the shake grows out of stillness */
+      spent += real;
+      if (s < LAST) {
+        s = Math.min(LAST, Math.max(s, 0.5) + (dt / SWING_IN) * (LAST - 0.5));
+        beat = 0;
+      } else {
         beat += dt;
+        if (spent < SHAKE_FOR) amp += (1 - amp) * (1 - Math.exp(-dt / 0.28)); /* locked: the shake grows out of stillness */
+        else amp *= Math.exp(-real / 0.16); /* ...and dies away */
+      }
+      /* at rest, still clasped: scrolling wakes this again. A slow device is brought here on time, wherever it had got to */
+      if (spent >= REST_BY || (spent >= SHAKE_FOR && s === LAST && amp < 0.004)) {
+        s = LAST;
+        amp = 0;
+        running = false;
+        paint();
+        return;
       }
     } else if (amp > 0.03) {
       amp *= Math.exp(-dt / 0.075); /* the shake settles... */
@@ -1580,10 +1593,11 @@ let MODE = "pilot",
   idx = 0,
   firstTouch = 0,
   advT = 0,
-  byPointer = false;
+  byPointer = false,
+  sending = false;
 
-/* Strip control, zero-width and bidirectional characters; fold look-alike Unicode forms (NFKC). */
-const INVISIBLE = /[\u0000-\u001F\u007F-\u009F­​-‏‪-‮⁠-⁯﻿]/g;
+/* Strip control, zero-width, bidirectional and blank-looking characters; fold look-alike Unicode forms (NFKC). */
+const INVISIBLE = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180D\u2800\u3164\uFFA0\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu;
 function clean(v, max) {
   return String(v == null ? "" : v)
     .normalize("NFKC")
@@ -1597,7 +1611,7 @@ function okEmail(e) {
   if (e.length < 6 || e.length > LIMITS.email) return false;
   for (let i = 0; i < e.length; i++) {
     const c = e.charCodeAt(i);
-    if (c <= 32 || c >= 127 || ',;"'.includes(e[i])) return false;
+    if (c <= 32 || c >= 127 || ',;"<>'.includes(e[i])) return false; /* the email script refuses these too */
   }
   const at = e.indexOf("@");
   if (at < 1 || at !== e.lastIndexOf("@")) return false;
@@ -1633,8 +1647,8 @@ function val(k) {
       return MODE === "wait" || $("#f-updates").checked ? "yes" : "";
     case "email":
       return clean($("#f-email").value, LIMITS.email).toLowerCase();
-    case "website":
-      return clean($("#f-website").value, 200);
+    case "trap":
+      return clean($("#f-ev7").value, 200);
     default: {
       const el = $("#f-" + k);
       return el ? clean(el.value, LIMITS[k] || 120) : "";
@@ -1664,6 +1678,10 @@ function setTicket() {
   $("#contactTxt").textContent = CONTACT_TXT[MODE];
   $("#updatesRow").hidden = MODE === "wait"; /* joining the waitlist is itself a request for updates */
 }
+const nextLabel = () =>
+  idx === seq().length - 1
+    ? { pilot: "Request my pilot", wait: "Join the waitlist", investor: "Send to the founders" }[MODE]
+    : "Next";
 function show(i, focus) {
   idx = clamp(i, 0, seq().length - 1);
   const k = seq()[idx],
@@ -1675,10 +1693,7 @@ function show(i, focus) {
   $("#stepTxt").textContent = "Question " + (idx + 1) + " of " + n;
   $("#progBar").style.transform = "scaleX(" + (idx / (n - 1)).toFixed(3) + ")";
   backB.disabled = idx === 0;
-  nextB.textContent =
-    idx === n - 1
-      ? { pilot: "Request my pilot", wait: "Join the waitlist", investor: "Send to the founders" }[MODE]
-      : "Next";
+  nextB.textContent = nextLabel();
   if (focus) {
     const s = stepEl(k),
       f = $("input:not([type=radio]),input[type=radio]:checked", s) || $("input", s);
@@ -1697,6 +1712,7 @@ function setMode(m) {
   setTicket();
 }
 function presetMode(m) {
+  if (sending) return;
   const k = seq()[idx];
   setMode(m);
   show(Math.max(1, seq().indexOf(k)), false);
@@ -1710,9 +1726,9 @@ const CHECK = {
   city: () => (val("city").length >= 2 ? "" : "Which city is it in?"),
   contact: () =>
     !okEmail(val("email"))
-      ? "That email doesn't look right."
+      ? "Enter your email like this: name@clinic.ca"
       : val("phone") && !okPhone(val("phone"))
-        ? "That phone number doesn't look right."
+        ? "Enter the phone number like this: 306 555 0123, or leave it empty."
         : "",
   interest: () => (val("interest") ? "" : "Pick one to continue."),
   consent: () => (val("consent") ? "" : "Please tick the first box so we can reply to you."),
@@ -1733,6 +1749,7 @@ function logPair(k) {
 }
 function next() {
   clearTimeout(advT);
+  if (sending) return;
   const k = seq()[idx],
     s = stepEl(k),
     e = CHECK[k]();
@@ -1761,6 +1778,7 @@ form.addEventListener("submit", (ev) => {
   next();
 });
 backB.addEventListener("click", () => {
+  if (sending) return;
   show(idx - 1, true);
   for (let j = 0; j < 2 && logEl.lastChild; j++) logEl.removeChild(logEl.lastChild);
 });
@@ -1782,7 +1800,13 @@ form.addEventListener("change", (e) => {
 form.addEventListener("input", () => {
   if (!firstTouch) firstTouch = performance.now();
   setTicket();
-  if (errLine.textContent) errLine.textContent = "";
+  if (errLine.textContent) {
+    errLine.textContent = "";
+    $$("input", stepEl(seq()[idx])).forEach((i) => {
+      i.removeAttribute("aria-invalid");
+      i.removeAttribute("aria-describedby");
+    });
+  }
 });
 /* anything that a spreadsheet would read as a formula is turned into plain text */
 const cell = (s) => (/^[=+\-@\t\r]/.test(s) ? "'" + s : s);
@@ -1801,6 +1825,14 @@ function formError(msg) {
   a.textContent = MAIL;
   errBox.append(" ", a, ".");
 }
+/* while a message is on its way the button says so, keeps the keyboard focus and ignores more presses */
+function setSending(on) {
+  sending = on;
+  nextB.setAttribute("aria-disabled", String(on));
+  backB.setAttribute("aria-disabled", String(on));
+  nextB.textContent = on ? "Sending…" : nextLabel();
+  $("#formStatus").textContent = on ? "Sending your answers" : "";
+}
 async function submit() {
   errBox.textContent = "";
   const recent = (() => {
@@ -1810,17 +1842,14 @@ async function submit() {
       return false;
     }
   })();
-  /* Bots: hidden field filled, or the whole conversation done in under 2.5 seconds. They get the thank-you screen and nothing is sent. */
-  if (val("website") || performance.now() - firstTouch < 2500) {
-    done();
-    return;
-  }
+  /* anything that looks automated is still sent, but marked, so a real sign-up is never lost */
+  const suspect = !!val("trap") || performance.now() - firstTouch < 2500;
   /* a real person sending again within two minutes is told plainly that nothing new was sent */
   if (recent) {
     formError("You already sent this a moment ago, so we didn't send it again. To change anything, email us at");
     return;
   }
-  nextB.disabled = true;
+  setSending(true);
   const inv = MODE === "investor",
     updates = val("updates") ? "Yes" : "No";
   const d = {
@@ -1843,7 +1872,7 @@ async function submit() {
   b.append(F.fields.phone, cell(d.phone));
   b.append(F.fields.interest, d.interest);
   b.append(F.fields.consent, updates);
-  b.append(F.fields.source, (location.hostname || "evingo") + " " + MODE);
+  b.append(F.fields.source, (location.hostname || "evingo") + (suspect ? " possible-spam " : " ") + MODE);
   const g = withTimeout(15000),
     m = withTimeout(25000); /* a script that has been idle takes a few seconds to wake */
   /* The sheet copy is sent "no-cors", so the page can never see whether it arrived: it is a backup only, never proof of sending. */
@@ -1874,7 +1903,8 @@ async function submit() {
         phone: d.phone,
         type: inv ? "Not asked" : d.type,
         city: inv ? "Not asked" : d.city,
-        interest: d.interest,
+        /* the script only emails the fields it knows, so the spam mark travels in this one */
+        interest: d.interest + (suspect ? " (possible spam, check first)" : ""),
         updates,
       }),
     });
@@ -1885,7 +1915,7 @@ async function submit() {
   } finally {
     m.done();
   }
-  nextB.disabled = false;
+  setSending(false);
   if (sent) {
     try {
       localStorage.setItem("evingo-sent", String(Date.now()));
@@ -1893,7 +1923,8 @@ async function submit() {
       /* ignore */
     }
     done();
-  } else formError("We couldn't confirm that your answers reached us. Please try again in a moment, or email us at");
+    /* a slow or lost reply doesn't prove the message was lost, so this never claims that it was */
+  } else formError("We couldn't confirm that your answers arrived. Please try again in a moment, or email us at");
 }
 function done() {
   form.hidden = true;
@@ -1915,6 +1946,7 @@ function done() {
 }
 show(0, false);
 setTicket();
+nextB.disabled = false; /* off in the page itself, so nothing can be sent before this script is ready */
 
 /* ---------- Pull the plug. The unit starts unplugged; as the section comes into view the plug seats into DC IN and
    the unit powers on. Pulling it powers the unit off and the call takes the backup route stop by stop while the alerts
@@ -1949,7 +1981,10 @@ setTicket();
     stops.forEach((s, k) => {
       s.classList.toggle("now", k === n);
       s.classList.toggle("down", pulled && k === 0);
+      if (k === n) s.setAttribute("aria-current", "step");
+      else s.removeAttribute("aria-current");
     });
+    $("span", stops[0]).textContent = pulled ? "Offline" : "Answers on site";
     call.style.setProperty("--n", n);
     call.className = "ogs-call" + (kind ? " " + kind : "");
   };
