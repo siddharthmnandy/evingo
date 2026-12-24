@@ -1597,7 +1597,7 @@ function okEmail(e) {
   if (e.length < 6 || e.length > LIMITS.email) return false;
   for (let i = 0; i < e.length; i++) {
     const c = e.charCodeAt(i);
-    if (c <= 32 || c >= 127) return false;
+    if (c <= 32 || c >= 127 || ',;"'.includes(e[i])) return false;
   }
   const at = e.indexOf("@");
   if (at < 1 || at !== e.lastIndexOf("@")) return false;
@@ -1893,7 +1893,7 @@ async function submit() {
       /* ignore */
     }
     done();
-  } else formError("Your answers didn't reach us. Please try again in a moment, or email us at");
+  } else formError("We couldn't confirm that your answers reached us. Please try again in a moment, or email us at");
 }
 function done() {
   form.hidden = true;
