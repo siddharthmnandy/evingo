@@ -1773,7 +1773,8 @@ async function submit() {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       signal: m.signal,
-      referrerPolicy: "no-referrer",
+      /* FormSubmit turns away anything that does not name the site it came from; only the address of the site is sent, never the page */
+      referrerPolicy: "strict-origin",
       credentials: "omit",
       body: JSON.stringify({
         _subject: "Evingo: " + label + " from " + d.name,
