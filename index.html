@@ -27,7 +27,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=bdb189e0">
+<link rel="stylesheet" href="style.css?v=eb983f3b">
 <script src="js/boot.js?v=6bd4550b"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://evingo.ca/#website","name":"Evingo","url":"https://evingo.ca/","inLanguage":"en-CA","publisher":{"@id":"https://evingo.ca/#org"}},{"@type":"Organization","@id":"https://evingo.ca/#org","name":"Evingo","url":"https://evingo.ca/","logo":"https://evingo.ca/apple-touch-icon.png","email":"dev@evingo.ca","description":"AI phone receptionist for clinics in Regina and across Saskatchewan. Eva answers calls, books appointments and runs on a small unit inside the clinic.","foundingLocation":{"@type":"Place","name":"Regina, Saskatchewan, Canada"},"areaServed":{"@type":"AdministrativeArea","name":"Saskatchewan, Canada"},"founder":[{"@type":"Person","name":"Siddharth Nandy"},{"@type":"Person","name":"Gurangad Singh"}]},{"@type":"FAQPage","@id":"https://evingo.ca/#faq","mainEntity":[{"@type":"Question","name":"Does Eva replace our receptionist?","acceptedAnswer":{"@type":"Answer","text":"No. Eva handles the calls your team can't get to, like busy mornings, lunch and after hours. Your staff stay in charge of the schedule and can see every note."}},{"@type":"Question","name":"How do calls reach the unit?","acceptedAnswer":{"@type":"Answer","text":"Through call forwarding from your clinic's existing phone line, so your number doesn't change. You choose which calls go to Eva, for example after hours or when the desk doesn't pick up. During setup we check that your phone provider supports the forwarding you want."}},{"@type":"Question","name":"Where is patient information kept?","acceptedAnswer":{"@type":"Answer","text":"During normal operation, calls are processed on the unit in your clinic. Our phone carrier connects the call. If the unit is offline, a backup at Evingo takes the message, encrypted, and deletes the message once your unit has it. Sensitive details on the unit are encrypted."}},{"@type":"Question","name":"Who sees the call notes, and how long are they kept?","acceptedAnswer":{"@type":"Answer","text":"Your staff see them in Evingo's staff dashboard, which only shows your own clinic. Evingo sees calls only when we review them with you during the pilot, and briefly holds messages taken during an outage, encrypted, until your unit collects them. Call transcripts are encrypted and deleted automatically after 30 days, or after a shorter or longer period your clinic owner sets. Messages are deleted on the same schedule once staff mark them handled, and encrypted nightly backups on the unit roll over within two more weeks. Anything staff copy into your scheduling software stays there."}},{"@type":"Question","name":"What does it cost?","acceptedAnswer":{"@type":"Answer","text":"Pilots are free. After that, Evingo is planned as a one-time unit price under $1,000 plus a monthly fee that covers the software, the phone line and whatever support your clinic needs. Clinics that pilot with us will be offered early-adopter pricing."}},{"@type":"Question","name":"How long is a pilot, and what happens after it?","acceptedAnswer":{"@type":"Answer","text":"A pilot runs for two to three weeks. At the end we go through the calls together and you decide. If you carry on, you move to the regular plan. If you don't, we delete everything from your pilot and confirm in writing what was deleted, including anything on our office backup and at our phone carrier. Bookings made during the pilot stay in your own scheduling software."}},{"@type":"Question","name":"Will it work with our booking software?","acceptedAnswer":{"@type":"Answer","text":"Eva connects to OSCAR and Google Calendar, both in testing now. If you use something else, tell us on the form and we'll tell you honestly whether it can work before anything is set up."}},{"@type":"Question","name":"What happens with urgent calls?","acceptedAnswer":{"@type":"Answer","text":"Eva doesn't give medical advice. She's designed to pass urgent calls to your staff and to tell anyone describing an emergency to call 911."}},{"@type":"Question","name":"What do we need to provide?","acceptedAnswer":{"@type":"Answer","text":"Call forwarding on your line for the calls you choose, and a little of your team's time to read Eva's notes during the pilot."}}]}]}</script>
 </head>
@@ -57,17 +57,16 @@
   <div class="dw-in">
     <nav aria-label="Sections">
       <ol class="dw-list">
-        <li><a href="#call" data-pv="0">How Eva works</a></li>
-        <li><a href="#data" data-pv="1">Privacy</a></li>
-        <li><a href="#unit" data-pv="2">The unit</a></li>
-        <li><a href="#proof" data-pv="3">Proof</a></li>
-        <li><a href="#pilot" data-pv="4">Pilots and pricing</a></li>
-        <li><a href="#faq" data-pv="5">Questions</a></li>
-        <li><a href="#join" data-mode="pilot" data-pv="6">Book a pilot</a></li>
+        <li><a href="#call">How Eva works</a></li>
+        <li><a href="#data">Privacy</a></li>
+        <li><a href="#unit">The unit</a></li>
+        <li><a href="#proof">Proof</a></li>
+        <li><a href="#pilot">Pilots and pricing</a></li>
+        <li><a href="#faq">Questions</a></li>
+        <li><a href="#join" data-mode="pilot">Book a pilot</a></li>
       </ol>
     </nav>
     <aside class="dw-side" aria-hidden="true">
-      <div class="dw-pv" id="dwPv"><img class="pane" src="img/scene/phone-s.webp" srcset="img/scene/phone-s.webp 768w, img/scene/phone.webp 1536w" sizes="40vw" width="1536" height="1536" alt="" loading="lazy" decoding="async"><img class="pane" src="img/scene/lock-s.webp" srcset="img/scene/lock-s.webp 768w, img/scene/lock.webp 1536w" sizes="40vw" width="1536" height="1536" alt="" loading="lazy" decoding="async"><img class="pane unit" src="img/unit/turn-2-s.webp" srcset="img/unit/turn-2-s.webp 640w, img/unit/turn-2.webp 1120w" sizes="40vw" width="1120" height="896" alt="" loading="lazy" decoding="async"><img class="pane" src="img/scene/stopwatch-s.webp" srcset="img/scene/stopwatch-s.webp 768w, img/scene/stopwatch.webp 1536w" sizes="40vw" width="1536" height="1536" alt="" loading="lazy" decoding="async"><img class="pane" src="img/scene/desk-s.webp" srcset="img/scene/desk-s.webp 768w, img/scene/desk.webp 1536w" sizes="40vw" width="1536" height="1536" alt="" loading="lazy" decoding="async"><img class="pane" src="img/scene/headset-s.webp" srcset="img/scene/headset-s.webp 768w, img/scene/headset.webp 1536w" sizes="40vw" width="1536" height="1536" alt="" loading="lazy" decoding="async"><img class="pane" src="img/scene/diary-s.webp" srcset="img/scene/diary-s.webp 768w, img/scene/diary.webp 1536w" sizes="40vw" width="1536" height="1536" alt="" loading="lazy" decoding="async"></div>
       <dl class="dw-meta"><div><dt>Built in</dt><dd>Regina, SK</dd></div><div><dt>Looking for</dt><dd>First pilot clinics</dd></div></dl>
     </aside>
   </div>
@@ -104,7 +103,7 @@
       <h2 class="d2 kin">Meet the box behind the voice</h2>
     </div>
     <div class="meet-slot" id="meetSlot" role="img" aria-label="The Evingo unit in the dark, with the ring around its logo glowing teal">
-      <img src="img/unit/on-dark-s.webp?v=3" srcset="img/unit/on-dark-s.webp?v=3 960w, img/unit/on-dark.webp?v=3 1712w" sizes="(max-width:980px) 100vw, 52vw" width="1712" height="1112" alt="" loading="lazy" decoding="async"><img src="img/unit/on-ring-s.webp?v=3" srcset="img/unit/on-ring-s.webp?v=3 960w, img/unit/on-ring.webp?v=3 1712w" sizes="(max-width:980px) 100vw, 52vw" width="1712" height="1112" alt="" loading="lazy" decoding="async">
+      <img src="img/unit/on-dark-s.webp?v=3" srcset="img/unit/on-dark-s.webp?v=3 960w, img/unit/on-dark.webp?v=3 1712w" sizes="(max-width:980px) 100vw, 52vw" width="1712" height="1112" alt="" loading="lazy" decoding="async"><img class="ms-ring" src="img/unit/on-ring-s.webp?v=3" srcset="img/unit/on-ring-s.webp?v=3 960w, img/unit/on-ring.webp?v=3 1712w" sizes="(max-width:980px) 100vw, 52vw" width="1712" height="1112" alt="" loading="lazy" decoding="async">
     </div>
     <div class="meet-r">
       <p>Eva runs on this unit, beside your phone. Calls are processed here, inside your clinic.</p>
@@ -493,6 +492,6 @@
     <p class="legal">&copy; <span id="yr">2026</span> Evingo, Regina, Saskatchewan</p>
   </div>
 </footer>
-<script src="js/app.js?v=da801c9a" defer></script>
+<script src="js/app.js?v=c9206ed9" defer></script>
 </body>
 </html>

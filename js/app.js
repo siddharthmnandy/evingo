@@ -34,6 +34,8 @@ const ROOT = document.documentElement;
 let REDUCED = ROOT.classList.contains("reduced");
 /* sections only pin on windows wide and tall enough to show all of their content (matches style.css) */
 const PIN = matchMedia("(min-width:980.02px) and (min-height:639.02px)");
+/* phones and upright tablets: the same scenes, held piece by piece with position: sticky (matches style.css) */
+const POCKET = matchMedia("(max-width:980px) and (min-height:500px)");
 /* empty stretch under each pinned section, in window heights (padding-bottom in style.css) */
 const REST = 0.08;
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
@@ -623,6 +625,34 @@ $$('a[href^="#"]').forEach((a) =>
   }),
 );
 
+/* ---------- Scenes on phones: how far through its stretch a held scene is, 0 to 1 ----------
+   pin holds the pieces; last is the lowest of them. Sizes are read once per layout, so a scroll only reads one box. */
+function heldScene(pin, last) {
+  let end = 0,
+    run = 1;
+  return {
+    measure() {
+      const s = getComputedStyle(last);
+      end = (parseFloat(s.top) || 0) + last.offsetHeight + (parseFloat(getComputedStyle(pin).paddingBottom) || 0);
+      run = Math.max(1, parseFloat(getComputedStyle(pin, "::after").height) || 1);
+    },
+    at: () => 1 - (pin.getBoundingClientRect().bottom - end) / run,
+    /* the page position where the scene is x of the way through */
+    y: (x) => topOf(pin) + pin.offsetHeight - end - run * (1 - x),
+  };
+}
+const HELD = {
+  on: false,
+  unit: heldScene($(".unit .pin"), $("#parts")),
+  calls: heldScene($(".problem .pin"), $(".problem .sheet")),
+  measure() {
+    this.on = POCKET.matches && !REDUCED && CSS.supports("height", "1svh");
+    if (!this.on) return;
+    this.unit.measure();
+    this.calls.measure();
+  },
+};
+
 /* ---------- The phone test: ten calls ring one after another as you scroll ---------- */
 const callCount = $("#callCount"),
   odo = $("#odo"),
@@ -672,9 +702,11 @@ function phoneChip(ringing, done) {
   label.textContent = "Ready to dial";
   time.textContent = "";
 }
-function renderProblem(r, vh) {
+function renderProblem(r, vh, held) {
   const wide = PIN.matches;
-  const p = wide
+  const p = HELD.on
+    ? clamp(held * 1.06, 0, 1)
+    : wide
     ? clamp((vh * 0.35 - r.top) / (r.height - vh * (0.75 + REST)), 0, 1)
     : clamp((vh * 0.75 - r.top) / (r.height * 0.8), 0, 1);
   const k = (p - START) / SEG,
@@ -787,8 +819,29 @@ const UNIT = (function () {
   const LAG = { ring: 0.1, cool: 0.19, cpu: 0.28, ssd: 0.36, ata: 0.45 };
   let ly = [],
     lastSep = 0;
+  /* on phones: the box is open OPEN of the way through the scene, then its parts are named one at a time */
+  const OPEN = 0.3;
   const api = {
     mob: false,
+    step(x) {
+      const n = notes.length,
+        i = x < OPEN + 0.04 ? 0 : clamp(1 + Math.floor(((x - OPEN - 0.04) / (0.94 - OPEN)) * (n - 1)), 1, n - 1),
+        k = clamp(x / OPEN, 0, 1);
+      api.set(k * k * (3 - 2 * k));
+      if (i !== at) {
+        at = i;
+        notes.forEach((li, k) => li.classList.toggle("at", k === i));
+      }
+      const part = x > OPEN * 0.8 && x < 1 ? notes[i].dataset.l : "";
+      if (part !== named) focus((named = part));
+    },
+    unstep() {
+      if (at < 0) return;
+      at = -1;
+      named = "";
+      notes.forEach((li) => li.classList.remove("at"));
+      focus("");
+    },
     set(sep) {
       lastSep = sep;
       scene.style.setProperty("--tag", clamp((sep - 0.55) / 0.3, 0, 1).toFixed(2));
@@ -808,7 +861,9 @@ const UNIT = (function () {
   };
   /* one part at a time, from either side: its letter on the box, or its note in the list. Everything else steps back. */
   const list = $("#parts"), notes = $$("#parts li");
-  let letting = 0;
+  let letting = 0,
+    at = -1,
+    named = "";
   function focus(part) {
     clearTimeout(letting);
     scene.classList.toggle("focus", !!part);
@@ -817,17 +872,21 @@ const UNIT = (function () {
     notes.forEach((li) => li.classList.toggle("hl", li.dataset.l === part));
   }
   function answers(el, part) {
-    el.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") focus(part); });
+    el.addEventListener("click", () => {
+      const i = notes.findIndex((li) => li.dataset.l === part);
+      if (HELD.on && i >= 0) toY(HELD.unit.y(i ? OPEN + 0.04 + ((i - 0.5) / (notes.length - 1)) * (0.94 - OPEN) : OPEN));
+    });
+    el.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch" && !HELD.on) focus(part); });
     /* a moment's grace, so moving from one letter to the next doesn't flash everything back in between */
-    el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") { clearTimeout(letting); letting = setTimeout(focus, 90, ""); } });
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && !HELD.on) { clearTimeout(letting); letting = setTimeout(focus, 90, ""); } });
     /* on a touch screen: tap to pick a part, tap it again (or anywhere else) to let go */
     el.addEventListener("pointerup", (e) => {
-      if (e.pointerType !== "touch") return;
+      if (e.pointerType !== "touch" || HELD.on) return;
       e.stopPropagation();
       focus(el.classList.contains("hl") || el.parentElement.classList.contains("hl") ? "" : part);
     });
   }
-  addEventListener("pointerup", (e) => { if (e.pointerType === "touch" && scene.classList.contains("focus")) focus(""); });
+  addEventListener("pointerup", (e) => { if (e.pointerType === "touch" && !HELD.on && scene.classList.contains("focus")) focus(""); });
   function build() {
     scene.innerHTML = PARTS.map(
       (p) =>
@@ -867,6 +926,7 @@ const UNIT = (function () {
     ]).then(shown);
     notes.forEach((li) => answers(li, li.dataset.l));
     api.set(lastSep);
+    if (named) focus(named); /* the reader landed mid-scene, before the layers existed */
   }
   lazy(scene, build, "1000px 0px");
   return api;
@@ -1207,18 +1267,6 @@ const SHAKE = (function () {
   return { render: wake, get ready() { return ready; } };
 })();
 
-/* ---------- Menu previews ---------- */
-const dwPanes = $$("#dwPv .pane");
-function dwShow(i) {
-  dwPanes.forEach((p, k) => p.classList.toggle("on", k === i));
-}
-$$(".dw-list a").forEach((a) => {
-  const i = +a.dataset.pv;
-  a.addEventListener("pointerenter", () => dwShow(i));
-  a.addEventListener("focus", () => dwShow(i));
-});
-dwShow(0);
-
 /* ---------- Between sections: every section is a tile on the frame, and a voice waveform runs along each seam ---------- */
 (function () {
   const all = $$("main > section, .foot");
@@ -1287,6 +1335,27 @@ function travelLayers() {
   bob.prepend(huRing);
   bob.prepend(mk("hu-dk", "on-dark"));
 }
+/* where the unit does not travel, the landing spot does the lighting itself: the unit is there in its studio light, and
+   the light goes down to the glowing ring as it comes up the screen */
+let meetLit = null,
+  meetDim = -1;
+function renderMeet(r, vh) {
+  if (r.bottom < -40 || r.top > vh * 1.4) return;
+  if (!meetLit) {
+    meetLit = new Image(1712, 1112);
+    meetLit.className = "ms-lit";
+    meetLit.alt = "";
+    meetLit.decoding = "async";
+    meetLit.sizes = "(max-width:980px) 100vw, 52vw";
+    meetLit.srcset = $("#heroLit").srcset;
+    meetLit.src = $("#heroLit").getAttribute("src");
+    meetSlot.append(meetLit);
+  }
+  const mid = (r.top + r.height / 2) / vh,
+    d = clamp((0.82 - mid) / 0.34, 0, 1),
+    k = Math.round(d * d * (3 - 2 * d) * 200) / 200;
+  if (k !== meetDim) meetSlot.style.setProperty("--dim", (meetDim = k));
+}
 const HU = { travel: false, gone: false, cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, sx: 0, sy: 0, sw: 0, end: 1 };
 function heroLayout() {
   heroUnit.classList.remove("fixed");
@@ -1300,7 +1369,12 @@ function heroLayout() {
   if (huRing) huRing.style.opacity = ""; /* back to the studio-lit unit until scrolling says otherwise */
   HU.travel = !REDUCED && PIN.matches && !!meetSlot;
   HU.gone = false;
+  HELD.measure();
   ROOT.classList.toggle("travel", HU.travel);
+  if ((HU.travel || REDUCED) && meetDim >= 0) {
+    meetDim = -1;
+    meetSlot.style.removeProperty("--dim");
+  }
   lastHero = -1;
   if (!HU.travel) return;
   travelLayers();
@@ -1411,10 +1485,15 @@ function onScroll() {
   const joinR = MBAR ? joinSec.getBoundingClientRect() : null;
   const teamR = TEAMART && TEAMART.ready ? teamArt.getBoundingClientRect() : null;
   const shakeR = SHAKE && SHAKE.ready ? shakeEl.getBoundingClientRect() : null;
+  const meetR = !HU.travel && !REDUCED && meetSlot ? meetSlot.getBoundingClientRect() : null,
+    held = HELD.on ? { unit: HELD.unit.at(), calls: HELD.calls.at() } : null,
+    sceneR = UNIT && !held && !wide && !REDUCED ? $("#scene").getBoundingClientRect() : null;
   FEAT.render(vh); /* measures before anything below writes to the page, so no layout is forced mid-frame */
   nav.classList.toggle("solid", sy > 40);
   if (MBAR) {
-    const on = MBAR_MQ.matches && heroR.bottom < 0 && joinR.top > vh * 0.6;
+    /* out of the way while a scene has the whole screen */
+    const busy = held && [held.unit, held.calls].some((x) => x > -0.02 && x < 1);
+    const on = MBAR_MQ.matches && heroR.bottom < 0 && joinR.top > vh * 0.6 && !busy;
     if (on !== MBAR.on) {
       MBAR.on = on;
       MBAR.el.classList.toggle("show", on);
@@ -1422,12 +1501,23 @@ function onScroll() {
     }
   }
   renderHero(heroR, vh); /* keeps running past the hero, so the travelling unit always finishes fading out */
-  if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh);
+  if (probR.bottom > 0 && probR.top < vh) renderProblem(probR, vh, held && held.calls);
+  if (meetR) renderMeet(meetR, vh);
   renderMonitor();
   if (teamR) TEAMART.render(teamR, vh);
   if (shakeR) SHAKE.render(shakeR, vh);
   if (UNIT) {
-    if (ur) {
+    if (!held) UNIT.unstep();
+    if (held) {
+      UNIT.mob = false;
+      if (held.unit > -0.6 && held.unit < 1.3) UNIT.step(held.unit);
+      partsLi.forEach((c) => c.classList.add("on"));
+    } else if (sceneR) {
+      /* a phone on its side: nothing is held, the box opens as it comes up the screen */
+      UNIT.mob = false;
+      if (sceneR.bottom > 0 && sceneR.top < vh) UNIT.set(Math.sin((clamp((vh * 0.95 - sceneR.top) / (vh * 0.9), 0, 1) * Math.PI) / 2));
+      partsLi.forEach((c) => c.classList.add("on"));
+    } else if (ur) {
       UNIT.mob = false;
       if (ur.bottom > 0 && ur.top < vh) {
         const ep = clamp(-ur.top / (ur.height - vh * (1 + REST)), 0, 1),

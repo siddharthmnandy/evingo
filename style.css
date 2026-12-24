@@ -295,10 +295,12 @@ main > section:first-child {
     color 0.35s,
     border-color 0.35s;
 }
-.btn:hover {
-  background: var(--surface);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--surface);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 .btn.primary,
 .chat .btn {
@@ -306,11 +308,13 @@ main > section:first-child {
   border-color: var(--text);
   color: var(--surface);
 }
-.btn.primary:hover,
-.chat .btn:hover {
-  background: var(--text);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .btn.primary:hover,
+  .chat .btn:hover {
+    background: var(--text);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 /* the teal fill starts where the pointer comes in (position set by js/app.js) */
 .btn::after,
@@ -329,10 +333,12 @@ main > section:first-child {
   transition: width 0.55s var(--ease);
   pointer-events: none;
 }
-.btn:hover::after,
-.menu-btn:hover::after,
-.plug2:hover::after {
-  width: 250%;
+@media (hover: hover) {
+  .btn:hover::after,
+  .menu-btn:hover::after,
+  .plug2:hover::after {
+    width: 250%;
+  }
 }
 .link {
   font-weight: 620;
@@ -347,9 +353,11 @@ main > section:first-child {
     border-color 0.3s,
     transform 0.35s var(--ease);
 }
-.link:hover {
-  color: var(--focus);
-  text-decoration-color: var(--focus);
+@media (hover: hover) {
+  .link:hover {
+    color: var(--focus);
+    text-decoration-color: var(--focus);
+  }
 }
 .paper .link {
   text-decoration-color: var(--accent);
@@ -420,10 +428,12 @@ main > section:first-child {
     color 0.35s,
     border-color 0.35s;
 }
-.menu-btn:hover {
-  background: var(--text);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .menu-btn:hover {
+    background: var(--text);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 /* phones: a slim "Book a pilot" bar along the bottom once the hero has scrolled away (js/app.js shows it) */
 .mbar {
@@ -466,6 +476,14 @@ main > section:first-child {
     transform: translateY(calc(100% + 24px));
   }
 }
+@media (max-width: 350px) {
+  .nav {
+    padding-left: 18px;
+  }
+  .brand svg {
+    height: 17px;
+  }
+}
 @media (min-width: 2200px) {
   .nav .btn,
   .menu-btn {
@@ -492,9 +510,11 @@ main > section:first-child {
   inset: 0;
   overflow: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: clamp(30px, 5vw, 90px);
-  align-items: center;
+  grid-template-columns: min(100%, 920px);
+  justify-content: center;
+  align-content: safe center;
+  gap: clamp(20px, 3vw, 40px);
+  text-align: center;
   padding: 110px var(--pad) 44px;
 }
 .dw-list {
@@ -508,44 +528,29 @@ main > section:first-child {
   text-decoration: none;
   color: var(--text);
   border-top: 1px solid var(--line);
-  font-size: clamp(28px, min(10.4vw, 9.4vh), 112px);
+  font-size: clamp(26px, min(10.4vw, 7.6vh), 112px);
   font-weight: 620;
   line-height: 1.06;
   letter-spacing: -0.025em;
+  white-space: nowrap;
 }
-.dw-list a:hover,
 .dw-list a:focus-visible {
   background: var(--accent);
   color: var(--accent-ink);
   border-top-color: var(--accent);
-  padding-left: 0.8em;
 }
-.dw-pv {
-  position: relative;
-  aspect-ratio: 5/4;
-  overflow: hidden;
-  background: var(--ink-raised);
-}
-.dw-pv .pane {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transform: scale(1.1);
-  transition:
-    opacity 0.45s ease,
-    transform 4s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.dw-pv .pane.on {
-  opacity: 1;
-  transform: none;
+@media (hover: hover) {
+  .dw-list a:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-top-color: var(--accent);
+  }
 }
 .dw-meta {
   display: flex;
+  justify-content: center;
   gap: 40px;
-  margin: 26px 0 0;
+  margin: 0;
   font-size: var(--fs-sm);
 }
 .dw-meta dt {
@@ -554,14 +559,6 @@ main > section:first-child {
 .dw-meta dd {
   margin: 0;
   font-weight: 560;
-}
-@media (max-width: 980px) {
-  .dw-in {
-    grid-template-columns: 1fr;
-  }
-  .dw-pv {
-    display: none;
-  }
 }
 
 /* ---------- Intro: one fast film, the name, then the unit glides into the page ---------- */
@@ -946,8 +943,10 @@ html:not(.js) .intro,
     border-color 0.3s,
     transform 0.35s var(--ease);
 }
-.hx-peek:hover .pk-plus {
-  transform: rotate(90deg);
+@media (hover: hover) {
+  .hx-peek:hover .pk-plus {
+    transform: rotate(90deg);
+  }
 }
 /* the unit's spec placard */
 .hx-spec {
@@ -1496,6 +1495,7 @@ html.travel .meet-slot img {
   align-items: center;
   column-gap: 18px;
   height: clamp(34px, 5.5vh, 54px);
+  contain: layout paint; /* a row that changes is the only thing worked out again */
   padding: 0 22px;
   border-top: 1px solid #242b30;
   color: var(--text-muted);
@@ -2428,8 +2428,10 @@ html.travel .meet-slot img {
   color: var(--text-muted);
   transition: color 0.4s;
 }
-.capr button:hover {
-  color: var(--text-soft);
+@media (hover: hover) {
+  .capr button:hover {
+    color: var(--text-soft);
+  }
 }
 .capr button::before {
   content: "";
@@ -2703,8 +2705,10 @@ html.travel .meet-slot img {
     color 0.35s,
     border-color 0.35s;
 }
-.plug2:hover {
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .plug2:hover {
+    color: var(--accent-ink);
+  }
 }
 .plug2[aria-disabled="true"] {
   opacity: 0.45;
@@ -3334,19 +3338,29 @@ html.travel .meet-slot img {
 .faq summary i::after {
   transform: translate(-50%, -50%) rotate(90deg);
 }
-.faq summary:hover i,
 .faq details[open] summary i {
   background: var(--accent);
   color: var(--accent-ink);
+}
+@media (hover: hover) {
+  .faq summary:hover i {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 .paper .faq summary i {
   background: var(--ink);
   color: #fff;
 }
-.paper .faq summary:hover i,
 .paper .faq details[open] summary i {
   background: var(--accent);
   color: var(--accent-ink);
+}
+@media (hover: hover) {
+  .paper .faq summary:hover i {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 .faq details[open] summary i::after {
   transform: translate(-50%, -50%) rotate(0deg);
@@ -3765,8 +3779,10 @@ html.travel .meet-slot img {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
-.opt:hover span {
-  border-color: var(--text);
+@media (hover: hover) {
+  .opt:hover span {
+    border-color: var(--text);
+  }
 }
 .opt input:checked + span {
   background: var(--accent);
@@ -3940,9 +3956,11 @@ html.travel .meet-slot img {
   color: var(--text);
   font-weight: 600;
 }
-.foot nav a:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
+@media (hover: hover) {
+  .foot nav a:hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 }
 .foot .legal {
   margin: 20px 0 0;
@@ -4221,6 +4239,206 @@ html.travel .meet-slot img {
 }
 .reduced .unit {
   height: auto;
+}
+
+/* ---------- Touch: controls answer the finger, and nothing stays lit after a tap ---------- */
+a,
+button,
+summary,
+label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (hover: none) {
+  .btn:active,
+  .menu-btn:active,
+  .plug2:active {
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn:active::after,
+  .menu-btn:active::after,
+  .plug2:active::after {
+    width: 250%;
+    transition-duration: 0.2s;
+  }
+  .dw-list a:active,
+  .foot nav a:active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .opt:active span {
+    border-color: var(--accent);
+  }
+}
+
+/* ---------- Phones and upright tablets: the same scroll scenes as on a big screen, stacked ----------
+   The pieces of a scene are held with position: sticky, one under the other, over an empty stretch (::after) that sets
+   how long the scene lasts. The browser does the holding, so it never lags behind a finger. js/app.js reads how far
+   along each stretch the reader is. Each piece carries the height of what is under it as a bottom margin (taken back by
+   the next one), so when a scene ends its pieces leave together. --held is the room between the top bar and the bottom edge. */
+@supports (height: 1svh) {
+@media (max-width: 980px) and (min-height: 500px) {
+  html.js:not(.reduced) .unit .pin,
+  html.js:not(.reduced) .problem .pin {
+    --from: calc(var(--gut) + 78px);
+    --held: calc(100svh - var(--from) - 22px);
+    overflow: visible;
+    padding-bottom: 40px;
+  }
+  html.js:not(.reduced) .unit .pin::after,
+  html.js:not(.reduced) .problem .pin::after {
+    content: "";
+    display: block;
+    flex: none;
+    order: 9;
+  }
+
+  /* the unit: the box lifts apart, then its parts are named one at a time */
+  html.js:not(.reduced) .unit .pin {
+    display: block;
+    --notes: 156px;
+    /* as tall as the room, the column or 500px of width allows */
+    --tall: min(
+      calc(var(--held) - var(--notes)),
+      calc((100vw - 2 * var(--gut) - 2 * var(--pad)) * 1.62),
+      873px
+    );
+  }
+  html.js:not(.reduced) .unit .pin::after {
+    height: 300svh;
+  }
+  html.js:not(.reduced) .unit .scene {
+    position: sticky;
+    top: var(--from);
+    width: calc(var(--tall) * 268 / 468);
+    margin: 44px auto var(--notes);
+  }
+  html.js:not(.reduced) .unit .parts {
+    position: sticky;
+    top: calc(var(--from) + var(--tall));
+    display: grid;
+    grid-template-columns: 1fr;
+    align-content: start;
+    max-width: 560px;
+    height: var(--notes);
+    margin: calc(var(--notes) * -1) auto 0;
+    pointer-events: none;
+  }
+  html.js:not(.reduced) .unit .parts li {
+    grid-area: 1 / 1;
+    padding: 58px 0 0;
+    opacity: 1;
+  }
+  html.js:not(.reduced) .unit .parts b,
+  html.js:not(.reduced) .unit .parts span {
+    max-width: 30em;
+    opacity: 0;
+    transition: opacity 0.22s;
+  }
+  html.js:not(.reduced) .unit .parts li.at b,
+  html.js:not(.reduced) .unit .parts li.at span {
+    opacity: 1;
+  }
+  /* the letters make one row to step through; tap one to go to its part */
+  html.js:not(.reduced) .unit .parts i {
+    left: calc(var(--n) * 100% / 7);
+    top: 0;
+    width: calc(100% / 7);
+    height: 44px;
+    border: 0;
+    border-top: 2px solid var(--line);
+    background: none;
+    color: var(--text-muted);
+    pointer-events: auto;
+    transition:
+      color 0.22s,
+      border-color 0.22s;
+  }
+  html.js:not(.reduced) .unit .parts li.at i {
+    border-top-color: var(--accent);
+    color: var(--text);
+  }
+  .parts li:nth-child(1) { --n: 0; }
+  .parts li:nth-child(2) { --n: 1; }
+  .parts li:nth-child(3) { --n: 2; }
+  .parts li:nth-child(4) { --n: 3; }
+  .parts li:nth-child(5) { --n: 4; }
+  .parts li:nth-child(6) { --n: 5; }
+  .parts li:nth-child(7) { --n: 6; }
+
+  /* the phone test: the phone, the count and the log stay together while the ten calls ring */
+  html.js:not(.reduced) .problem .pin {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    row-gap: 0;
+    --row: clamp(20px, 3.7svh, 40px);
+    --log: calc(var(--row) * 10 + 42px);
+    --set: min(calc(var(--held) - var(--log) - 12px), 80vw);
+    --count: calc(var(--set) * 0.5);
+    --under: calc(var(--log) + 12px);
+  }
+  html.js:not(.reduced) .problem .pin::after {
+    height: 190svh;
+  }
+  html.js:not(.reduced) .problem .pl p {
+    margin: 20px 0 34px;
+  }
+  html.js:not(.reduced) .problem .phone-shot {
+    position: sticky;
+    top: var(--from);
+    align-self: flex-end;
+    width: auto;
+    height: var(--set);
+    margin: 0 0 var(--under);
+  }
+  html.js:not(.reduced) .problem .tally {
+    position: sticky;
+    top: calc(var(--from) + var(--set) - var(--count));
+    align-self: flex-start;
+    height: var(--count);
+    margin: calc((var(--count) + var(--under)) * -1) 0 var(--under);
+    gap: 10px;
+  }
+  html.js:not(.reduced) .problem .odo {
+    font-size: calc(var(--count) * 0.92);
+  }
+  html.js:not(.reduced) .problem .of {
+    padding-bottom: 10px;
+  }
+  html.js:not(.reduced) .problem .of b {
+    font-size: clamp(22px, 6vw, 44px);
+  }
+  html.js:not(.reduced) .problem .sheet {
+    position: sticky;
+    top: calc(var(--from) + var(--set) + 12px);
+    align-self: stretch;
+    margin-top: calc(12px - var(--under));
+  }
+  html.js:not(.reduced) .problem .sh-head {
+    align-items: center;
+    height: 40px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  html.js:not(.reduced) .problem .calls li {
+    height: var(--row);
+  }
+  html.js:not(.reduced) .problem .calls :is(.c, .st) {
+    font-size: clamp(12px, 2svh, 15px);
+  }
+  html.js:not(.reduced) .problem .sh-foot {
+    display: none;
+  }
+}
+/* "Meet the box" where the hero's unit does not travel: it arrives lit, then the lights go down until the ring glows */
+.meet-slot .ms-ring {
+  opacity: var(--dim, 1);
+}
+.meet-slot .ms-lit {
+  opacity: calc(1 - var(--dim, 1));
+}
 }
 
 /* ---------- Large screens and small phones ---------- */
