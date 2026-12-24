@@ -1305,7 +1305,7 @@ html.travel .meet-slot img {
   opacity: 0;
 }
 .phone-shot.ring img:first-child {
-  animation: breathe 2.6s ease-in-out 0.7s 2;
+  animation: breathe 2.4s ease-in-out 0.7s 2;
 }
 .phone-shot.calling img {
   animation: bob 2.5s ease-in-out 2;
@@ -1550,7 +1550,7 @@ html.travel .meet-slot img {
   height: 100%;
   background: var(--amber-ink);
   transform: scaleY(0.18);
-  animation: swell 0.9s ease-in-out 6 alternate;
+  animation: swell 0.9s ease-in-out 5 alternate;
 }
 /* a slow swell that travels along the line */
 .calls li.ring .wave i:nth-child(10n + 0) {
@@ -3062,6 +3062,12 @@ html.travel .meet-slot img {
   opacity: 1;
   transform: none;
 }
+.ogs-cap span {
+  display: block;
+}
+.ogs-cap span + span {
+  margin-top: 6px;
+}
 .ogs-cap {
   min-height: 3em;
   margin: 20px 0 0;
@@ -4188,6 +4194,14 @@ html.travel .meet-slot img {
     padding-top: 84px;
     padding-bottom: 26px;
   }
+  /* the last feature's text has to fit under the list as well */
+  .capr button {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .capr button::before {
+    top: calc(9px + 0.55em - 6px);
+  }
 }
 /* nothing pins on small or short windows, so nothing can be cut off */
 @media (max-width: 980px), (max-height: 639px) {
@@ -4618,5 +4632,26 @@ html:not(.js) .feat-shot .fs:first-child {
 @supports not (overflow: clip) {
   html {
     overflow-x: hidden;
+  }
+}
+
+/* ---------- Keyboard focus never ends up behind something fixed ---------- */
+@media (max-width: 980px) and (min-height: 500.02px) {
+  .capr button {
+    scroll-margin-top: calc(94px + min(80vw, 44vh));
+  }
+}
+@media (max-width: 640px) {
+  a,
+  button,
+  summary,
+  input {
+    scroll-margin-bottom: 80px;
+  }
+}
+/* very short windows (a phone on its side, or 400% zoom): the bar would cover too much of the page */
+@media (max-height: 420px) {
+  .mbar {
+    display: none;
   }
 }

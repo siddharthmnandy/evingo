@@ -1,0 +1,4 @@
+Contact: mailto:dev@evingo.ca
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://evingo.ca/.well-known/security.txt
