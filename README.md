@@ -26,10 +26,10 @@ Live at https://evingo.ca/
 
 ## Sign-ups
 
-Every sign-up is sent two ways when the visitor presses send. The visitor only sees "sent" when the email copy is accepted by FormSubmit; otherwise they get an error with our address, dev@evingo.ca.
+Every sign-up is sent two ways when the visitor presses send. The visitor only sees "sent" when Google has accepted the email copy; otherwise they get an error with our address, dev@evingo.ca.
 
 1. **Google Sheet (backup copy).** Answers go to the Evingo Waitlist sheet through its Google Form. The page can't see whether this arrived, so it never counts as proof of sending. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`. Don't delete or reorder the Form's questions; renaming them is fine.
-2. **Email.** A copy is emailed to dev@evingo.ca (a Microsoft 365 mailbox managed at GoDaddy) through [FormSubmit](https://formsubmit.co). `EMAIL_TARGET` in `CONFIG` at the top of `js/app.js` sets where it goes. FormSubmit sends a one-time activation email to each new address; click the link in it, or sign-up emails won't arrive.
+2. **Email.** A copy is emailed to dev@evingo.ca (a Microsoft 365 mailbox managed at GoDaddy) by the "Evingo sign-up email" project at [script.google.com](https://script.google.com), which runs from the owner's Google account and may only send email, only to that address. `SIGNUP_MAIL` in `CONFIG` at the top of `js/app.js` is its web address. To change the script, edit it there, then use Deploy > Manage deployments > Edit > New version, which keeps the same address. Google allows about 100 emails a day; the script stops at 30 an hour.
 
 ## Look
 
@@ -52,7 +52,7 @@ The founders section shows the drawn monolith field (`#teamArt`, built by `TEAMA
 
 ## Security
 
-- A Content Security Policy in each page only allows the site's own scripts, styles and fonts (no inline scripts or style attributes), and only lets the form talk to Google Forms and FormSubmit. Nothing is loaded from other sites.
+- A Content Security Policy in each page only allows the site's own scripts, styles and fonts (no inline scripts or style attributes), and only lets the form talk to Google (the Form and our sign-up email script). Nothing is loaded from other sites.
 - If another website loads this one inside a frame, the sign-up form hides itself, so it can't be used to trick visitors into clicking.
 - No secrets live in the code. The Google Form ID is public by design.
 - Form answers are cleaned before sending: invisible and direction-changing Unicode characters are stripped, lengths are capped, emails and phone numbers are checked without regular expressions that could hang, and anything that looks like a spreadsheet formula (email included) is neutralised.

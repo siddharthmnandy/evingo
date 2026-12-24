@@ -7,9 +7,9 @@
 const CONFIG = Object.freeze({
   /* the public address, shown in messages that point people to email */
   MAIL: "dev@evingo.ca",
-  /* Signups are emailed here through FormSubmit, which must be activated once for each new address
-     (it sends a confirmation email). The random alias it gives afterwards works here too. */
-  EMAIL_TARGET: "dev@evingo.ca",
+  /* the "Evingo sign-up email" Google script, which emails each sign-up to our inbox. It answers {"ok":true} only once
+     Google has accepted the email (see Sign-ups in README.md) */
+  SIGNUP_MAIL: "https://script.google.com/macros/s/AKfycbxw9T7uP2zzAsW7P-bVUTeKeKpZJaHEitxVloNPOZs65kve99Zcox-Z_D8x0IuvQIWa/exec",
   GOOGLE_FORM: Object.freeze({
     id: "1FAIpQLSeXimiAcKZsenk4PeEplohexuXODkj95E4efXTi8zqCt4tkGw",
     fields: Object.freeze({
@@ -1845,7 +1845,7 @@ async function submit() {
   b.append(F.fields.consent, updates);
   b.append(F.fields.source, (location.hostname || "evingo") + " " + MODE);
   const g = withTimeout(15000),
-    m = withTimeout(15000);
+    m = withTimeout(25000); /* a script that has been idle takes a few seconds to wake */
   /* The sheet copy is sent "no-cors", so the page can never see whether it arrived: it is a backup only, never proof of sending. */
   fetch("https://docs.google.com/forms/d/e/" + F.id + "/formResponse", {
     method: "POST",
@@ -1859,34 +1859,27 @@ async function submit() {
     .finally(g.done);
   let sent = false;
   try {
-    const r = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(CONFIG.EMAIL_TARGET), {
+    /* plain text, so the browser doesn't ask the script for permission first (Google's scripts can't answer that) */
+    const r = await fetch(CONFIG.SIGNUP_MAIL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       signal: m.signal,
-      /* FormSubmit turns away anything that does not name the site it came from; only the address of the site is sent, never the page */
-      referrerPolicy: "strict-origin",
+      referrerPolicy: "no-referrer",
       credentials: "omit",
       body: JSON.stringify({
-        _subject: "Evingo: " + label + " from " + d.name,
-        _template: "table",
-        _captcha: "false",
-        _replyto: d.email,
-        Type: label,
-        Name: d.name,
-        Organisation: d.business,
-        Email: d.email,
-        Phone: d.phone || "Not given",
-        "Clinic type": inv ? "Not asked" : d.type,
-        City: inv ? "Not asked" : d.city,
-        Interest: d.interest,
-        "Contact about this request": "Yes",
-        "Occasional updates": updates,
-        Sent: new Date().toISOString(),
+        kind: label,
+        name: d.name,
+        business: d.business,
+        email: d.email,
+        phone: d.phone,
+        type: inv ? "Not asked" : d.type,
+        city: inv ? "Not asked" : d.city,
+        interest: d.interest,
+        updates,
       }),
     });
-    /* FormSubmit answers 200 with {"success":"false"} when it refuses a message, so both the status and the body must agree */
     const j = await r.json().catch(() => null);
-    sent = r.ok && !!j && String(j.success) === "true";
+    sent = r.ok && !!j && j.ok === true;
   } catch (e) {
     sent = false;
   } finally {
