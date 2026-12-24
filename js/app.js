@@ -40,6 +40,58 @@ const POCKET = matchMedia("(max-width:980px) and (min-height:500px)");
 const REST = 0.08;
 const FINE = matchMedia("(hover:hover) and (pointer:fine)").matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* A phone's address bar slides in and out as you scroll and changes the window's height with it. The scenes are measured
+   against a height that ignores that, so nothing on the page moves when the bar does. */
+const TOUCH = matchMedia("(hover:none)");
+let viewW = innerWidth,
+  viewH = innerHeight;
+function resized() {
+  if (TOUCH.matches && innerWidth === viewW && Math.abs(innerHeight - viewH) < 140) return false;
+  viewW = innerWidth;
+  viewH = innerHeight;
+  return true;
+}
+/* A value that follows another on a spring with no bounce: it sets off and arrives gently, so what is drawn from it never
+   steps, however the scroll does. LANDED is true while the page is being placed out of sight: then it is simply there. */
+let LANDED = false;
+function glide(stiff, draw) {
+  let to = 0,
+    at = 0,
+    v = 0,
+    last = 0,
+    on = false;
+  function step(now) {
+    let left = Math.min(last ? now - last : 16.7, 100) / 1000;
+    last = now;
+    while (left > 0) {
+      const dt = Math.min(left, 0.008);
+      left -= dt;
+      v += (stiff * stiff * (to - at) - 2 * stiff * v) * dt;
+      at += v * dt;
+    }
+    if (Math.abs(to - at) < 0.0005 && Math.abs(v) < 0.005) {
+      at = to;
+      v = 0;
+      on = false;
+    }
+    draw(at);
+    if (on) requestAnimationFrame(step);
+  }
+  return {
+    to(x) {
+      to = x;
+      if (REDUCED || LANDED) {
+        v = 0;
+        if (at !== x) draw((at = x));
+      } else if (!on && at !== to) {
+        on = true;
+        last = 0;
+        requestAnimationFrame(step);
+      }
+    },
+    draw: () => draw(at),
+  };
+}
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 /* heavy pieces are built once, when they come near the screen */
@@ -558,13 +610,77 @@ TIER_CBS.push(() => {
     lenis = null;
   }
 });
-function goTo(sel) {
-  const el = $(sel);
-  if (!el) return;
+const spotOf = (el) => Math.max(0, topOf(el) - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0));
+function headOf(el) {
   const h = $("h1,h2", el) || el;
   h.tabIndex = -1;
   h.focus({ preventScroll: true });
-  toY(topOf(el) - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0));
+}
+function goTo(el) {
+  headOf(el);
+  toY(spotOf(el));
+}
+/* Going far: a panel fills the screen, the page is placed behind it, and the panel clears. The menu is already such a
+   panel; from anywhere else one rises from the bottom. Nobody watches the sections in between rush past. */
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+let leaping = false;
+async function land(el) {
+  const place = () => {
+    LANDED = true;
+    try {
+      scrollTo(0, spotOf(el));
+      onScroll();
+    } finally {
+      LANDED = false;
+    }
+  };
+  place();
+  await frame();
+  /* give the pictures that will be on screen a moment to arrive */
+  const near = $$("img", el).filter((im) => !im.complete && im.getBoundingClientRect().top < viewH);
+  if (near.length) await Promise.race([Promise.all(near.map((im) => im.decode().catch(() => {}))), pause(500)]);
+  await frame();
+  place(); /* anything built on arrival may have moved it */
+  await frame();
+}
+async function leap(el) {
+  if (leaping) return;
+  const menu = document.body.classList.contains("menu-open");
+  if (REDUCED || !el.animate || (!menu && Math.abs(spotOf(el) - scrollY) < viewH * 1.2)) {
+    if (menu) setMenu(false);
+    return goTo(el);
+  }
+  leaping = true;
+  const EASE = "cubic-bezier(0.7, 0, 0.15, 1)";
+  let panel = null;
+  try {
+    if (menu) {
+      document.body.classList.add("leaping"); /* the menu's words clear, its panel stays */
+      await pause(200);
+    } else {
+      panel = document.createElement("div");
+      panel.className = "panel";
+      document.body.append(panel);
+      await panel.animate([{ transform: "translate3d(0,100%,0)" }, { transform: "none" }], { duration: 460, easing: EASE, fill: "both" }).finished;
+    }
+    await land(el);
+    leaping = false; /* the page is in place: from here a tap counts, even while the panel lifts */
+    if (menu) {
+      setMenu(false);
+      document.body.classList.add("leaping"); /* its words stay away while it lifts */
+    }
+    headOf(el);
+    if (panel) await panel.animate([{ transform: "none" }, { transform: "translate3d(0,-100%,0)" }], { duration: 620, easing: EASE, fill: "both" }).finished;
+    else await pause(700);
+  } catch (e) {
+    leaping = false;
+    if (menu) setMenu(false);
+    goTo(el);
+  } finally {
+    if (panel) panel.remove();
+    if (!leaping) document.body.classList.remove("leaping");
+  }
 }
 /* where something sits in the page, ignoring any transform it has at the moment */
 function topOf(el) {
@@ -581,10 +697,21 @@ function toY(y) {
 const menuBtn = $("#menuBtn"),
   drawer = $("#drawer");
 let menuT = 0;
+/* the page behind the menu stays put under a finger, unless the menu itself needs to scroll */
+function holdPage() {
+  const list = drawer.firstElementChild;
+  drawer.style.touchAction = list.style.touchAction = list.scrollHeight > list.clientHeight ? "" : "none";
+}
+addEventListener("resize", () => {
+  if (!drawer.hidden) holdPage();
+});
 function setMenu(open) {
+  if (open && leaping) return;
   clearTimeout(menuT);
+  document.body.classList.remove("leaping");
   if (open && drawer.hidden) {
     drawer.hidden = false;
+    holdPage();
     void drawer.offsetWidth;
   }
   if (!open)
@@ -607,9 +734,11 @@ function setMenu(open) {
       if (a) a.focus({ preventScroll: true });
     }, 400);
 }
-menuBtn.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+menuBtn.addEventListener("click", () => {
+  if (!leaping) setMenu(!document.body.classList.contains("menu-open"));
+});
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && document.body.classList.contains("menu-open")) {
+  if (e.key === "Escape" && !leaping && document.body.classList.contains("menu-open")) {
     setMenu(false);
     menuBtn.focus();
   }
@@ -619,10 +748,10 @@ $$('a[href^="#"]').forEach((a) =>
     const h = a.getAttribute("href");
     if (!h || h.length < 2 || !/^#[a-z][\w-]*$/i.test(h)) return;
     e.preventDefault();
-    const was = document.body.classList.contains("menu-open");
-    setMenu(false);
     if (a.dataset.mode) presetMode(a.dataset.mode);
-    setTimeout(() => goTo(h), was ? 450 : 0);
+    const el = $(h);
+    if (el) leap(el);
+    else setMenu(false);
   }),
 );
 
@@ -666,6 +795,14 @@ const ANSWERED = new Set([1, 6]),
   SEG = 0.085,
   START = 0.06;
 let lastLog = "";
+/* the lit row slides down the log, and the count rolls: both on springs */
+const callBar = $("#callBar"),
+  barAt = glide(20, (y) => (callBar.style.transform = "translate3d(0," + (y * 100).toFixed(2) + "%,0)")),
+  odoAt = glide(11, (n) => (odo.style.transform = "translate3d(0," + (-n).toFixed(3) + "em,0)"));
+function layBar() {
+  callBar.style.top = calls[0].offsetTop + "px";
+  callBar.style.height = calls[0].offsetHeight + "px";
+}
 /* the chip above the phone: who it's calling, for how long, and how it ended */
 const phChip = $("#phChip");
 let phTimer = 0;
@@ -738,7 +875,9 @@ function renderProblem(r, vh, held) {
       st.textContent = "Waiting";
     }
   });
-  odo.style.transform = "translateY(" + -missed + "em)";
+  odoAt.to(missed);
+  if (ringing >= 0) barAt.to(ringing);
+  callBar.classList.toggle("on", ringing >= 0);
   /* the count reads as a running tally until the tenth call, so a paused page never disagrees with the headline */
   if (tallyNote) tallyNote.textContent = done >= 10 ? "didn't pick up" : "missed so far";
   const placed = Math.min(10, Math.max(done, ringing + 1));
@@ -819,10 +958,25 @@ const UNIT = (function () {
     ];
   /* the lid leaves first and every other part follows a beat later */
   const LAG = { ring: 0.1, cool: 0.19, cpu: 0.28, ssd: 0.36, ata: 0.45 };
-  let ly = [],
-    lastSep = 0;
+  let ly = [];
   /* on phones: the box is open OPEN of the way through the scene, then its parts are named one at a time */
   const OPEN = 0.3;
+  const opened = glide(13, lay);
+  function lay(sep) {
+    scene.style.setProperty("--tag", clamp((sep - 0.55) / 0.3, 0, 1).toFixed(2));
+    scene.classList.toggle("lettered", sep > 0.7); /* the letters are up: they can be pointed at */
+    ly.forEach((el, i) => {
+      const p = PARTS[i],
+        u = clamp((sep - (LAG[p.part] || 0)) / 0.55, 0, 1),
+        k = 1 - Math.pow(1 - u, 3);
+      el.style.transform =
+        "translate3d(" +
+        (((p.across * k) / VW) * 100).toFixed(3) +
+        "%," +
+        (((-p.up * k) / VH) * 100).toFixed(3) +
+        "%,0)";
+    });
+  }
   const api = {
     mob: false,
     step(x) {
@@ -833,6 +987,7 @@ const UNIT = (function () {
       if (i !== at) {
         at = i;
         notes.forEach((li, k) => li.classList.toggle("at", k === i));
+        list.style.setProperty("--at", i);
       }
       const part = x > OPEN * 0.8 && x < 1 ? notes[i].dataset.l : "";
       if (part !== named) focus((named = part));
@@ -844,22 +999,7 @@ const UNIT = (function () {
       notes.forEach((li) => li.classList.remove("at"));
       focus("");
     },
-    set(sep) {
-      lastSep = sep;
-      scene.style.setProperty("--tag", clamp((sep - 0.55) / 0.3, 0, 1).toFixed(2));
-      scene.classList.toggle("lettered", sep > 0.7); /* the letters are up: they can be pointed at */
-      ly.forEach((el, i) => {
-        const p = PARTS[i],
-          u = clamp((sep - (LAG[p.part] || 0)) / 0.55, 0, 1),
-          k = 1 - Math.pow(1 - u, 3);
-        el.style.transform =
-          "translate3d(" +
-          (((p.across * k) / VW) * 100).toFixed(2) +
-          "%," +
-          (((-p.up * k) / VH) * 100).toFixed(2) +
-          "%,0)";
-      });
-    },
+    set: opened.to,
   };
   /* one part at a time, from either side: its letter on the box, or its note in the list. Everything else steps back. */
   const list = $("#parts"), notes = $$("#parts li");
@@ -927,7 +1067,7 @@ const UNIT = (function () {
       new Promise((r) => setTimeout(r, 6000)),
     ]).then(shown);
     notes.forEach((li) => answers(li, li.dataset.l));
-    api.set(lastSep);
+    opened.draw();
     if (named) focus(named); /* the reader landed mid-scene, before the layers existed */
   }
   lazy(scene, build, "1000px 0px");
@@ -943,17 +1083,22 @@ const FEAT = (function () {
     screens = $$(".fs", shot),
     n = caps.length;
   let cur = -1;
+  /* the screens sit side by side on one strip, and the strip slides to the one being read about */
+  const strip = glide(10, (x) =>
+    screens.forEach((m, k) => (m.style.transform = "translate3d(" + ((k - x) * 100).toFixed(3) + "%,0,0)")),
+  );
+  strip.draw();
   function pick(i) {
     if (i === cur) return;
     cur = i;
     caps.forEach((o, k) => o.classList.toggle("act", k === i));
-    screens.forEach((m, k) => m.classList.toggle("on", k === i));
+    strip.to(i);
   }
   const side = () => shot.offsetLeft > caps[0].offsetWidth / 2; /* the screen sits beside the list, not above it */
   const range = (vh) => sec.offsetHeight - vh * 1.04;
   caps.forEach((c, i) =>
     $("button", c).addEventListener("click", () => {
-      const vh = innerHeight;
+      const vh = viewH;
       if (PIN.matches) toY(topOf(sec) + ((i + 0.45) / n) * range(vh));
       else toY(topOf(c) - (side() ? vh * 0.3 : shot.offsetHeight + 102));
     }),
@@ -1146,7 +1291,7 @@ const TEAMART = (function () {
     layout();
     ready = true;
     if (REDUCED) inE = inT = 1;
-    else { render(host.getBoundingClientRect(), innerHeight); inE = inT; outE = outT; }
+    else { render(host.getBoundingClientRect(), viewH); inE = inT; outE = outT; }
     draw();
     new ResizeObserver(() => { if (host.clientWidth !== W || host.clientHeight !== H) { layout(); draw(); } }).observe(host);
   }
@@ -1208,7 +1353,7 @@ const SHAKE = (function () {
   /* where the drawing's middle sits in the window: 0 at the top, 1 at the bottom. The lines for arriving and leaving
      differ a little, so resting on one never makes the hands dither. */
   function inside(now) {
-    const r = host.getBoundingClientRect(), c = (r.top + r.height / 2) / innerHeight;
+    const r = host.getBoundingClientRect(), c = (r.top + r.height / 2) / viewH;
     return now ? c > 0.22 && c < 1.02 : c > 0.28 && c < 0.97;
   }
   function paint() {
@@ -1233,7 +1378,7 @@ const SHAKE = (function () {
   function tick(now) {
     const r = host.getBoundingClientRect();
     /* right off the screen, or motion switched off: stop, ready to come in fresh */
-    if (REDUCED || r.bottom < 0 || r.top > innerHeight) {
+    if (REDUCED || r.bottom < 0 || r.top > viewH) {
       s = amp = spent = 0;
       running = false;
       paint();
@@ -1388,6 +1533,7 @@ function heroLayout() {
   HU.travel = !REDUCED && PIN.matches && !!meetSlot;
   HU.gone = false;
   HELD.measure();
+  layBar();
   ROOT.classList.toggle("travel", HU.travel);
   if ((HU.travel || REDUCED) && meetDim >= 0) {
     meetDim = -1;
@@ -1415,7 +1561,7 @@ function heroLayout() {
   });
   HU.end = Math.max(
     1,
-    HU.sy - innerHeight / 2,
+    HU.sy - viewH / 2,
   ); /* the scroll at which the landing spot sits in the middle of the window */
   heroUnit.classList.add("fixed");
   heroUnit.style.left = HU.left + "px";
@@ -1465,7 +1611,8 @@ function renderHero(r, vh) {
 }
 heroLayout();
 addEventListener("resize", () => {
-  heroLayout();
+  if (!resized()) return;
+  heroLayout(); /* starts the hero's own bookkeeping afresh */
   onScroll();
 });
 /* a little life: the unit leans toward the pointer */
@@ -1493,7 +1640,7 @@ INTRO.then(() =>
 );
 function onScroll() {
   sPend = false;
-  const vh = innerHeight,
+  const vh = viewH,
     wide = PIN.matches,
     sy = scrollY;
   computeStages(vh);
@@ -1560,10 +1707,6 @@ addEventListener(
   },
   { passive: true },
 );
-addEventListener("resize", () => {
-  lastHero = -1;
-  onScroll();
-});
 onScroll();
 
 /* ============================================================

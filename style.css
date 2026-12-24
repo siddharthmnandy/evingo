@@ -6,19 +6,18 @@
 
 /* ---------- Font ---------- */
 @font-face {
-  font-family: "Archivo";
+  font-family: "Geist";
   font-style: normal;
-  font-weight: 400 720;
-  font-stretch: 100% 125%;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("fonts/archivo-latin.woff2") format("woff2");
+  src: url("fonts/geist-latin.woff2") format("woff2");
 }
 @font-face {
-  font-family: "Archivo fallback";
+  font-family: "Geist fallback";
   src: local("Arial");
-  size-adjust: 102%;
-  ascent-override: 86%;
-  descent-override: 20.6%;
+  size-adjust: 104.76%;
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
   line-gap-override: 0%;
 }
 
@@ -34,7 +33,7 @@
   --ink-soft: #c3c9cd;
   --ink-text: #eef1f2;
   --paper: #f2f4f4;
-  --paper-soft: #2f363a;
+  --paper-soft: #41494e;
   --paper-muted: #566066;
   --frame: #d4dadc;
   --accent: #19b9ce;
@@ -60,10 +59,12 @@
   --card: 10px;
   --pill: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* one scale for small text; headings use the fluid sizes below */
+  /* one scale for small text; headings use the fluid sizes below. Text is 400 to read and
+     500 to stand out; large type is a touch lighter, because size already makes it stand out */
+  --big: 460;
   --fs-xs: 13px;
   --fs-sm: 15px;
-  --fs-md: 17px;
+  --fs-md: 16px;
 }
 .paper {
   --surface: var(--paper);
@@ -107,15 +108,18 @@ body {
   background: var(--frame);
   color: var(--text);
   font-family:
-    "Archivo",
-    "Archivo fallback",
+    "Geist",
+    "Geist fallback",
     system-ui,
     -apple-system,
     "Segoe UI",
     sans-serif;
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1.55;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
 }
 body.locked {
@@ -180,7 +184,7 @@ input {
   padding: 12px 18px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 620;
+  font-weight: 500;
 }
 .wrap {
   padding-left: var(--pad);
@@ -196,10 +200,9 @@ h2,
 h3,
 h4 {
   margin: 0;
-  font-weight: 620;
-  line-height: 1.04;
-  letter-spacing: -0.028em;
-  word-spacing: 0.03em;
+  font-weight: var(--big);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .d2 {
@@ -285,9 +288,9 @@ main > section:first-child {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  font-weight: 620;
+  font-weight: 500;
   font-size: var(--fs-md);
-  letter-spacing: 0.01em;
+  letter-spacing: normal;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -341,7 +344,7 @@ main > section:first-child {
   }
 }
 .link {
-  font-weight: 620;
+  font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
@@ -422,7 +425,7 @@ main > section:first-child {
   border: 1px solid var(--text);
   background: var(--text);
   color: var(--ink);
-  font-weight: 620;
+  font-weight: 500;
   transition:
     translate 0.5s var(--ease),
     color 0.35s,
@@ -473,6 +476,8 @@ main > section:first-child {
     transform: none;
   }
   .mbar .btn {
+    flex: none;
+    white-space: nowrap;
     min-height: 44px;
     padding: 0 18px;
     font-size: var(--fs-sm);
@@ -504,13 +509,23 @@ main > section:first-child {
   inset: 0;
   z-index: 95;
   background: var(--surface);
-  clip-path: inset(0 0 100% 0);
+  transform: translate3d(0, -100%, 0);
+  will-change: transform;
   pointer-events: none;
-  transition: clip-path 0.55s cubic-bezier(0.75, 0, 0.1, 1);
+  transition: transform 0.62s cubic-bezier(0.7, 0, 0.15, 1);
 }
 .menu-open .drawer {
-  clip-path: inset(0);
+  transform: none;
   pointer-events: auto;
+}
+/* the panel that fills the screen while the page is placed behind it (js/app.js moves it) */
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: var(--ink);
+  touch-action: none;
+  will-change: transform;
 }
 .dw-in {
   position: absolute;
@@ -523,6 +538,18 @@ main > section:first-child {
   gap: clamp(20px, 3vw, 40px);
   text-align: center;
   padding: 110px var(--pad) 44px;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.menu-open .dw-in {
+  opacity: 1;
+  transition: opacity 0.4s 0.26s ease;
+}
+.leaping .dw-in {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
 }
 .dw-list {
   list-style: none;
@@ -535,10 +562,10 @@ main > section:first-child {
   text-decoration: none;
   color: var(--text);
   border-top: 1px solid var(--line);
-  font-size: clamp(26px, min(10.4vw, 7.6vh), 112px);
-  font-weight: 620;
+  font-size: clamp(24px, min(8.8vw, 7vh), 96px);
+  font-weight: var(--big);
   line-height: 1.06;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 .dw-list a:focus-visible {
@@ -565,7 +592,7 @@ main > section:first-child {
 }
 .dw-meta dd {
   margin: 0;
-  font-weight: 560;
+  font-weight: 500;
 }
 
 /* ---------- Intro: one fast film, the name, then the unit glides into the page ---------- */
@@ -689,7 +716,7 @@ html:not(.js) .intro,
   min-height: 44px;
   padding: 0 4px;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-soft);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -747,7 +774,7 @@ html:not(.js) .intro,
 #h1 {
   max-width: none;
   font-size: clamp(44px, min(5.2vw, 9.6vh), 104px);
-  font-weight: 640;
+  font-weight: var(--big);
   line-height: 0.96;
   letter-spacing: -0.04em;
   word-spacing: 0.02em;
@@ -873,7 +900,7 @@ html:not(.js) .intro,
   justify-content: space-between;
   gap: 12px;
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .pk-n {
@@ -921,7 +948,7 @@ html:not(.js) .intro,
 .pk-names b {
   display: block;
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
 }
 .pk-names span {
   display: block;
@@ -976,7 +1003,7 @@ html:not(.js) .intro,
 }
 .hs-h b {
   font-size: var(--fs-sm);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
 }
 .hs-h span {
@@ -1039,7 +1066,7 @@ html:not(.js) .intro,
 }
 .hx-journey b {
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink);
 }
 .hx-journey span:last-child {
@@ -1214,7 +1241,7 @@ html.travel .meet-slot img {
   min-height: 44px;
   margin-top: 8px;
   color: var(--accent);
-  font-weight: 650;
+  font-weight: 500;
 }
 .meet-specs {
   list-style: none;
@@ -1232,7 +1259,7 @@ html.travel .meet-slot img {
 }
 .meet-specs b {
   flex: none;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--ink-text);
 }
@@ -1371,7 +1398,7 @@ html.travel .meet-slot img {
   border: 1px solid var(--ink-line);
   color: var(--ink-soft);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   transition:
@@ -1388,18 +1415,22 @@ html.travel .meet-slot img {
 .ph-chip b {
   min-width: 2.4em;
   color: inherit;
-  font-weight: 650;
+  font-weight: 500;
+}
+/* one width for every message, so the pill never jumps as they change */
+.phone-shot .ph-chip {
+  min-width: 15.5em;
+  justify-content: center;
 }
 .ph-chip b:empty {
   display: none;
 }
 .ph-chip.ring {
-  background: var(--amber);
   border-color: var(--amber);
-  color: var(--amber-ink);
+  color: var(--amber);
 }
 .ph-chip.ring i {
-  background: var(--amber-ink);
+  background: var(--amber);
 }
 .ph-chip.ok {
   border-color: var(--accent);
@@ -1439,8 +1470,11 @@ html.travel .meet-slot img {
 .odo {
   height: 1em;
   overflow: hidden;
+  /* the digits roll in and out of nothing, with no cut edge */
+  -webkit-mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent);
+  mask-image: linear-gradient(transparent, #000 13%, #000 87%, transparent);
   font-size: clamp(120px, min(27vh, 15vw), 270px);
-  font-weight: 600;
+  font-weight: var(--big);
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -1448,7 +1482,7 @@ html.travel .meet-slot img {
 .odo-col {
   display: flex;
   flex-direction: column;
-  transition: transform 0.28s cubic-bezier(0.75, 0, 0.1, 1);
+  will-change: transform;
 }
 .odo-col span {
   display: block;
@@ -1488,13 +1522,29 @@ html.travel .meet-slot img {
   background: var(--text);
   color: var(--ink);
   font-size: var(--fs-md);
-  font-weight: 620;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .calls {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+/* the light behind the row that is ringing: one bar that slides from call to call */
+.problem .sheet {
+  position: relative;
+}
+.call-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(255, 180, 107, 0.15);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.35s ease;
+}
+.call-bar.on {
+  opacity: 1;
 }
 .calls li {
   display: grid;
@@ -1506,9 +1556,7 @@ html.travel .meet-slot img {
   padding: 0 22px;
   border-top: 1px solid #242b30;
   color: var(--text-muted);
-  transition:
-    background-color 0.35s ease,
-    color 0.35s ease;
+  transition: color 0.35s ease;
 }
 .calls .c {
   font-size: var(--fs-sm);
@@ -1526,6 +1574,7 @@ html.travel .meet-slot img {
   max-width: 6px;
   height: 4px;
   background: var(--ink-line);
+  transition: background-color 0.35s ease;
 }
 .st {
   display: flex;
@@ -1540,15 +1589,15 @@ html.travel .meet-slot img {
   width: 12px;
   height: 12px;
   background: var(--ink-line);
+  transition: background-color 0.35s ease;
 }
 .calls li.ring {
-  background: var(--amber);
-  color: var(--amber-ink);
-  font-weight: 620;
+  color: var(--amber);
+  font-weight: 500;
 }
 .calls li.ring .wave i {
   height: 100%;
-  background: var(--amber-ink);
+  background: var(--amber);
   transform: scaleY(0.18);
   animation: swell 0.9s ease-in-out 5 alternate;
 }
@@ -1592,7 +1641,7 @@ html.travel .meet-slot img {
   }
 }
 .calls li.ring .st::before {
-  background: var(--amber-ink);
+  background: var(--amber);
 }
 .calls li.miss .wave i {
   height: 3px;
@@ -1600,7 +1649,7 @@ html.travel .meet-slot img {
 }
 .calls li.ok {
   color: var(--accent-text);
-  font-weight: 620;
+  font-weight: 500;
 }
 .calls li.ok .wave i {
   background: var(--accent);
@@ -1766,6 +1815,15 @@ html.travel .meet-slot img {
 .mpane.done {
   border-color: var(--text);
 }
+.mpane,
+.mpane header,
+.mpane header .led,
+.chip {
+  transition:
+    background-color 0.5s ease,
+    border-color 0.5s ease,
+    color 0.5s ease;
+}
 .mpane header {
   display: flex;
   align-items: center;
@@ -1790,7 +1848,7 @@ html.travel .meet-slot img {
 }
 .mpane.live header .led {
   background: var(--accent-ink);
-  animation: blink 0.8s steps(1) 6;
+  animation: blink 0.8s ease-in-out 6;
 }
 .mpane.done header .led {
   background: var(--accent-ink);
@@ -1808,7 +1866,7 @@ html.travel .meet-slot img {
 }
 .mpane header b {
   font-size: 19px;
-  font-weight: 620;
+  font-weight: 500;
 }
 .chip {
   margin-left: auto;
@@ -1819,7 +1877,7 @@ html.travel .meet-slot img {
 .live .chip,
 .done .chip {
   color: inherit;
-  font-weight: 620;
+  font-weight: 500;
 }
 .screen {
   position: relative;
@@ -1841,9 +1899,10 @@ html.travel .meet-slot img {
   border-top: 1px solid var(--line);
 }
 .mpane footer h3 {
+  font-weight: 500;
   font-size: clamp(18px, 1.35vw, 23px);
   line-height: 1.18;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.015em;
 }
 .mpane footer p {
   margin: 8px 0 0;
@@ -1966,7 +2025,7 @@ html.travel .meet-slot img {
     border: 1px solid #2f7a5a;
     border-radius: 4px;
     color: #2f7a5a;
-    font-weight: 600;
+    font-weight: 500;
   }
   .tx ol {
     margin: 0;
@@ -1981,7 +2040,7 @@ html.travel .meet-slot img {
     gap: 8px;
   }
   .tx b {
-    font-weight: 650;
+    font-weight: 500;
     color: #0d1012;
   }
   .tx .c b {
@@ -2057,7 +2116,7 @@ html.travel .meet-slot img {
 .vp-path b {
   display: block;
   font-size: clamp(18px, 1.3vw, 21px);
-  font-weight: 620;
+  font-weight: 500;
   line-height: 1.3;
 }
 .vp-path span {
@@ -2080,7 +2139,7 @@ html.travel .meet-slot img {
   border: 1px solid var(--line);
   color: var(--text-muted);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 500;
   vertical-align: 2px;
 }
 .us .box::before {
@@ -2220,12 +2279,12 @@ html.travel .meet-slot img {
   border: 1px solid var(--accent);
   color: var(--text);
   font-style: normal;
-  font-weight: 620;
+  font-weight: 500;
   font-size: var(--fs-xs);
   opacity: var(--tag);
 }
 .scene.focus .ly {
-  opacity: 0.16;
+  opacity: 0.2;
 }
 .scene.focus .ly.hl {
   opacity: 1;
@@ -2286,14 +2345,14 @@ html.travel .meet-slot img {
   place-items: center;
   border: 1px solid var(--accent);
   font-style: normal;
-  font-weight: 620;
+  font-weight: 500;
   font-size: var(--fs-sm);
 }
 .parts b {
   display: block;
   font-size: clamp(19px, 1.5vw, 24px);
-  font-weight: 620;
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 .parts span {
   display: block;
@@ -2373,6 +2432,7 @@ html.travel .meet-slot img {
   grid-row: 2;
   position: relative;
   aspect-ratio: 5/4;
+  overflow: hidden; /* for Safari before 16, which has no clip */
   overflow: clip;
   border-radius: var(--card);
   background: var(--ink);
@@ -2384,14 +2444,10 @@ html.travel .meet-slot img {
   display: grid;
   place-items: center;
   padding: clamp(20px, 3vw, 48px);
-  opacity: 0;
-  transform: translateY(16px) scale(0.98);
-  transition:
-    opacity 0.8s ease,
-    transform 1.1s var(--ease);
+  transform: translate3d(100%, 0, 0);
+  will-change: transform;
 }
-.feat-shot .fs.on {
-  opacity: 1;
+.feat-shot .fs:first-child {
   transform: none;
 }
 .feat-shot .fs img {
@@ -2462,7 +2518,7 @@ html.travel .meet-slot img {
 .capr .ttl {
   display: block;
   font-size: clamp(25px, 2.4vw, 40px);
-  font-weight: 620;
+  font-weight: var(--big);
   letter-spacing: -0.03em;
   line-height: 1.1;
   transition: color 0.4s;
@@ -2577,8 +2633,8 @@ html.travel .meet-slot img {
 .figs b {
   display: block;
   font-size: clamp(54px, 6vw, 108px);
-  font-weight: 620;
-  letter-spacing: -0.045em;
+  font-weight: var(--big);
+  letter-spacing: -0.04em;
   line-height: 0.95;
 }
 .figs li:first-child b {
@@ -2637,7 +2693,7 @@ html.travel .meet-slot img {
 }
 .never b {
   color: var(--text);
-  font-weight: 620;
+  font-weight: 500;
 }
 .langs p {
   margin: 18px 0 0;
@@ -2713,7 +2769,7 @@ html.travel .meet-slot img {
   background: transparent;
   color: var(--text);
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
   transition:
     translate 0.5s var(--ease),
     color 0.35s,
@@ -2796,14 +2852,14 @@ html.travel .meet-slot img {
   align-items: baseline;
   gap: 16px;
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .ogs-word {
   margin: 0;
   font-size: clamp(30px, 2.8vw, 46px);
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
   line-height: 1;
   color: var(--ink-text);
   transition: color 0.4s;
@@ -2975,7 +3031,7 @@ html.travel .meet-slot img {
 .ogs-route b {
   display: block;
   font-size: var(--fs-sm);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ink-soft);
   transition: color 0.4s;
 }
@@ -3046,7 +3102,7 @@ html.travel .meet-slot img {
   display: block;
   margin-bottom: 3px;
   font-size: var(--fs-xs);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--paper-muted);
 }
 .toast.ok {
@@ -3134,8 +3190,8 @@ html.travel .meet-slot img {
   display: block;
   margin: 0.06em 0 0.24em -0.05em;
   font-size: clamp(110px, 15vw, 270px);
-  font-weight: 600;
-  letter-spacing: -0.06em;
+  font-weight: var(--big);
+  letter-spacing: -0.045em;
   line-height: 0.86;
   color: var(--text);
 }
@@ -3192,7 +3248,7 @@ html.travel .meet-slot img {
   padding: 13px 18px;
   border-bottom: 1px solid currentColor;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 .track .stt i {
   width: 11px;
@@ -3204,8 +3260,8 @@ html.travel .meet-slot img {
   margin-top: auto;
   padding: 0 18px;
   font-size: clamp(24px, 2.1vw, 38px);
-  font-weight: 620;
-  letter-spacing: -0.028em;
+  font-weight: var(--big);
+  letter-spacing: -0.03em;
   line-height: 1.04;
   text-wrap: balance;
 }
@@ -3329,8 +3385,8 @@ html.travel .meet-slot img {
   gap: 24px;
   padding: 20px 0;
   font-size: clamp(20px, 1.7vw, 27px);
-  font-weight: 560;
-  letter-spacing: -0.015em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   transition: color 0.3s;
 }
@@ -3415,8 +3471,8 @@ html.travel .meet-slot img {
 }
 .why li {
   font-size: clamp(22px, 2.1vw, 34px);
-  font-weight: 640;
-  letter-spacing: -0.018em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.22;
   padding: clamp(18px, 2vw, 30px) 0;
   border-top: 1px solid var(--line);
@@ -3581,8 +3637,8 @@ html.travel .meet-slot img {
 }
 .ticket .tt {
   font-size: 30px;
-  font-weight: 560;
-  letter-spacing: -0.022em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.08;
   margin-bottom: 4px;
   overflow-wrap: anywhere;
@@ -3596,7 +3652,7 @@ html.travel .meet-slot img {
   font-size: var(--fs-md);
 }
 .ticket .tr b {
-  font-weight: 560;
+  font-weight: 500;
   text-align: right;
   max-width: 66%;
   overflow: hidden;
@@ -3611,7 +3667,7 @@ html.travel .meet-slot img {
   height: 0;
   overflow: hidden;
   font-size: 34px;
-  font-weight: 560;
+  font-weight: 500;
   line-height: 1;
   color: #005e6b;
   transition: height 0.8s var(--ease);
@@ -3690,7 +3746,7 @@ html.travel .meet-slot img {
   align-self: flex-end;
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 640;
+  font-weight: 500;
   padding: 7px 12px;
 }
 .step {
@@ -3719,7 +3775,7 @@ html.travel .meet-slot img {
   text-wrap: balance;
   padding: 0 0 clamp(18px, 1.8vw, 28px);
   font-size: clamp(27px, 2.8vw, 46px);
-  font-weight: 620;
+  font-weight: var(--big);
   letter-spacing: -0.03em;
   line-height: 1.05;
   color: #fff;
@@ -3792,7 +3848,7 @@ html.travel .meet-slot img {
   line-height: 1.3;
 }
 .opt span b {
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--fs-md);
 }
 .opt span small {
@@ -3855,7 +3911,7 @@ html.travel .meet-slot img {
 .nav2 .back {
   min-height: 44px;
   padding-right: 16px;
-  font-weight: 650;
+  font-weight: 500;
   color: var(--text-muted);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -3951,7 +4007,7 @@ html.travel .meet-slot img {
 .foot .big {
   margin: 0;
   font-size: clamp(44px, 8vw, 154px);
-  font-weight: 600;
+  font-weight: var(--big);
   line-height: 1.02;
   letter-spacing: -0.04em;
 }
@@ -3981,7 +4037,7 @@ html.travel .meet-slot img {
   padding: 0;
   text-decoration: none;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 @media (hover: hover) {
   .foot nav a:hover {
@@ -4084,9 +4140,9 @@ html.travel .meet-slot img {
 }
 .lost .num {
   font-size: clamp(120px, 19vw, 330px);
-  font-weight: 600;
+  font-weight: var(--big);
   line-height: 0.86;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.045em;
   color: var(--accent);
 }
 .lost p {
@@ -4222,6 +4278,12 @@ html.travel .meet-slot img {
     position: sticky;
     top: 78px;
     z-index: 3;
+    /* the text goes away behind the screen, instead of showing again in the gap above it */
+    box-shadow: 0 -96px 0 var(--surface);
+  }
+  .feat-in h2 {
+    position: relative;
+    z-index: 4;
   }
   .capr .more {
     grid-template-rows: 1fr;
@@ -4360,6 +4422,19 @@ label {
     margin: calc(var(--notes) * -1) auto 0;
     pointer-events: none;
   }
+  /* one teal line, sliding from letter to letter */
+  html.js:not(.reduced) .unit .parts::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: calc(100% / 7);
+    height: 2px;
+    background: var(--accent);
+    transform: translate3d(calc(var(--at, 0) * 100%), 0, 0);
+    transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.1, 1);
+  }
   html.js:not(.reduced) .unit .parts li {
     grid-area: 1 / 1;
     padding: 58px 0 0;
@@ -4369,11 +4444,12 @@ label {
   html.js:not(.reduced) .unit .parts span {
     max-width: 30em;
     opacity: 0;
-    transition: opacity 0.22s;
+    transition: opacity 0.08s ease;
   }
   html.js:not(.reduced) .unit .parts li.at b,
   html.js:not(.reduced) .unit .parts li.at span {
     opacity: 1;
+    transition: opacity 0.22s 0.07s ease; /* after the last one has gone, so two names never overlap */
   }
   /* the letters make one row to step through; tap one to go to its part */
   html.js:not(.reduced) .unit .parts i {
@@ -4386,12 +4462,9 @@ label {
     background: none;
     color: var(--text-muted);
     pointer-events: auto;
-    transition:
-      color 0.22s,
-      border-color 0.22s;
+    transition: color 0.3s ease;
   }
   html.js:not(.reduced) .unit .parts li.at i {
-    border-top-color: var(--accent);
     color: var(--text);
   }
   .parts li:nth-child(1) { --n: 0; }
@@ -4537,9 +4610,6 @@ body::after {
       background 0.3s,
       color 0.3s;
   }
-  .feat-shot .fs {
-    transition: opacity 0.3s;
-  }
   .ogs-plug .pl-shadow {
     transition: none;
   }
@@ -4610,10 +4680,6 @@ html:not(.js) .feat-shot {
   position: relative;
   height: auto;
   aspect-ratio: 5/4;
-}
-html:not(.js) .feat-shot .fs:first-child {
-  opacity: 1;
-  transform: none;
 }
 
 /* ---------- Older browsers ---------- */
