@@ -144,7 +144,7 @@ function govern(t) {
   }
 }
 $("#yr").textContent = new Date().getFullYear();
-if (!location.hash) scrollTo(0, 0);
+if (!location.hash && !ROOT.classList.contains("no-intro")) scrollTo(0, 0);
 
 /* ---------- Eva ---------- */
 function evaSVG() {
@@ -688,7 +688,7 @@ function phoneChip(ringing, done) {
   }
   if (done >= 10) {
     phChip.className = "ph-chip miss";
-    label.textContent = "8 of 10 never picked up";
+    label.textContent = "8 of 10 didn't pick up";
     time.textContent = "";
     return;
   }
@@ -739,17 +739,17 @@ function renderProblem(r, vh, held) {
   });
   odo.style.transform = "translateY(" + -missed + "em)";
   /* the count reads as a running tally until the tenth call, so a paused page never disagrees with the headline */
-  if (tallyNote) tallyNote.textContent = done >= 10 ? "never picked up" : "missed so far";
+  if (tallyNote) tallyNote.textContent = done >= 10 ? "didn't pick up" : "missed so far";
   const placed = Math.min(10, Math.max(done, ringing + 1));
   callCount.textContent = "Calls placed " + String(placed).padStart(2, "0") + " of 10";
   callsKey.textContent =
     ringing >= 0
-      ? "Dialing clinic " + String(ringing + 1).padStart(2, "0")
+      ? "Dialling clinic " + String(ringing + 1).padStart(2, "0")
       : placed >= 10
         ? "Two answered, eight rang out or went to voicemail"
         : placed
           ? "Next call"
-          : "Dialing clinic 01";
+          : "Dialling clinic 01";
 }
 
 /* ---------- The call monitor: three screens go live in turn as you scroll ---------- */
@@ -958,7 +958,11 @@ const FEAT = (function () {
     }),
   );
   const syncAria = () =>
-    caps.forEach((c, i) => $("button", c).setAttribute("aria-expanded", String(!PIN.matches || i === cur)));
+    caps.forEach((c, i) => {
+      const b = $("button", c);
+      if (PIN.matches) b.setAttribute("aria-expanded", String(i === cur));
+      else b.removeAttribute("aria-expanded"); /* every item is open here, and the button only scrolls to it */
+    });
   pick(0);
   syncAria();
   let pinned = PIN.matches;
@@ -1315,7 +1319,7 @@ const nav = $("#nav"),
   joinSec = $("#join"),
   teamArt = $("#teamArt"),
   shakeEl = $("#shake");
-/* the phones-only "Book a pilot" bar: shown once the hero has gone, hidden again near the sign-up form */
+/* the phones-only "Request a pilot" bar: shown once the hero has gone, hidden again near the sign-up form */
 const MBAR_MQ = matchMedia("(max-width:640px)"),
   MBAR = $("#mbar") ? { el: $("#mbar"), on: false } : null;
 let sPend = false,
@@ -1673,8 +1677,8 @@ function setTicket() {
   const inv = MODE === "investor";
   $("#tkType").textContent = { pilot: "Pilot request", wait: "Waitlist", investor: "Investor or partner" }[MODE];
   $("#tkTitle").textContent = val("business") || (inv ? "New contact" : "New clinic");
-  $("#tkBizL").textContent = inv ? "Organisation" : "Clinic";
-  $("#bizQ").textContent = inv ? "Which organisation are you with?" : "Which clinic are you with?";
+  $("#tkBizL").textContent = inv ? "Organization" : "Clinic";
+  $("#bizQ").textContent = inv ? "Which organization are you with?" : "Which clinic are you with?";
   $("#contactTxt").textContent = CONTACT_TXT[MODE];
   $("#updatesRow").hidden = MODE === "wait"; /* joining the waitlist is itself a request for updates */
 }
@@ -1726,9 +1730,9 @@ const CHECK = {
   mode: () => (val("mode") ? "" : "Pick one to continue."),
   name: () => (val("name").length >= 2 ? "" : "Please tell me your name."),
   business: () =>
-    val("business").length >= 2 ? "" : MODE === "investor" ? "Which organisation is it?" : "Which clinic is it?",
+    val("business").length >= 2 ? "" : MODE === "investor" ? "Which organization is it?" : "Which clinic is it?",
   type: () => (val("type") ? "" : "Pick the closest match."),
-  city: () => (val("city").length >= 2 ? "" : "Which city is it in?"),
+  city: () => (val("city").length >= 2 ? "" : "Which city or town is it in?"),
   contact: () =>
     !okEmail(val("email"))
       ? "Enter your email like this: name@clinic.ca"
@@ -1740,7 +1744,7 @@ const CHECK = {
 };
 function answerText(k) {
   return k === "mode"
-    ? { pilot: "I run a clinic", wait: "Keep me posted", investor: "I'm an investor or partner" }[MODE]
+    ? { pilot: "I run or manage a clinic", wait: "Keep me posted", investor: "I'm an investor or partner" }[MODE]
     : k === "contact"
       ? val("email")
       : k === "consent"
@@ -1838,23 +1842,28 @@ function setSending(on) {
   nextB.textContent = on ? "Sending…" : nextLabel();
   $("#formStatus").textContent = on ? "Sending your answers" : "";
 }
+/* a short code that is the same for the same answers; the answers can't be read back from it */
+function codeOf(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function sentLately(code) {
+  try {
+    const [t, c] = (localStorage.getItem("evingo-sent") || "").split(":");
+    if (Date.now() - (Number(t) || 0) < 120000) return !c || c === code;
+    localStorage.removeItem("evingo-sent"); /* only needed for two minutes */
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+sentLately(""); /* clears an old note left by an earlier visit */
+let sheetCode = ""; /* the answers the sheet already has */
 async function submit() {
   errBox.textContent = "";
-  const recent = (() => {
-    try {
-      return Date.now() - (Number(localStorage.getItem("evingo-sent")) || 0) < 120000;
-    } catch (e) {
-      return false;
-    }
-  })();
   /* anything that looks automated is still sent, but marked, so a real sign-up is never lost */
   const suspect = !!val("trap") || performance.now() - firstTouch < 2500;
-  /* a real person sending again within two minutes is told plainly that nothing new was sent */
-  if (recent) {
-    formError("You already sent this a moment ago, so we didn't send it again. To change anything, email us at");
-    return;
-  }
-  setSending(true);
   const inv = MODE === "investor",
     updates = val("updates") ? "Yes" : "No";
   const d = {
@@ -1878,20 +1887,33 @@ async function submit() {
   b.append(F.fields.interest, d.interest);
   b.append(F.fields.consent, updates);
   b.append(F.fields.source, (location.hostname || "evingo") + (suspect ? " possible-spam " : " ") + MODE);
+  /* the same answers sent again within two minutes: say plainly that nothing new was sent */
+  const code = codeOf(MODE + JSON.stringify(d) + updates);
+  if (sentLately(code)) {
+    formError("You already sent this a moment ago, so we didn't send it again. To change anything, email us at");
+    return;
+  }
+  setSending(true);
   const g = withTimeout(15000),
     m = withTimeout(25000); /* a script that has been idle takes a few seconds to wake */
   /* The sheet copy is sent "no-cors", so the page can never see whether it arrived: it is a backup only, never proof of sending. */
-  fetch("https://docs.google.com/forms/d/e/" + F.id + "/formResponse", {
-    method: "POST",
-    mode: "no-cors",
-    body: b,
-    signal: g.signal,
-    referrerPolicy: "no-referrer",
-    credentials: "omit",
+  /* pressing send again after a failed email doesn't add the same row twice */
+  if (sheetCode !== code)
+    fetch("https://docs.google.com/forms/d/e/" + F.id + "/formResponse", {
+      method: "POST",
+      mode: "no-cors",
+      body: b,
+      signal: g.signal,
+      referrerPolicy: "no-referrer",
+      credentials: "omit",
       keepalive: true, /* still sent if the visitor leaves the page */
-  })
-    .catch(() => {})
-    .finally(g.done);
+    })
+      .catch(() => {
+        sheetCode = ""; /* it didn't go, so the next try sends it again */
+      })
+      .finally(g.done);
+  else g.done();
+  sheetCode = code;
   let sent = false;
   try {
     /* plain text, so the browser doesn't ask the script for permission first (Google's scripts can't answer that) */
@@ -1925,7 +1947,7 @@ async function submit() {
   setSending(false);
   if (sent) {
     try {
-      localStorage.setItem("evingo-sent", String(Date.now()));
+      localStorage.setItem("evingo-sent", Date.now() + ":" + code);
     } catch (e) {
       /* ignore */
     }
@@ -1996,8 +2018,12 @@ nextB.disabled = false; /* off in the page itself, so nothing can be sent before
     call.style.setProperty("--n", n);
     call.className = "ogs-call" + (kind ? " " + kind : "");
   };
-  const say = (t) => {
-    live.textContent = t;
+  /* captions add up as the story goes on, so nobody has to read against the clock */
+  const say = (t, add) => {
+    if (!add) live.textContent = "";
+    const line = document.createElement("span");
+    line.textContent = t + " ";
+    live.append(line);
   };
   const setState = (on) => {
     state.textContent = on ? "Online" : "Offline";
@@ -2157,6 +2183,7 @@ nextB.disabled = false; /* off in the page itself, so nothing can be sent before
   ).observe(stage);
   btn.addEventListener("click", () => {
     if (busy) return;
+    live.setAttribute("aria-live", "polite"); /* read out only once someone asks for it, not while scrolling past */
     timers.forEach(clearTimeout);
     timers = [];
     pulled = !pulled;
@@ -2174,22 +2201,23 @@ nextB.disabled = false; /* off in the page itself, so nothing can be sent before
       });
       later(2300, () => {
         at(1, "ring");
-        say("Calls take the backup route. A backup Eva at our office answers and takes a full message.");
+        say("Calls take the backup route. A backup Eva at our office answers and takes a full message.", true);
       });
       later(4100, () => {
         tA.classList.add("in");
         say(
           "We already know. After 3 minutes without a check-in, the Evingo team gets a text and an email, with no patient details.",
+          true,
         );
       });
       later(4600, () => tB.classList.add("in"));
       later(6400, () => {
         at(2, "ring");
-        say("If the backup can't answer either, your front desk rings for 20 seconds.");
+        say("If the backup can't answer either, your front desk rings for 20 seconds.", true);
       });
       later(8000, () => {
         at(3, "ring");
-        say("Still no answer? The caller reaches your clinic's own voicemail, where your staff already look.");
+        say("Still no answer? The caller reaches your clinic's own voicemail, where your staff already look.", true);
       });
     } else {
       tA.classList.remove("in");
@@ -2199,7 +2227,7 @@ nextB.disabled = false; /* off in the page itself, so nothing can be sent before
       later(1150, () => setBusy(false));
       powerOn(() => {
         at(0, "");
-        say("The unit is back. Messages from the backup are synced to it, encrypted, and deleted from the backup.");
+        say("The unit is back. Messages from the backup are synced to it, encrypted, and deleted from the backup.", true);
         later(250, () => tC.classList.add("in"));
         later(5200, () => tC.classList.remove("in"));
       });

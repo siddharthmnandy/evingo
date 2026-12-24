@@ -54,9 +54,10 @@ The founders section shows the drawn monolith field (`#teamArt`, built by `TEAMA
 
 - A Content Security Policy in each page only allows the site's own scripts, styles and fonts (no inline scripts or style attributes), and only lets the form talk to Google (the Form and our sign-up email script). Nothing is loaded from other sites.
 - If another website loads this one inside a frame, the sign-up form hides itself, so it can't be used to trick visitors into clicking.
+- `.well-known/security.txt` tells people where to report a security problem. Its `Expires` date needs moving forward once a year.
 - No secrets live in the code. The Google Form ID is public by design.
 - Form answers are cleaned before sending: invisible and direction-changing Unicode characters are stripped, lengths are capped, emails and phone numbers are checked without regular expressions that could hang, and anything that looks like a spreadsheet formula (email included) is neutralised.
-- Messages that look automated are still sent, but marked as possible spam, so a real sign-up is never lost. A repeat send within two minutes is not sent again, and the visitor is told so.
+- Messages that look automated are still sent, but marked as possible spam, so a real sign-up is never lost. Sending the same answers again within two minutes is not sent, and the visitor is told so.
 - The site sets no cookies and has no analytics or trackers.
 
 ## Performance
