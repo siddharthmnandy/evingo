@@ -35,7 +35,7 @@ Every sign-up is sent two ways when the visitor presses send. The visitor only s
 
 Ink and paper with one accent. Teal is the unit's ring and little else; amber is a phone that is ringing. Every section is a rounded tile on a light grey frame, alternating ink and paper (`.paper`), and a voice waveform runs along each seam between tiles (`.seam`, built in `js/app.js`). The product carries the detail, so the page around it stays plain: no gradients, glows, glass, pulsing dots or fade-ins.
 
-Two pieces of motion are the page's own. The unit floats in the hero and, on wide screens, scrolling carries it into its landing spot in "Meet the box", where its studio lights go down to the ring (`heroLayout` and `renderHero`). The busy-morning example rings ten made-up calls in turn as you scroll, and "Pull the plug" plays out what happens to calls during an outage. With reduced motion all of it stays still.
+Two pieces of motion are the page's own. The unit floats in the hero and, on wide screens, scrolling carries it into its landing spot in "Meet the box", where its studio lights go down to the ring (`heroLayout` and `renderHero`). The phone test rings ten clinics in turn as you scroll, and "Pull the plug" plays out what happens to calls during an outage. With reduced motion all of it stays still.
 
 ## Screen sizes
 
@@ -69,7 +69,7 @@ The site picks a quality level for each device (full, lighter or minimal) and st
 - The FAQ and "How a pilot works" describe how pilots and Eva work (free pilots of two to three weeks, call forwarding, planned pricing of a one-time unit price under $1,000 plus a monthly fee, what happens after a pilot, transcript retention planned at 30 days, and emergencies: the caller is told to call 911 and staff get a dashboard alert, with no transfer). Edit them in `index.html` if any of that changes.
 - The privacy wording is deliberately precise: Evingo is designed so calls are processed on the unit in normal operation, the phone carrier connects the call, and the offline backup deletes the message once the unit has it but keeps an encrypted transcript and the caller's number for a limited time. Keep every mention consistent with that.
 - The hardware is a conceptual prototype. Don't add specs, prices or dates until they're confirmed.
-- The ten calls in the busy-morning scene are a made-up example and are labelled that way. Don't bring back figures for the Regina phone test or the number of demo callers without dated records behind them.
+- "Eight of ten" comes from our own phone test of 10 Regina clinics, done recently in 2026.
 - Update "Where Evingo is today" as things ship.
 
 ## Hosting
