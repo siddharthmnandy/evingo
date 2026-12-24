@@ -653,19 +653,16 @@ const HELD = {
   },
 };
 
-/* ---------- The phone test: ten calls ring one after another as you scroll ---------- */
+/* ---------- A busy morning: ten made-up calls come in one after another as you scroll ---------- */
 const callCount = $("#callCount"),
-  odo = $("#odo"),
   calls = $$("#calls li"),
   phoneShot = $("#phoneShot"),
-  callsKey = $("#callsKey"),
-  probSec = $("#problem"),
-  tallyNote = $(".tally .of span");
+  probSec = $("#problem");
 const ANSWERED = new Set([1, 6]),
   SEG = 0.085,
   START = 0.06;
 let lastLog = "";
-/* the chip above the phone: who it's calling, for how long, and how it ended */
+/* the chip above the phone: which call is ringing, for how long, and how it ended */
 const phChip = $("#phChip");
 let phTimer = 0;
 function phoneChip(ringing, done) {
@@ -676,7 +673,7 @@ function phoneChip(ringing, done) {
     n = (x) => String(x).padStart(2, "0");
   if (ringing >= 0) {
     phChip.className = "ph-chip ring";
-    label.textContent = "Calling clinic " + n(ringing + 1);
+    label.textContent = "Incoming call " + n(ringing + 1);
     let s = 0;
     time.textContent = "0:00";
     phTimer = setInterval(() => {
@@ -688,19 +685,19 @@ function phoneChip(ringing, done) {
   }
   if (done >= 10) {
     phChip.className = "ph-chip miss";
-    label.textContent = "8 of 10 didn't pick up";
+    label.textContent = "Example: 8 missed calls";
     time.textContent = "";
     return;
   }
   if (done > 0) {
     const ok = ANSWERED.has(done - 1);
     phChip.className = "ph-chip " + (ok ? "ok" : "miss");
-    label.textContent = "Clinic " + n(done) + (ok ? " answered" : " · no answer");
+    label.textContent = "Call " + n(done) + (ok ? " answered" : " · no answer");
     time.textContent = "";
     return;
   }
   phChip.className = "ph-chip";
-  label.textContent = "Ready to dial";
+  label.textContent = "Ready";
   time.textContent = "";
 }
 function renderProblem(r, vh, held) {
@@ -721,7 +718,6 @@ function renderProblem(r, vh, held) {
   phoneShot.classList.toggle("calling", ringing >= 0);
   phoneShot.classList.toggle("ok", ringing < 0 && done > 0 && done < 10 && ANSWERED.has(done - 1));
   phoneChip(ringing, done);
-  let missed = 0;
   calls.forEach((c, i) => {
     const st = c.lastChild;
     if (i === ringing) {
@@ -731,25 +727,13 @@ function renderProblem(r, vh, held) {
       const ok = ANSWERED.has(i);
       c.className = ok ? "ok" : "miss";
       st.textContent = ok ? "Answered" : "No answer";
-      if (!ok) missed++;
     } else {
       c.className = "";
       st.textContent = "Waiting";
     }
   });
-  odo.style.transform = "translateY(" + -missed + "em)";
-  /* the count reads as a running tally until the tenth call, so a paused page never disagrees with the headline */
-  if (tallyNote) tallyNote.textContent = done >= 10 ? "didn't pick up" : "missed so far";
   const placed = Math.min(10, Math.max(done, ringing + 1));
-  callCount.textContent = "Calls placed " + String(placed).padStart(2, "0") + " of 10";
-  callsKey.textContent =
-    ringing >= 0
-      ? "Dialling clinic " + String(ringing + 1).padStart(2, "0")
-      : placed >= 10
-        ? "Two answered, eight rang out or went to voicemail"
-        : placed
-          ? "Next call"
-          : "Dialling clinic 01";
+  callCount.textContent = "Call " + String(placed).padStart(2, "0") + " of 10";
 }
 
 /* ---------- The call monitor: three screens go live in turn as you scroll ---------- */
