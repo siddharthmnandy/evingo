@@ -1706,6 +1706,7 @@ function show(i, focus) {
 }
 function setMode(m) {
   if (MODES.indexOf(m) === -1) return;
+  if (m !== MODE) $("#f-contact").checked = false; /* the box says something else for each kind of request */
   MODE = m;
   const r = form.querySelector('input[name="mode"][value="' + m + '"]');
   if (r) r.checked = true;
@@ -1715,7 +1716,11 @@ function presetMode(m) {
   if (sending) return;
   const k = seq()[idx];
   setMode(m);
-  show(Math.max(1, seq().indexOf(k)), false);
+  /* never past a question this kind of request still needs answered */
+  const at = seq().indexOf(k),
+    open = seq().findIndex((s, i) => i > 0 && CHECK[s]()),
+    first = open < 0 ? seq().length - 1 : open;
+  show(at < 1 ? first : Math.min(at, first), false);
 }
 const CHECK = {
   mode: () => (val("mode") ? "" : "Pick one to continue."),
@@ -1883,6 +1888,7 @@ async function submit() {
     signal: g.signal,
     referrerPolicy: "no-referrer",
     credentials: "omit",
+      keepalive: true, /* still sent if the visitor leaves the page */
   })
     .catch(() => {})
     .finally(g.done);
@@ -1895,6 +1901,7 @@ async function submit() {
       signal: m.signal,
       referrerPolicy: "no-referrer",
       credentials: "omit",
+      keepalive: true, /* still sent if the visitor leaves the page */
       body: JSON.stringify({
         kind: label,
         name: d.name,
@@ -1946,6 +1953,7 @@ function done() {
 }
 show(0, false);
 setTicket();
+ROOT.dataset.ready = "1"; /* js/boot.js uncovers the page if this never happens */
 nextB.disabled = false; /* off in the page itself, so nothing can be sent before this script is ready */
 
 /* ---------- Pull the plug. The unit starts unplugged; as the section comes into view the plug seats into DC IN and
