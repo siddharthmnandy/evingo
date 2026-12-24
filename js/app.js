@@ -657,7 +657,9 @@ async function leap(el) {
   try {
     if (menu) {
       document.body.classList.add("leaping"); /* the menu's words clear, its panel stays */
-      await pause(200);
+      /* a quick tap can come while the panel is still on its way down: it covers everything before the page moves */
+      const down = drawer.getAnimations ? drawer.getAnimations().map((a) => a.finished.catch(() => {})) : [pause(620)];
+      await Promise.all([pause(200), Promise.race([Promise.all(down), pause(900)])]);
     } else {
       panel = document.createElement("div");
       panel.className = "panel";
