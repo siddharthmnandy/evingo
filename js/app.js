@@ -5,9 +5,11 @@
 
 /* ---------- Settings ---------- */
 const CONFIG = Object.freeze({
-  /* Signups are emailed through FormSubmit. After confirming the first email, replace
-     EMAIL_TARGET with the random alias FormSubmit sends, to keep the address out of the code. */
-  EMAIL_TARGET: ["siddharthmnandy", "gmail.com"].join("@"),
+  /* the public address, shown in messages that point people to email */
+  MAIL: "dev@evingo.ca",
+  /* Signups are emailed here through FormSubmit, which must be activated once for each new address
+     (it sends a confirmation email). The random alias it gives afterwards works here too. */
+  EMAIL_TARGET: "dev@evingo.ca",
   GOOGLE_FORM: Object.freeze({
     id: "1FAIpQLSeXimiAcKZsenk4PeEplohexuXODkj95E4efXTi8zqCt4tkGw",
     fields: Object.freeze({
@@ -1699,18 +1701,15 @@ function withTimeout(ms) {
   const t = setTimeout(() => c.abort(), ms);
   return { signal: c.signal, done: () => clearTimeout(t) };
 }
-/* the founders' address, for messages that point people to email */
-const MAIL = CONFIG.EMAIL_TARGET.indexOf("@") > 0 ? CONFIG.EMAIL_TARGET : "";
+const MAIL = CONFIG.MAIL;
 /* errors stay in one live region that is always rendered, so screen readers announce each new message */
 function formError(msg) {
   errBox.textContent = msg;
-  if (MAIL) {
-    const a = document.createElement("a");
-    a.className = "link";
-    a.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Evingo");
-    a.textContent = MAIL;
-    errBox.append(" ", a, ".");
-  }
+  const a = document.createElement("a");
+  a.className = "link";
+  a.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Evingo");
+  a.textContent = MAIL;
+  errBox.append(" ", a, ".");
 }
 async function submit() {
   errBox.textContent = "";
@@ -1830,14 +1829,6 @@ function done() {
   s.focus({ preventScroll: true });
   s.scrollIntoView({ block: "nearest" });
 }
-/* The contact address is assembled at runtime so it isn't sitting in the page for scrapers. */
-(function () {
-  const a = $("#mailLink");
-  if (a && MAIL) {
-    a.href = "mailto:" + MAIL + "?subject=" + encodeURIComponent("Evingo");
-    a.textContent = MAIL;
-  }
-})();
 show(0, false);
 setTicket();
 

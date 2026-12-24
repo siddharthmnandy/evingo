@@ -15,7 +15,6 @@ Live at https://evingo.ca/
 | `js/boot.js` | Tiny script that runs first (reduced motion, scroll position) |
 | `js/film.js` | Starts downloading the intro film as soon as its element exists (skipped for returning visitors, reduced motion, data saver and slow connections) |
 | `js/app.js` | Everything interactive: animations, the unit, the sign-up conversation |
-| `js/mail.js` | Fills in the contact address on the privacy and terms pages |
 | `privacy.html`, `terms.html` | Privacy policy and website terms |
 | `404.html` | The page shown for broken links |
 | `img/unit/` | Concept renders of the Evingo unit: one file per part for the exploded view and the "What's inside" tile, `intro*.mp4` for the opening film (wide, `-s` lighter wide, `-tall` for phones; about nine seconds at 60 frames a second, path-traced from a model of the unit; it ends on the name exactly where `home()` in `js/app.js` picks it up and flies it to the top bar, so re-measure `NAME` there if the last frame changes), `on-*` for the unit (fully lit, lights down, ring lit), `turn-2` for the menu's "The unit" preview, and `shot-phone*` for the phone test. Files ending in `-s` are the smaller versions phones load |
@@ -27,10 +26,10 @@ Live at https://evingo.ca/
 
 ## Sign-ups
 
-Every sign-up is sent two ways when the visitor presses send. The visitor only sees "sent" when the email copy is accepted by FormSubmit; otherwise they get an error with the founders' email address.
+Every sign-up is sent two ways when the visitor presses send. The visitor only sees "sent" when the email copy is accepted by FormSubmit; otherwise they get an error with our address, dev@evingo.ca.
 
 1. **Google Sheet (backup copy).** Answers go to the Evingo Waitlist sheet through its Google Form. The page can't see whether this arrived, so it never counts as proof of sending. In the sheet, the `source` column ends in `pilot`, `wait` or `investor`. Don't delete or reorder the Form's questions; renaming them is fine.
-2. **Email.** A copy is emailed to the founders through [FormSubmit](https://formsubmit.co). The very first submission triggers a one-time activation email from FormSubmit; click the link in it, or later emails won't arrive. After activating, FormSubmit sends a random alias address. Put that alias in `EMAIL_TARGET` in `CONFIG` at the top of `js/app.js` so the real address no longer appears in the code.
+2. **Email.** A copy is emailed to dev@evingo.ca (a Microsoft 365 mailbox managed at GoDaddy) through [FormSubmit](https://formsubmit.co). `EMAIL_TARGET` in `CONFIG` at the top of `js/app.js` sets where it goes. FormSubmit sends a one-time activation email to each new address; click the link in it, or sign-up emails won't arrive.
 
 ## Look
 
