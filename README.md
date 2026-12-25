@@ -46,6 +46,12 @@ Two pieces of motion are the page's own. The unit floats in the hero and, on wid
 
 The last question has two boxes: a required one that lets the founders contact the visitor about their request, and an optional, unticked one for occasional updates. The sheet's `Email consent` column holds the optional box (`Yes` or `No`); waitlist sign-ups count as `Yes` because they asked for updates.
 
+## Visits
+
+The home page counts visits and how long they last (the `Visits` block near the end of `js/app.js`). It sends a random number for the visit and the seconds on screen to the "Evingo site visits" Google Form, whose private Sheet adds them up. A visit sends one row on arrival (0 seconds) and another each time the page is put away, so its longest time is the one to read. Time stops after two minutes without a touch, scroll or key. Robots, other addresses such as localhost, and browsers that send Do Not Track or Global Privacy Control aren't counted, so real numbers are a little higher.
+
+Don't delete or reorder the Form's questions, and don't add anything that identifies a visitor without changing `privacy.html` first.
+
 ## Team photo
 
 The founders section shows the drawn monolith field (`#teamArt`, built by `TEAMART` in `js/app.js`) until there's a photo. To use a photo, put an `<img>` in its place in `index.html`.

@@ -24,6 +24,11 @@ const CONFIG = Object.freeze({
       source: "entry.434184316",
     }),
   }),
+  /* the "Evingo site visits" form: how many visits, and how long each lasted (see Visits in README.md) */
+  VISITS: Object.freeze({
+    id: "1FAIpQLScb4mGt3_lpqlW1bIdHB4df9cxi2l-Hm0e55qcXFCX33opQRQ",
+    fields: Object.freeze({ visit: "entry.1776885606", seconds: "entry.1249974092" }),
+  }),
 });
 
 /* ---------- Helpers ---------- */
@@ -2435,6 +2440,89 @@ if (FINE && !REDUCED)
     b.addEventListener("pointermove", at);
     b.addEventListener("pointerleave", at);
   });
+
+/* ---------- Visits: how many, and how long they last ----------
+   Two things are sent: a random number made up for this visit, and how many seconds the page has been on screen. Nothing
+   says who the visitor is. One count goes on arrival and an updated one each time the page is put away, so the largest
+   number of seconds for a visit is how long it lasted. The number lives in session storage, which the browser forgets when
+   the tab closes. Not counted: robots, copies of the site on other addresses, and browsers that ask not to be tracked. */
+(function () {
+  const F = CONFIG.VISITS,
+    IDLE = 120000, /* a page nobody has touched for two minutes is no longer being read */
+    MOST = 60; /* messages from one page, however often it is put away and brought back */
+  if (!/^(www\.)?evingo\.ca$/.test(location.hostname) || ROOT.classList.contains("framed")) return;
+  if (navigator.webdriver || navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
+  if (!window.crypto || !crypto.getRandomValues) return;
+  let id = "", /* starts with a letter, so the Sheet never takes it for a sum */
+    shown = false, /* a page opened out of sight is a visit only once it has been seen */
+    spent = 0, /* milliseconds on screen so far */
+    last = 0, /* when it was last added to; 0 while the page is out of sight */
+    told = -1,
+    sends = 0;
+  try {
+    const m = /^(v[0-9a-f]{16}):(\d{1,9})$/.exec(sessionStorage.getItem("evingo-visit") || "");
+    if (m) {
+      id = m[1];
+      spent = +m[2];
+      told = Math.round(spent / 1000);
+    }
+  } catch (e) {
+    /* private mode: every page counts as a visit of its own */
+  }
+  if (!id) id = "v" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, "0")).join("");
+  function add() {
+    if (!last) return;
+    const now = performance.now();
+    spent += Math.min(now - last, IDLE);
+    last = now;
+  }
+  function tell() {
+    if (!shown) return;
+    const s = Math.round(spent / 1000);
+    try {
+      sessionStorage.setItem("evingo-visit", id + ":" + Math.round(spent));
+    } catch (e) {
+      /* private mode */
+    }
+    if (s <= told || sends >= MOST) return;
+    told = s;
+    sends++;
+    const b = new URLSearchParams();
+    b.append(F.fields.visit, id);
+    b.append(F.fields.seconds, String(s));
+    fetch("https://docs.google.com/forms/d/e/" + F.id + "/formResponse", {
+      method: "POST",
+      mode: "no-cors",
+      body: b,
+      referrerPolicy: "no-referrer",
+      credentials: "omit",
+      keepalive: true, /* still sent as the page closes */
+    }).catch(() => {}); /* a count that is lost is only a count */
+  }
+  function seen() {
+    if (document.visibilityState === "visible") {
+      if (last) return;
+      shown = true;
+      last = performance.now();
+      tell(); /* the arrival; after that there is nothing new to say yet */
+    } else {
+      add();
+      last = 0;
+      tell();
+    }
+  }
+  document.addEventListener("visibilitychange", seen);
+  addEventListener("pagehide", () => {
+    add();
+    last = 0;
+    tell();
+  });
+  addEventListener("pageshow", (e) => {
+    if (e.persisted) seen();
+  });
+  ["pointerdown", "pointermove", "keydown", "scroll", "touchstart"].forEach((t) => addEventListener(t, add, { passive: true }));
+  seen();
+})();
 
 /* ---------- Reduced motion, followed live: switching it on mid-visit stops the scroll-driven motion and smooth scrolling ---------- */
 (function () {
