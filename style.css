@@ -562,11 +562,11 @@ main > section:first-child {
   text-decoration: none;
   color: var(--text);
   border-top: 1px solid var(--line);
-  font-size: clamp(24px, min(8.8vw, 7vh), 96px);
+  font-size: clamp(22px, min(7.6vw, 7vh), 96px); /* the longest line keeps clear of both edges on a phone */
   font-weight: var(--big);
   line-height: 1.06;
   letter-spacing: -0.03em;
-  white-space: nowrap;
+  text-wrap: balance; /* with the phone's text set larger, a line wraps instead of being cut off */
 }
 .dw-list a:focus-visible {
   background: var(--accent);
