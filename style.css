@@ -1755,6 +1755,39 @@ html.travel .meet-slot img {
   }
 }
 
+/* ---------- The launch reel: an upright film that plays only when asked ---------- */
+.reel-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(28px, 6vw, 110px);
+}
+.reel-copy p {
+  max-width: 30em;
+  margin: 22px 0 0;
+  font-size: clamp(17px, 1.3vw, 21px);
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+.reel-film {
+  display: block;
+  width: auto;
+  height: min(76vh, 760px);
+  aspect-ratio: 9/16;
+  border-radius: var(--card);
+  background: var(--ink-panel);
+}
+@media (max-width: 980px) {
+  .reel-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reel-film {
+    width: min(100%, 400px, 48vh);
+    height: auto;
+    margin: 0 auto;
+  }
+}
+
 /* ---------- How a call works: three panels go live in turn as you scroll ---------- */
 .callsec {
   height: 320vh;
