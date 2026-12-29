@@ -73,7 +73,8 @@ The site picks a quality level for each device (full, lighter or minimal) and st
 ## Keep it accurate
 
 - The FAQ and "How a pilot works" describe how pilots and Eva work (free pilots of two to three weeks, call forwarding, planned pricing of a one-time unit price under $1,000 plus a monthly fee, what happens after a pilot, transcript retention planned at 30 days, and emergencies: the caller is told to call 911 and staff get a dashboard alert, with no transfer). Edit them in `index.html` if any of that changes.
-- The privacy wording is deliberately precise: Evingo is designed so calls are processed on the unit in normal operation, the phone carrier connects the call, and the offline backup deletes the message once the unit has it but keeps an encrypted transcript and the caller's number for a limited time. Keep every mention consistent with that.
+- The privacy wording is deliberately precise: Eva's speech recognition, AI, voice and notes run locally with no cloud AI services (today on our own computer, in a pilot on hardware in the clinic), the VoIP phone provider connects the call, Google Calendar gets only the slot, type and a reference code, and the offline backup (not tested yet) deletes the message once the unit has it but keeps an encrypted transcript and the caller's number for a limited time. Keep every mention consistent with that.
+- Eva books open slots herself; there is no approval step. Staff can cancel any booking. OSCAR is still in testing.
 - The hardware is a conceptual prototype. Don't add specs, prices or dates until they're confirmed.
 - "Eight of ten" comes from our own phone test of 10 Regina clinics, done recently in 2026.
 - Update "Where Evingo is today" as things ship.

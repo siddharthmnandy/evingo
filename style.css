@@ -1894,6 +1894,10 @@ html.travel .meet-slot img {
   object-position: 50% 0;
   border-radius: var(--card);
 }
+.screen img.fit {
+  height: auto;
+  align-self: flex-start;
+}
 .mpane footer {
   padding: 16px 18px 18px;
   border-top: 1px solid var(--line);
